@@ -1,0 +1,5 @@
+# K014 — an anchor with only two coordinates
+scene "error-syntax"
+anchor a at 1 2
+camera at a
+hold for 1s

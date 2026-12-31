@@ -1,0 +1,7 @@
+# K008 — a line that starts with an unknown verb
+scene "error-unknown-verb"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+dolly in fast for 2s

@@ -1,0 +1,196 @@
+{
+  "language": "kinema",
+  "spec": "0.1.0",
+  "scene": "all-statements",
+  "world": "./worlds/studio.js",
+  "anchors": {
+    "subject": [
+      0,
+      1,
+      0
+    ],
+    "wide": [
+      0,
+      2,
+      10
+    ],
+    "side": [
+      6,
+      2,
+      0
+    ],
+    "high": [
+      0,
+      6,
+      6
+    ],
+    "low": [
+      3,
+      0.5,
+      4
+    ]
+  },
+  "camera": {
+    "fov": 60,
+    "start": {
+      "position": "wide",
+      "lookAt": "subject"
+    },
+    "moves": [
+      {
+        "id": "m1",
+        "type": "hold",
+        "duration": 1,
+        "start": 0,
+        "end": 1
+      },
+      {
+        "id": "m2",
+        "type": "push_in",
+        "speed": "slowly",
+        "rate": 0.05,
+        "unit": "fraction/s",
+        "duration": 2,
+        "ease": "linear",
+        "start": 1,
+        "end": 3
+      },
+      {
+        "id": "m3",
+        "type": "pull_out",
+        "speed": "medium",
+        "rate": 0.1,
+        "unit": "fraction/s",
+        "duration": 1,
+        "ease": "ease-in",
+        "start": 3,
+        "end": 4
+      },
+      {
+        "id": "m4",
+        "type": "orbit",
+        "around": "subject",
+        "speed": "fast",
+        "rate": 40,
+        "unit": "deg/s",
+        "duration": 2,
+        "ease": "ease-out",
+        "start": 4,
+        "end": 6
+      },
+      {
+        "id": "m5",
+        "type": "fly_to",
+        "target": "side",
+        "speed": "medium",
+        "rate": 1,
+        "unit": "m/s",
+        "duration": 4.124917,
+        "ease": "smoothstep",
+        "start": 6,
+        "end": 10.124917
+      },
+      {
+        "id": "m6",
+        "type": "pan",
+        "direction": "left",
+        "speed": "slowly",
+        "rate": 7.5,
+        "unit": "deg/s",
+        "duration": 2,
+        "ease": "smoothstep",
+        "start": 10.124917,
+        "end": 12.124917
+      },
+      {
+        "id": "m7",
+        "type": "tilt",
+        "direction": "up",
+        "speed": "medium",
+        "rate": 10,
+        "unit": "deg/s",
+        "duration": 1,
+        "ease": "snap",
+        "start": 12.124917,
+        "end": 13.124917
+      },
+      {
+        "id": "m8",
+        "type": "zoom",
+        "direction": "in",
+        "speed": "fast",
+        "rate": 10,
+        "unit": "deg/s",
+        "duration": 1.5,
+        "ease": "smoothstep",
+        "start": 13.124917,
+        "end": 14.624917
+      },
+      {
+        "id": "m9",
+        "type": "zoom",
+        "direction": "out",
+        "speed": "slowly",
+        "rate": 2.5,
+        "unit": "deg/s",
+        "duration": 2,
+        "ease": "smoothstep",
+        "start": 14.624917,
+        "end": 16.624917
+      },
+      {
+        "id": "m10",
+        "type": "cut",
+        "target": "side",
+        "lookAt": "subject",
+        "duration": 0,
+        "start": 16.624917,
+        "end": 16.624917
+      },
+      {
+        "id": "m11",
+        "type": "fly_to",
+        "target": "low",
+        "speed": "slowly",
+        "rate": 0.5,
+        "unit": "m/s",
+        "duration": 10.440307,
+        "ease": "smoothstep",
+        "start": 16.624917,
+        "end": 27.065223
+      },
+      {
+        "id": "m12",
+        "type": "rise_to",
+        "target": "high",
+        "unit": "m/s",
+        "duration": 3,
+        "ease": "linear",
+        "start": 27.065223,
+        "end": 30.065223
+      },
+      {
+        "id": "m13",
+        "type": "descend_to",
+        "target": "wide",
+        "speed": "fast",
+        "rate": 2,
+        "unit": "m/s",
+        "duration": 2.828427,
+        "ease": "ease-in",
+        "start": 30.065223,
+        "end": 32.89365
+      },
+      {
+        "id": "m14",
+        "type": "cut",
+        "target": "side",
+        "lookAt": "subject",
+        "duration": 0,
+        "start": 32.89365,
+        "end": 32.89365
+      }
+    ]
+  },
+  "duration": 32.89365
+}

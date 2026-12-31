@@ -1,0 +1,23 @@
+{
+  "name": "@kinema/runtime-three",
+  "version": "0.1.0",
+  "description": "Kinema players for Three.js scenes, built on @kinema/runtime.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kinema/compiler": "0.1.0",
+    "@kinema/parser": "0.1.0",
+    "@kinema/runtime": "0.1.0"
+  },
+  "peerDependencies": {
+    "three": ">=0.150.0"
+  },
+  "devDependencies": {
+    "three": "^0.170.0",
+    "@types/three": "^0.170.0"
+  }
+}

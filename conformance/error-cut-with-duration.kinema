@@ -1,0 +1,7 @@
+# K010 — cut given a duration
+scene "error-cut-with-duration"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+cut to b for 2s

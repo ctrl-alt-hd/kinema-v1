@@ -1,0 +1,17 @@
+# K022 / K019 / K015 / K016 / K006 on the easy-words moves
+scene "s"
+anchor low at 0 1 8
+anchor high at 0 5 8
+anchor mid at 0 1 0
+camera at low
+camera look at mid
+object ball at low
+object ghost
+fall to high
+fall to low
+drop ball to high
+drop ghost to low
+bounce cloud for 1s
+shake slowly for 2s
+meanwhile shake fast for 1s
+grow ball to 200% for 0s

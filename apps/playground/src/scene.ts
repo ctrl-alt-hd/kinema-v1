@@ -1,0 +1,167 @@
+// Kinema studio for a 3D scene: a .glb or .gltf file on the right, seen through the Kinema camera,
+// and the builder on the left. Save writes a copy of the scene with the camera in it.
+// Served by `kinema studio <file>` (adapters/html/src/studio.ts).
+
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { compileV1 } from "@kinema/compiler";
+import { createSamplerV1 } from "@kinema/runtime-three";
+import type { SamplerV1 } from "@kinema/runtime-three";
+import { movable, poseOf, thingPose } from "@kinema/adapter-gltf";
+import type { Pose } from "@kinema/adapter-gltf";
+import { emptyBuild } from "./builder.js";
+import type { Build, Place, Thing, World } from "./builder.js";
+import { mountBuilder } from "./builder-ui.js";
+import { createTransport } from "./transport.js";
+import { sceneScale, scenePlaces } from "./scene-world.js";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const say = (id: string, text: string) => { $(id).textContent = text; };
+const ASPECT = 16 / 9;
+/** Every camera move, and the moves of things that a scene file can carry. Showing and hiding, lights and sound cannot be saved into one. */
+const SCENE_MOVES = ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
+  "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"];
+
+interface Saved { build: Build; spots: Place[]; scale: number }
+
+async function start(): Promise<void> {
+  const project: { name: string; saved: Saved | null; copy: string } = await (await fetch("/api/project")).json();
+  say("project", `Your scene: ${project.name}`);
+  const gltf = await new GLTFLoader().loadAsync(`/video/${encodeURIComponent(project.name)}`);
+  const json = gltf.parser.json as { scene?: number; scenes?: { nodes?: number[] }[]; nodes?: { name?: string; translation?: number[]; rotation?: number[]; scale?: number[] }[] };
+
+  const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>("view"), antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x14161c);
+  scene.add(gltf.scene);
+  let lit = false;
+  gltf.scene.traverse(o => { if ((o as THREE.Light).isLight) lit = true; });
+  if (!lit) {
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x555560, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 2);
+    sun.position.set(3, 6, 4);
+    scene.add(sun);
+    $("lit").hidden = false;
+  }
+
+  // ---- the scene's world, as the builder sees it: in Kinema meters ------------
+  gltf.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  if (box.isEmpty()) { say("hint", "This file has nothing in it to look at."); return; }
+  const size = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3());
+  const scale = project.saved?.scale ?? sceneScale(size.length() / 2);
+  const meters = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z].map(n => Math.round(n * scale * 1000) / 1000) as [number, number, number];
+  const places: Place[] = scenePlaces(meters(box.min), meters(box.max));
+
+  // Things Kinema can move: the scene's top-level parts.
+  const things: Thing[] = [], nodes: Record<string, number> = {};
+  const parts = new Map<string, { object: THREE.Object3D; rest: Pose }>();
+  for (const node of json.scenes?.[json.scene ?? 0]?.nodes ?? []) {
+    const object: THREE.Object3D = await gltf.parser.getDependency("node", node);
+    const bounds = new THREE.Box3().setFromObject(object);
+    if (object.parent !== gltf.scene || bounds.isEmpty() || !movable(gltf.parser.json, node) || things.length >= 24) continue;
+    const id = `thing${node}`, name = json.nodes![node].name?.trim() || `part ${things.length + 1}`;
+    things.push({ id, label: name, home: `home${node}` });
+    places.push({ id: `at${node}`, label: `${name} (its middle)`, at: meters(bounds.getCenter(new THREE.Vector3())) },
+      { id: `home${node}`, label: `where ${name} stands`, at: meters(object.position) });
+    nodes[id] = node;
+    parts.set(id, { object, rest: poseOf(json.nodes![node]) });
+  }
+  const spots: Place[] = project.saved?.spots ?? [];
+  places.push(...spots);
+  const world: World = {
+    places, things, lights: [], sounds: [],
+    moves: SCENE_MOVES.filter(m => things.length > 0 || !["move", "drop", "bounce", "wobble", "spin", "grow", "shrink"].includes(m)),
+    start: { cameraAt: "front", lookAt: "middle" },
+    defaults: { "fly to": { place: "rightside" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" },
+      orbit: { place: "middle", seconds: 6 }, move: { place: "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
+  };
+
+  // ---- drawing one moment --------------------------------------------------------
+  const camera = new THREE.PerspectiveCamera(50, ASPECT, 0.05 / scale, 100000 / scale);
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  // The scene's own animations all run, once, and then hold: that is how the saved copy plays them.
+  for (const clip of gltf.animations) {
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.play();
+  }
+  const ownLength = Math.max(0, ...gltf.animations.map(c => c.duration));
+  let sampler: SamplerV1 | null = null, cameraLength = 0;
+  const still = { position: null, rotation: 0, scale: 100 };
+  const clock = createTransport(Math.max(10, ownLength), now => {
+    mixer.setTime(now);
+    if (sampler) {
+      const s = sampler.sampleAt(Math.min(now, cameraLength));
+      camera.position.set(s.camera.position[0] / scale, s.camera.position[1] / scale, s.camera.position[2] / scale);
+      camera.lookAt(s.camera.target[0] / scale, s.camera.target[1] / scale, s.camera.target[2] / scale);
+      camera.fov = s.camera.fov;
+      camera.updateProjectionMatrix();
+      for (const [id, part] of parts) {
+        const pose = thingPose(part.rest, s.objects[id] ?? still, scale);
+        part.object.position.fromArray(pose.translation);
+        part.object.quaternion.fromArray(pose.rotation);
+        part.object.scale.fromArray(pose.scale);
+      }
+    }
+    renderer.render(scene, camera);
+  });
+  const fit = () => { renderer.setSize($("viewport").clientWidth, $("viewport").clientHeight, false); clock.show(clock.now); };
+  new ResizeObserver(fit).observe($("viewport"));
+
+  // ---- the builder -----------------------------------------------------------------
+  function useScript(script: string, playFrom: number | null): void {
+    $<HTMLTextAreaElement>("source").value = script;
+    const result = compileV1(script);
+    if (!result.ok) return;
+    cameraLength = result.ir!.duration;
+    sampler = createSamplerV1(result.ir!);
+    clock.setLength(Math.max(10, ownLength, Math.ceil(cameraLength)));
+    if (playFrom !== null) clock.play(playFrom); else clock.show(clock.now);
+    say("saved", "");
+  }
+  const builder = mountBuilder($("builder"), { show: useScript }, world, project.saved?.build ?? emptyBuild(world));
+  useScript(builder.script(), null);
+  for (const h of $("builder").querySelectorAll("h2")) if (h.textContent?.startsWith("1.")) h.textContent = "1. Where the camera starts in your scene";
+
+  // Pick a spot by clicking on the scene: the place that was hit, and a place near it for the camera.
+  const picker = $("picker");
+  $("pick").addEventListener("click", () => { picker.hidden = false; say("hint", "Now click the part of your scene that the camera should go close to."); });
+  picker.addEventListener("click", e => {
+    const rect = picker.getBoundingClientRect();
+    picker.hidden = true;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height * 2 - 1)), camera);
+    const [hit] = ray.intersectObject(gltf.scene, true);
+    if (!hit) { say("hint", "There is nothing of your scene at that point. Press the button and try again on a part of it."); return; }
+    const n = spots.length / 2 + 1;
+    // The camera stops a short way back from the spot, on the line it was seen along.
+    const back = hit.point.clone().add(camera.position.clone().sub(hit.point).setLength(Math.min(hit.distance * 0.5, 1.5 / scale)));
+    const made: Place[] = [{ id: `spot${n}`, label: `spot ${n} (you picked it)`, at: meters(hit.point) }, { id: `near${n}`, label: `close to spot ${n}`, at: meters(back) }];
+    spots.push(...made); world.places.push(...made);
+    builder.redraw();
+    builder.add("fly to", { place: made[1].id });
+    say("hint", `Added spot ${n}, and a step that takes the camera close to it. You can also make the camera look at spot ${n}, or go around it.`);
+  });
+  $("until").addEventListener("click", () => {
+    const gap = Math.round((clock.now - cameraLength) * 10) / 10;
+    if (gap < 0.1) { say("hint", "The camera is already busy at this moment. Move the slider further along first."); return; }
+    builder.add("hold", { seconds: gap });
+    say("hint", `Added a wait of ${gap} seconds, so the next move starts at this moment.`);
+  });
+
+  // ---- save ---------------------------------------------------------------------------
+  $("save").addEventListener("click", async () => {
+    const result = await (await fetch("/api/save", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ build: builder.build(), spots, script: builder.script(), scale, things: nodes, aspectRatio: ASPECT }) })).json();
+    say("saved", result.ok
+      ? `Saved. The copy with the camera in it is ${project.copy}, next to your file. Open that copy in Blender (File, Import, glTF) or load it in your Three.js code. The camera is called KinemaCamera, and the animation called Kinema plays what you see here.`
+      : result.message ? `Not saved. ${result.message}` : "Not saved yet. One of the steps cannot work. Look for the message on that step.");
+  });
+
+  Object.assign(window, { studio: { get time() { return clock.now; }, show: clock.show, play: clock.play, pause: clock.pause, builder, camera, scale } });
+}
+
+start().catch(error => say("hint", `Something went wrong opening the scene: ${error instanceof Error ? error.message : error}`));

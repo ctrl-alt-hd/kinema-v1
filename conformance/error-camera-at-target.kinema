@@ -1,0 +1,8 @@
+# K005 — push in while the camera sits on its look-at target
+scene "error-camera-at-target"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+camera look at a
+push in fast for 1s

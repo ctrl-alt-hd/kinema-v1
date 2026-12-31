@@ -1,0 +1,16 @@
+# K001 / K007 / K006 on object, light and sound actions
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+object lid at c
+light key
+sound theme
+move lid to nowhere for 1s
+move lid to a slowly for 2s
+move lid to c slowly
+spin lid slowly for 0s
+dim key to 40% for 0s
+fade theme to 0% for 0s

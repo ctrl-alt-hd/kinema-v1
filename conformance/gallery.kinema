@@ -1,0 +1,18 @@
+# Canonical fixture — Kinema v0.1
+scene "gallery"
+world "./worlds/gallery.js"
+
+anchor entrance at 0 2 8
+anchor center at 0 1 0
+anchor altar at 0 1.5 -3
+anchor balcony at 0 5 0
+
+camera fov 55
+camera at entrance
+keep center centered
+
+orbit around center slowly for 6s
+push in fast for 2s
+fly to altar for 3s
+hold for 1s
+no cuts

@@ -1,0 +1,265 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 11.658917,
+  "scenes": [
+    {
+      "name": "balcony",
+      "start": 0,
+      "end": 7.058917,
+      "duration": 7.058917,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "balcony": [
+          0,
+          6,
+          4
+        ],
+        "street": [
+          0,
+          0.5,
+          4
+        ],
+        "door": [
+          0,
+          1,
+          0
+        ],
+        "shelf": [
+          2,
+          3,
+          0
+        ],
+        "floor": [
+          2,
+          0,
+          0
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "balcony",
+          "lookAt": "door"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "shake",
+            "speed": "slowly",
+            "amplitude": 0.02,
+            "unit": "m",
+            "duration": 1,
+            "start": 0,
+            "end": 1
+          },
+          {
+            "id": "m2",
+            "type": "fall_to",
+            "target": "street",
+            "rate": 9.81,
+            "unit": "m/s2",
+            "duration": 1.058917,
+            "start": 1,
+            "end": 2.058917
+          },
+          {
+            "id": "m3",
+            "type": "shake",
+            "speed": "fast",
+            "amplitude": 0.12,
+            "unit": "m",
+            "duration": 0.5,
+            "start": 2.058917,
+            "end": 2.558917
+          },
+          {
+            "id": "m4",
+            "type": "slide",
+            "direction": "right",
+            "speed": "medium",
+            "rate": 1,
+            "unit": "m/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 4.058917,
+            "end": 6.058917
+          },
+          {
+            "id": "m5",
+            "type": "slide",
+            "direction": "left",
+            "speed": "fast",
+            "rate": 2,
+            "unit": "m/s",
+            "duration": 1,
+            "ease": "linear",
+            "start": 6.058917,
+            "end": 7.058917
+          }
+        ]
+      },
+      "objects": {
+        "ball": {
+          "at": "shelf",
+          "visible": true,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "drop_to",
+              "target": "floor",
+              "rate": 9.81,
+              "unit": "m/s2",
+              "duration": 0.782062,
+              "start": 1,
+              "end": 1.782062
+            },
+            {
+              "id": "a2",
+              "type": "bounce",
+              "height": 0.3,
+              "hops": 4,
+              "unit": "m",
+              "duration": 2,
+              "start": 2.058917,
+              "end": 4.058917
+            },
+            {
+              "id": "a3",
+              "type": "wobble",
+              "angle": 15,
+              "swings": 4,
+              "unit": "deg",
+              "duration": 2,
+              "start": 4.058917,
+              "end": 6.058917
+            },
+            {
+              "id": "a5",
+              "type": "scale",
+              "verb": "shrink",
+              "from": 100,
+              "to": 50,
+              "unit": "%",
+              "duration": 1,
+              "ease": "smoothstep",
+              "start": 6.058917,
+              "end": 7.058917
+            }
+          ]
+        },
+        "sign": {
+          "visible": true,
+          "actions": [
+            {
+              "id": "a4",
+              "type": "scale",
+              "verb": "grow",
+              "from": 100,
+              "to": 250,
+              "unit": "%",
+              "duration": 2,
+              "ease": "ease-out",
+              "start": 4.058917,
+              "end": 6.058917
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "slow fall",
+      "start": 7.058917,
+      "end": 11.658917,
+      "duration": 4.6,
+      "transition": {
+        "type": "fade",
+        "duration": 0.5
+      },
+      "anchors": {
+        "top": [
+          0,
+          9,
+          6
+        ],
+        "ground": [
+          0,
+          1,
+          6
+        ],
+        "middle": [
+          0,
+          1,
+          0
+        ],
+        "high": [
+          -2,
+          4,
+          0
+        ],
+        "low": [
+          -2,
+          1,
+          0
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "top",
+          "lookAt": "middle"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "fall_to",
+            "target": "ground",
+            "unit": "m/s2",
+            "duration": 3,
+            "start": 0,
+            "end": 3
+          }
+        ]
+      },
+      "objects": {
+        "crate": {
+          "visible": true,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "drop_to",
+              "target": "low",
+              "unit": "m/s2",
+              "duration": 3,
+              "start": 0,
+              "end": 3
+            },
+            {
+              "id": "a2",
+              "type": "wobble",
+              "angle": 15,
+              "swings": 1,
+              "unit": "deg",
+              "duration": 0.2,
+              "start": 3,
+              "end": 3.2
+            },
+            {
+              "id": "a3",
+              "type": "bounce",
+              "height": 0.3,
+              "hops": 3,
+              "unit": "m",
+              "duration": 1.4,
+              "start": 3.2,
+              "end": 4.6
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

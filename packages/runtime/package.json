@@ -1,0 +1,10 @@
+{
+  "name": "@kinema/runtime",
+  "version": "0.1.0",
+  "description": "Engine-neutral Kinema runtime: sample a script at any time or frame, play it with your own apply function, bake it to tracks. No rendering library required.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@kinema/compiler": "0.1.0", "@kinema/parser": "0.1.0" }
+}

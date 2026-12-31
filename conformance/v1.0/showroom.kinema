@@ -1,0 +1,53 @@
+# showroom: two scenes, every v1.0 verb group.
+scene "arrival"
+world "./worlds/showroom.js"
+
+anchor entrance at 0 1.7 10
+anchor car at 0 0.8 0
+anchor closed at 0 1.5 6
+anchor open at 3 1.5 6
+
+object door at closed
+object cover
+light key at 20%
+light rim at 0%
+sound ambience at 60%
+sound theme
+
+camera fov 45
+camera at entrance
+camera look at car
+
+play ambience
+wait for start
+move door to open slowly
+meanwhile push in slowly for 4s
+meanwhile brighten key to 100% for 4s
+cue lights_up
+hide cover
+meanwhile play theme
+orbit around car slowly for 6s
+meanwhile zoom in slowly for 6s
+meanwhile brighten rim to 150% for 3s
+hold for 1s
+
+scene "detail"
+transition fade for 1s
+
+anchor car at 0 0.8 0
+anchor wheel at 1.4 0.5 1.6
+anchor low at 3 0.4 3
+
+object car_body at car
+light key
+sound theme
+
+camera at low
+camera look at car
+no cuts
+
+spin car_body slowly for 6s
+meanwhile fly to wheel for 6s ease out
+fade theme to 0% for 2s
+meanwhile dim key to 10% for 2s
+stop theme

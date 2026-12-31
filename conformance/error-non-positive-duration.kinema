@@ -1,0 +1,7 @@
+# K006 — a duration of zero
+scene "error-non-positive-duration"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+hold for 0s

@@ -1,0 +1,15 @@
+# K014 / K009: a fall takes no speed; bounce, wobble, slide and shake need a duration
+scene "s"
+anchor low at 0 1 8
+anchor mid at 0 1 0
+camera at low
+camera look at mid
+object ball at low
+fall to mid slowly
+drop ball to mid fast
+wobble ball
+bounce ball
+slide left slowly
+shake for 2s
+grow ball for 2s
+slide up slowly for 1s

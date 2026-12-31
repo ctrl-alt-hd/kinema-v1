@@ -1,0 +1,10 @@
+# K014 — a look-at target set after the first move
+scene "error-look-at-after-move"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+keep c centered
+hold for 1s
+keep b centered
+hold for 1s

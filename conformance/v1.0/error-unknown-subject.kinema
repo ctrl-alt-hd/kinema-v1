@@ -1,0 +1,11 @@
+# K015 — names that the scene has not declared, or declared as another kind
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+light key
+dim fill to 40% for 2s
+play key
+spin door slowly for 2s

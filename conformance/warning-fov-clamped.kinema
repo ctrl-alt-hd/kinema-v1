@@ -1,0 +1,8 @@
+# W001 — FOV outside [10, 120] is clamped
+scene "warning-fov-clamped"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+camera fov 150
+hold for 1s

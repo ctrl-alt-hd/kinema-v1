@@ -1,0 +1,24 @@
+# product-reveal: wide establishing shot, detail insert, hero orbit.
+scene "product-reveal"
+world "./worlds/product.js"
+
+anchor product at 0 1 0
+anchor wide at 0 1.6 6
+anchor detail at 1.2 1.3 1.6
+anchor logo at 0 1.25 0.2
+
+camera fov 40
+camera at wide
+camera look at product
+
+hold for 1s
+push in slowly for 4s ease out
+zoom in fast for 1.5s
+cut to detail look at logo
+pan right slowly for 2s linear
+tilt up slowly for 2s linear
+zoom out medium for 2s
+cut to wide look at product
+pull out medium for 2s ease in
+orbit around product fast for 4.5s
+hold for 1.5s

@@ -1,0 +1,9 @@
+# K002 — a cut in a file that declares "no cuts"
+scene "error-no-cuts-violated"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+no cuts
+cut to b
+hold for 1s

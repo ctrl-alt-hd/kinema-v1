@@ -1,0 +1,8 @@
+# K004 — orbit before any look-at target
+scene "error-orbit-without-look-at"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+orbit around c slowly for 4s
+keep c centered

@@ -1,0 +1,11 @@
+# W003 / W004 on object size
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+camera at a
+camera look at b
+object ball
+grow ball to 5000% for 1s
+grow ball to 50% for 1s
+shrink ball to 80% for 1s
+shrink ball to -10% for 1s

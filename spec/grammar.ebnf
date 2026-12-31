@@ -1,0 +1,74 @@
+(* Kinema grammar v0.1.0 *)
+(* Line-oriented; each statement occupies one line *)
+
+program        = { line } ;
+
+line           = statement | comment | blank ;
+blank          = ;
+comment        = "#" { any_char_except_newline } ;
+
+statement      = scene
+               | world
+               | anchor
+               | camera_stmt
+               | keep
+               | constraint
+               | hold
+               | cut
+               | move ;
+
+scene          = "scene" string ;
+world          = "world" string ;
+
+anchor         = "anchor" ident "at" number number number ;
+
+camera_stmt    = "camera" "fov" number
+               | "camera" "at" ident
+               | "camera" "look" "at" ident ;
+
+keep           = "keep" ident "centered" ;
+
+constraint     = "no" "cuts" ;
+
+hold           = "hold" "for" duration ;
+
+cut            = "cut" "to" ident [ "look" "at" ident ] ;
+
+move           = relative | absolute ;
+
+relative       = push
+               | pull
+               | orbit
+               | pan
+               | tilt
+               | zoom ;
+
+push           = "push" "in" speed "for" duration [ ease ] ;
+pull           = "pull" "out" speed "for" duration [ ease ] ;
+
+orbit          = "orbit" "around" ident speed "for" duration [ ease ] ;
+
+pan            = "pan" ( "left" | "right" ) speed "for" duration [ ease ] ;
+tilt           = "tilt" ( "up" | "down" ) speed "for" duration [ ease ] ;
+zoom           = "zoom" ( "in" | "out" ) speed "for" duration [ ease ] ;
+
+absolute       = fly | rise | descend ;
+
+fly            = "fly" "to" ident ( speed | "for" duration ) [ ease ] ;
+rise           = "rise" "to" ident ( speed | "for" duration ) [ ease ] ;
+descend        = "descend" "to" ident ( speed | "for" duration ) [ ease ] ;
+
+speed          = "slowly" | "medium" | "fast" ;
+
+duration       = number "s" ;
+
+ease           = "ease"
+               | "linear"
+               | "ease" "in"
+               | "ease" "out"
+               | "snap" ;
+
+ident          = ? [a-zA-Z_][a-zA-Z0-9_-]* ? ;
+string         = ? double-quoted UTF-8 string with \" escape ? ;
+number         = ? [ "-" ] digit+ [ "." digit+ ] ? ;
+any_char_except_newline = ? any character except a line terminator ? ;

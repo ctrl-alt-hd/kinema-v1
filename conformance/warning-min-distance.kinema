@@ -1,0 +1,9 @@
+# W002 — a push that would pass the target stops 0.1 m short of it
+scene "warning-min-distance"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+keep c centered
+push in fast for 6s
+fly to c for 1s

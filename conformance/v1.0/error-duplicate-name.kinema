@@ -1,0 +1,16 @@
+# K018 — one name, two declarations
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+light key
+light key at 50%
+sound key
+object door
+cue door
+hold for 1s
+cue done
+hold for 1s
+cue done

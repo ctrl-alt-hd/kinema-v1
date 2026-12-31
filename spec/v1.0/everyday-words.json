@@ -1,0 +1,594 @@
+{
+  "about": "Everyday words for Kinema 1.0. For each move: the statement it writes, a plain label, what it does in one plain sentence, and things people say when they mean it. One list serves both the builder (buttons and labels) and AI tools (understanding people). It is guidance, not part of the language: a script still contains only Kinema statements.",
+  "moves": [
+    {
+      "kind": "camera",
+      "move": "push in",
+      "writes": "push in <speed> for <seconds>s",
+      "label": "Get closer",
+      "does": "The camera moves closer to what it is looking at.",
+      "say": [
+        "get closer",
+        "move in",
+        "go in",
+        "come closer",
+        "closer",
+        "walk up to it",
+        "lean in"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "pull out",
+      "writes": "pull out <speed> for <seconds>s",
+      "label": "Back away",
+      "does": "The camera moves away from what it is looking at.",
+      "say": [
+        "back up",
+        "back away",
+        "move back",
+        "go back a bit",
+        "further away",
+        "step back"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "orbit",
+      "writes": "orbit around <place> <speed> for <seconds>s",
+      "label": "Go around",
+      "does": "The camera circles around a place while looking at it.",
+      "say": [
+        "go around",
+        "circle it",
+        "spin around it",
+        "walk around it",
+        "show all sides",
+        "360"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "pan",
+      "writes": "pan <left|right> <speed> for <seconds>s",
+      "label": "Look left or right",
+      "does": "The camera stays put and turns its head left or right.",
+      "say": [
+        "look left",
+        "look right",
+        "turn left",
+        "turn right",
+        "look over there",
+        "turn your head"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "tilt",
+      "writes": "tilt <up|down> <speed> for <seconds>s",
+      "label": "Look up or down",
+      "does": "The camera stays put and turns its head up or down.",
+      "say": [
+        "look up",
+        "look down",
+        "look at the sky",
+        "look at the floor",
+        "nod"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "zoom",
+      "writes": "zoom <in|out> <speed> for <seconds>s",
+      "label": "Zoom",
+      "does": "The picture gets tighter or wider without the camera moving.",
+      "say": [
+        "zoom in",
+        "zoom out",
+        "make it bigger on screen",
+        "close-up",
+        "wide shot"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "fly to",
+      "writes": "fly to <place> <speed>",
+      "label": "Go to a place",
+      "does": "The camera travels in a straight line to a place.",
+      "say": [
+        "go to",
+        "go over there",
+        "move to",
+        "fly over",
+        "head to",
+        "travel to"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "rise to",
+      "writes": "rise to <place> <speed>",
+      "label": "Go up",
+      "does": "The camera travels up to a higher place.",
+      "say": [
+        "go up",
+        "lift up",
+        "float up",
+        "rise",
+        "up to the roof",
+        "elevator up"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "descend to",
+      "writes": "descend to <place> <speed>",
+      "label": "Go down gently",
+      "does": "The camera travels down to a lower place at a steady pace.",
+      "say": [
+        "go down",
+        "come down",
+        "lower",
+        "float down",
+        "go down slowly",
+        "land softly"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "fall to",
+      "writes": "fall to <place>",
+      "label": "Fall",
+      "does": "The camera falls to a lower place and speeds up, like a real fall.",
+      "say": [
+        "fall",
+        "fall off",
+        "fall down",
+        "drop down",
+        "plummet",
+        "jump off",
+        "tumble down",
+        "balcony fall"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "slide",
+      "writes": "slide <left|right> <speed> for <seconds>s",
+      "label": "Slide sideways",
+      "does": "The camera moves sideways without turning.",
+      "say": [
+        "slide",
+        "slide over",
+        "scoot over",
+        "move sideways",
+        "go left",
+        "go right",
+        "strafe",
+        "sidestep"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "shake",
+      "writes": "shake <speed> for <seconds>s",
+      "label": "Shake",
+      "does": "The camera shakes, then settles back exactly where it was. Slowly is gentle, fast is violent.",
+      "say": [
+        "shake",
+        "shaky",
+        "wobbly camera",
+        "earthquake",
+        "rumble",
+        "impact",
+        "handheld",
+        "boom"
+      ]
+    },
+    {
+      "kind": "camera",
+      "move": "cut",
+      "writes": "cut to <place>",
+      "label": "Jump to a place",
+      "does": "The camera is at a new place instantly, with no travel.",
+      "say": [
+        "jump to",
+        "cut to",
+        "switch to",
+        "suddenly at",
+        "next shot",
+        "teleport"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "move",
+      "writes": "move <thing> to <place> <speed>",
+      "label": "Move a thing",
+      "does": "A thing travels in a straight line to a place.",
+      "say": [
+        "move it",
+        "put it over there",
+        "bring it here",
+        "send it to",
+        "push it to",
+        "take it to"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "drop",
+      "writes": "drop <thing> to <place>",
+      "label": "Drop a thing",
+      "does": "A thing falls to a lower place and speeds up, like a real fall.",
+      "say": [
+        "drop it",
+        "let it fall",
+        "it falls",
+        "plop",
+        "knock it off",
+        "fall down"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "bounce",
+      "writes": "bounce <thing> for <seconds>s",
+      "label": "Bounce a thing",
+      "does": "A thing hops up and down on the spot, a little lower each time.",
+      "say": [
+        "bounce",
+        "boing",
+        "hop",
+        "jump up and down",
+        "bouncy"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "wobble",
+      "writes": "wobble <thing> for <seconds>s",
+      "label": "Wobble a thing",
+      "does": "A thing rocks from side to side, then settles.",
+      "say": [
+        "wobble",
+        "jiggle",
+        "wiggle",
+        "rock",
+        "shake it",
+        "shimmy"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "spin",
+      "writes": "spin <thing> <speed> for <seconds>s",
+      "label": "Spin a thing",
+      "does": "A thing turns on the spot.",
+      "say": [
+        "spin",
+        "turn it",
+        "rotate",
+        "twirl",
+        "spin around",
+        "turn it round"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "grow",
+      "writes": "grow <thing> to <percent>% for <seconds>s",
+      "label": "Make a thing bigger",
+      "does": "A thing gets bigger. 200% is twice its normal size.",
+      "say": [
+        "get bigger",
+        "grow",
+        "make it huge",
+        "blow up",
+        "enlarge",
+        "pop up",
+        "bigger"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "shrink",
+      "writes": "shrink <thing> to <percent>% for <seconds>s",
+      "label": "Make a thing smaller",
+      "does": "A thing gets smaller. 50% is half its normal size.",
+      "say": [
+        "get smaller",
+        "shrink",
+        "make it tiny",
+        "smaller",
+        "squish down"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "show",
+      "writes": "show <thing>",
+      "label": "Show a thing",
+      "does": "A hidden thing appears.",
+      "say": [
+        "show it",
+        "make it appear",
+        "bring it back",
+        "pop in",
+        "reveal"
+      ]
+    },
+    {
+      "kind": "object",
+      "move": "hide",
+      "writes": "hide <thing>",
+      "label": "Hide a thing",
+      "does": "A thing disappears.",
+      "say": [
+        "hide it",
+        "make it disappear",
+        "get rid of it",
+        "vanish",
+        "poof",
+        "go away"
+      ]
+    },
+    {
+      "kind": "light",
+      "move": "brighten",
+      "writes": "brighten <light> to <percent>% for <seconds>s",
+      "label": "Make a light brighter",
+      "does": "A light gets brighter.",
+      "say": [
+        "brighter",
+        "lights up",
+        "turn the light on",
+        "turn it up",
+        "light it up",
+        "more light"
+      ]
+    },
+    {
+      "kind": "light",
+      "move": "dim",
+      "writes": "dim <light> to <percent>% for <seconds>s",
+      "label": "Make a light darker",
+      "does": "A light gets darker. 0% is off.",
+      "say": [
+        "darker",
+        "dim",
+        "lights down",
+        "turn the light off",
+        "turn it down",
+        "less light",
+        "go dark"
+      ]
+    },
+    {
+      "kind": "sound",
+      "move": "play",
+      "writes": "play <sound>",
+      "label": "Play a sound",
+      "does": "A sound starts from its beginning.",
+      "say": [
+        "play",
+        "start the music",
+        "play the sound",
+        "music on",
+        "cue the music"
+      ]
+    },
+    {
+      "kind": "sound",
+      "move": "stop",
+      "writes": "stop <sound>",
+      "label": "Stop a sound",
+      "does": "A sound stops.",
+      "say": [
+        "stop",
+        "stop the music",
+        "music off",
+        "silence",
+        "cut the sound"
+      ]
+    },
+    {
+      "kind": "sound",
+      "move": "fade",
+      "writes": "fade <sound> to <percent>% for <seconds>s",
+      "label": "Make a sound louder or quieter",
+      "does": "A sound gets louder or quieter over time. 0% is silent.",
+      "say": [
+        "quieter",
+        "louder",
+        "fade out",
+        "fade in",
+        "turn it down",
+        "turn it up",
+        "music fades"
+      ]
+    },
+    {
+      "kind": "timing",
+      "move": "hold",
+      "writes": "hold for <seconds>s",
+      "label": "Wait a moment",
+      "does": "Nothing new starts for a while.",
+      "say": [
+        "wait",
+        "pause",
+        "stay there",
+        "hold on",
+        "hang on",
+        "stop for a sec",
+        "chill"
+      ]
+    },
+    {
+      "kind": "timing",
+      "move": "wait",
+      "writes": "wait for <event>",
+      "label": "Wait for a click",
+      "does": "Everything stops until the person does something, like a click.",
+      "say": [
+        "wait for a click",
+        "when I click",
+        "when they press",
+        "until I tap",
+        "wait for me"
+      ]
+    },
+    {
+      "kind": "timing",
+      "move": "cue",
+      "writes": "cue <name>",
+      "label": "Mark a moment",
+      "does": "Marks a moment so the app can do something then, like show a button.",
+      "say": [
+        "mark this",
+        "tell me when",
+        "at this point",
+        "when it gets here"
+      ]
+    }
+  ],
+  "speeds": [
+    {
+      "word": "slowly",
+      "label": "Slow",
+      "say": [
+        "slow",
+        "slowly",
+        "gentle",
+        "gently",
+        "easy",
+        "chill",
+        "calm",
+        "soft",
+        "a bit",
+        "a little"
+      ]
+    },
+    {
+      "word": "medium",
+      "label": "Normal",
+      "say": [
+        "normal",
+        "medium",
+        "regular",
+        "steady",
+        "just move"
+      ]
+    },
+    {
+      "word": "fast",
+      "label": "Fast",
+      "say": [
+        "fast",
+        "quick",
+        "quickly",
+        "hurry",
+        "rush",
+        "zoom",
+        "whoosh",
+        "hard",
+        "a lot",
+        "really"
+      ]
+    }
+  ],
+  "together": {
+    "writes": "meanwhile",
+    "label": "At the same time as the step before",
+    "say": [
+      "at the same time",
+      "while",
+      "as it",
+      "and also",
+      "together",
+      "during that",
+      "meanwhile"
+    ]
+  },
+  "corrections": [
+    {
+      "say": [
+        "nah",
+        "no",
+        "nope",
+        "undo",
+        "go back",
+        "not that",
+        "take that off",
+        "scrap that"
+      ],
+      "means": "Undo the last change and show the script as it was before it."
+    },
+    {
+      "say": [
+        "nah, slower",
+        "too fast",
+        "slow down",
+        "chill",
+        "calmer"
+      ],
+      "means": "Keep the last move. Make it one step slower, or longer if it has no speed."
+    },
+    {
+      "say": [
+        "faster",
+        "too slow",
+        "speed it up",
+        "hurry up"
+      ],
+      "means": "Keep the last move. Make it one step faster, or shorter if it has no speed."
+    },
+    {
+      "say": [
+        "longer",
+        "more",
+        "keep going",
+        "not enough"
+      ],
+      "means": "Keep the last move and give it more seconds."
+    },
+    {
+      "say": [
+        "shorter",
+        "less",
+        "too much",
+        "too long"
+      ],
+      "means": "Keep the last move and give it fewer seconds."
+    },
+    {
+      "say": [
+        "again",
+        "one more time",
+        "do it again",
+        "repeat"
+      ],
+      "means": "Add the last move once more, after it."
+    },
+    {
+      "say": [
+        "start over",
+        "clear it",
+        "from the top",
+        "wipe it"
+      ],
+      "means": "Ask once to be sure, then start a new script."
+    }
+  ],
+  "talk": [
+    "People describe what they want in their own words. Never ask someone to use a Kinema word, and never answer that a word is not supported.",
+    "Pick the move whose 'say' list or meaning is closest, write it, and say in one short plain sentence what you did, such as: The camera now falls from the balcony to the street.",
+    "If no move is close, do the nearest thing the language can do and say plainly what is different. Do not refuse.",
+    "If a request could mean two different moves, pick the more likely one and offer the other in a few words. Ask a question only when a wrong guess would lose their work.",
+    "Use short sentences and common words. No jargon such as IR, anchor, channel or easing. Say place, thing, at the same time, smooth.",
+    "One step at a time. After each change, show the whole script and say what changed.",
+    "Slang, short replies and typos are normal. Treat a bare 'nah' as: undo the last change.",
+    "Never make someone feel wrong for how they asked. Do not correct their wording."
+  ]
+}

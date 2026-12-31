@@ -1,0 +1,4 @@
+scene "broken"
+anchor home at 0 0 0
+camera at missing
+hold for 1s

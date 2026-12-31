@@ -1,0 +1,35 @@
+{
+  "name": "kinema",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "adapters/gltf",
+    "adapters/remotion",
+    "adapters/html"
+  ],
+  "scripts": {
+    "conformance": "tsx conformance/run.ts",
+    "cli": "tsx packages/cli/src/bin.ts",
+    "benchmark": "tsx benchmark/harness/src/run.ts",
+    "playground": "npm run dev -w @kinema/playground",
+    "playground:build": "npm run build -w @kinema/playground",
+    "typecheck": "tsc --noEmit -p packages/parser && tsc --noEmit -p packages/compiler && tsc --noEmit -p packages/cli && tsc --noEmit -p packages/runtime && tsc --noEmit -p packages/runtime-three && tsc --noEmit -p packages/mcp && tsc --noEmit -p apps/playground && tsc --noEmit -p benchmark/harness && tsc --noEmit -p adapters/gltf && tsc --noEmit -p adapters/remotion && tsc --noEmit -p adapters/html",
+    "test": "npm run -s typecheck && node conformance/spec-check.js && node conformance/spec-check-v1.js && tsx --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\" \"benchmark/harness/test/*.test.ts\" \"adapters/*/test/*.test.ts\" \"conformance/test/*.test.ts\" && tsx conformance/run.ts",
+    "check:spec": "node conformance/spec-check.js",
+    "test:blender": "bash packages/runtime-blender/run-test.sh",
+    "test:remotion": "tsx adapters/remotion/test/render.ts",
+    "studio": "npm run -s playground:build && tsx packages/cli/src/bin.ts studio"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.188.0",
+    "ajv": "^8.17.1",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "three": "^0.188.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,4 @@
+# K003 — no "camera at" statement
+scene "error-no-camera-start"
+anchor a at 0 2 8
+hold for 1s

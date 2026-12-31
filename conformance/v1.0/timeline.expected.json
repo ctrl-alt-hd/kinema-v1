@@ -1,0 +1,249 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 10.5,
+  "scenes": [
+    {
+      "name": "stage",
+      "start": 0,
+      "end": 8.5,
+      "duration": 8.5,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "a": [
+          0,
+          2,
+          8
+        ],
+        "b": [
+          0,
+          1,
+          0
+        ],
+        "c": [
+          4,
+          1,
+          0
+        ]
+      },
+      "camera": {
+        "fov": 60,
+        "start": {
+          "position": "a",
+          "lookAt": "b"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "cut",
+            "target": "c",
+            "lookAt": "b",
+            "duration": 0,
+            "start": 2,
+            "end": 2
+          },
+          {
+            "id": "m2",
+            "type": "zoom",
+            "direction": "out",
+            "speed": "fast",
+            "rate": 10,
+            "unit": "deg/s",
+            "duration": 1,
+            "ease": "smoothstep",
+            "start": 2,
+            "end": 3
+          },
+          {
+            "id": "m3",
+            "type": "pan",
+            "direction": "left",
+            "speed": "slowly",
+            "rate": 7.5,
+            "unit": "deg/s",
+            "duration": 2,
+            "ease": "ease-out",
+            "start": 2,
+            "end": 4
+          }
+        ]
+      },
+      "objects": {
+        "lid": {
+          "at": "b",
+          "visible": true,
+          "actions": [
+            {
+              "id": "a3",
+              "type": "move_to",
+              "target": "c",
+              "speed": "fast",
+              "rate": 2,
+              "unit": "m/s",
+              "duration": 2,
+              "ease": "smoothstep",
+              "start": 0,
+              "end": 2
+            },
+            {
+              "id": "a9",
+              "type": "move_to",
+              "target": "b",
+              "speed": "medium",
+              "rate": 1,
+              "unit": "m/s",
+              "duration": 4,
+              "ease": "ease-in",
+              "start": 4.5,
+              "end": 8.5
+            }
+          ]
+        },
+        "prop": {
+          "visible": true,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "show",
+              "duration": 0,
+              "start": 0,
+              "end": 0
+            },
+            {
+              "id": "a6",
+              "type": "hide",
+              "duration": 0,
+              "start": 2,
+              "end": 2
+            },
+            {
+              "id": "a7",
+              "type": "move_to",
+              "target": "a",
+              "unit": "m/s",
+              "duration": 2.5,
+              "ease": "snap",
+              "start": 2,
+              "end": 4.5
+            }
+          ]
+        }
+      },
+      "lights": {
+        "key": {
+          "level": 50,
+          "actions": [
+            {
+              "id": "a5",
+              "type": "level",
+              "verb": "brighten",
+              "from": 50,
+              "to": 200,
+              "unit": "%",
+              "duration": 1.5,
+              "ease": "linear",
+              "start": 0,
+              "end": 1.5
+            }
+          ]
+        }
+      },
+      "sounds": {
+        "hum": {
+          "volume": 30,
+          "actions": [
+            {
+              "id": "a2",
+              "type": "play",
+              "duration": 0,
+              "start": 0,
+              "end": 0
+            },
+            {
+              "id": "a4",
+              "type": "volume",
+              "from": 30,
+              "to": 100,
+              "unit": "%",
+              "duration": 1,
+              "ease": "ease-in",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "a8",
+              "type": "stop",
+              "duration": 0,
+              "start": 4.5,
+              "end": 4.5
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "type": "wait",
+          "name": "click",
+          "time": 4.5
+        },
+        {
+          "type": "cue",
+          "name": "landed",
+          "time": 4.5
+        }
+      ]
+    },
+    {
+      "name": "still",
+      "start": 8.5,
+      "end": 10.5,
+      "duration": 2,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "a": [
+          0,
+          2,
+          8
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "a"
+        },
+        "moves": []
+      },
+      "objects": {
+        "lid": {
+          "visible": true,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "spin",
+              "speed": "fast",
+              "rate": 120,
+              "unit": "deg/s",
+              "duration": 2,
+              "ease": "linear",
+              "start": 0,
+              "end": 2
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "type": "cue",
+          "name": "done",
+          "time": 2
+        }
+      ]
+    }
+  ]
+}

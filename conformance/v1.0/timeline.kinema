@@ -1,0 +1,35 @@
+# Timeline rules: meanwhile, gaps in the camera lane, a still camera, instants, a cut during an object move
+scene "stage"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+object lid at b
+object prop
+light key at 50%
+sound hum at 30%
+camera fov 60
+camera at a
+keep b centered
+
+show prop
+meanwhile play hum
+move lid to c fast
+meanwhile fade hum to 100% for 1s ease in
+meanwhile brighten key to 200% for 1.5s linear
+cut to c look at b
+meanwhile hide prop
+move prop to a for 2.5s snap
+meanwhile zoom out fast for 1s
+meanwhile pan left slowly for 2s ease out
+wait for click
+cue landed
+stop hum
+move lid to b medium ease in
+
+scene "still"
+transition cut
+anchor a at 0 2 8
+object lid
+camera at a
+spin lid fast for 2s linear
+cue done

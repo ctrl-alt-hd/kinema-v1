@@ -1,0 +1,7 @@
+# K007 — absolute move given both a speed and a duration
+scene "error-speed-and-duration"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+fly to b fast for 3s

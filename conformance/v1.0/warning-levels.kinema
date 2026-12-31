@@ -1,0 +1,13 @@
+# W003 / W004 — clamped levels and verbs that contradict their direction
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+light key at 500%
+sound theme at 120%
+dim key to 450% for 1s
+brighten key to 50% for 1s
+dim key to 80% for 1s
+fade theme to 150% for 1s

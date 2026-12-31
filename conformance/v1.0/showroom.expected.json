@@ -1,0 +1,309 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 21,
+  "scenes": [
+    {
+      "name": "arrival",
+      "world": "./worlds/showroom.js",
+      "start": 0,
+      "end": 13,
+      "duration": 13,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "entrance": [
+          0,
+          1.7,
+          10
+        ],
+        "car": [
+          0,
+          0.8,
+          0
+        ],
+        "closed": [
+          0,
+          1.5,
+          6
+        ],
+        "open": [
+          3,
+          1.5,
+          6
+        ]
+      },
+      "camera": {
+        "fov": 45,
+        "start": {
+          "position": "entrance",
+          "lookAt": "car"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "push_in",
+            "speed": "slowly",
+            "rate": 0.05,
+            "unit": "fraction/s",
+            "duration": 4,
+            "ease": "smoothstep",
+            "start": 0,
+            "end": 4
+          },
+          {
+            "id": "m2",
+            "type": "orbit",
+            "around": "car",
+            "speed": "slowly",
+            "rate": 10,
+            "unit": "deg/s",
+            "duration": 6,
+            "ease": "smoothstep",
+            "start": 6,
+            "end": 12
+          },
+          {
+            "id": "m3",
+            "type": "zoom",
+            "direction": "in",
+            "speed": "slowly",
+            "rate": 2.5,
+            "unit": "deg/s",
+            "duration": 6,
+            "ease": "smoothstep",
+            "start": 6,
+            "end": 12
+          },
+          {
+            "id": "m4",
+            "type": "hold",
+            "duration": 1,
+            "start": 12,
+            "end": 13
+          }
+        ]
+      },
+      "objects": {
+        "door": {
+          "at": "closed",
+          "visible": true,
+          "actions": [
+            {
+              "id": "a2",
+              "type": "move_to",
+              "target": "open",
+              "speed": "slowly",
+              "rate": 0.5,
+              "unit": "m/s",
+              "duration": 6,
+              "ease": "smoothstep",
+              "start": 0,
+              "end": 6
+            }
+          ]
+        },
+        "cover": {
+          "visible": true,
+          "actions": [
+            {
+              "id": "a4",
+              "type": "hide",
+              "duration": 0,
+              "start": 6,
+              "end": 6
+            }
+          ]
+        }
+      },
+      "lights": {
+        "key": {
+          "level": 20,
+          "actions": [
+            {
+              "id": "a3",
+              "type": "level",
+              "verb": "brighten",
+              "from": 20,
+              "to": 100,
+              "unit": "%",
+              "duration": 4,
+              "ease": "smoothstep",
+              "start": 0,
+              "end": 4
+            }
+          ]
+        },
+        "rim": {
+          "level": 0,
+          "actions": [
+            {
+              "id": "a6",
+              "type": "level",
+              "verb": "brighten",
+              "from": 0,
+              "to": 150,
+              "unit": "%",
+              "duration": 3,
+              "ease": "smoothstep",
+              "start": 6,
+              "end": 9
+            }
+          ]
+        }
+      },
+      "sounds": {
+        "ambience": {
+          "volume": 60,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "play",
+              "duration": 0,
+              "start": 0,
+              "end": 0
+            }
+          ]
+        },
+        "theme": {
+          "volume": 100,
+          "actions": [
+            {
+              "id": "a5",
+              "type": "play",
+              "duration": 0,
+              "start": 6,
+              "end": 6
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "type": "wait",
+          "name": "start",
+          "time": 0
+        },
+        {
+          "type": "cue",
+          "name": "lights_up",
+          "time": 6
+        }
+      ]
+    },
+    {
+      "name": "detail",
+      "start": 13,
+      "end": 21,
+      "duration": 8,
+      "transition": {
+        "type": "fade",
+        "duration": 1
+      },
+      "anchors": {
+        "car": [
+          0,
+          0.8,
+          0
+        ],
+        "wheel": [
+          1.4,
+          0.5,
+          1.6
+        ],
+        "low": [
+          3,
+          0.4,
+          3
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "low",
+          "lookAt": "car"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "fly_to",
+            "target": "wheel",
+            "unit": "m/s",
+            "duration": 6,
+            "ease": "ease-out",
+            "start": 0,
+            "end": 6
+          }
+        ]
+      },
+      "objects": {
+        "car_body": {
+          "at": "car",
+          "visible": true,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "spin",
+              "speed": "slowly",
+              "rate": 30,
+              "unit": "deg/s",
+              "duration": 6,
+              "ease": "smoothstep",
+              "start": 0,
+              "end": 6
+            }
+          ]
+        }
+      },
+      "lights": {
+        "key": {
+          "level": 100,
+          "actions": [
+            {
+              "id": "a3",
+              "type": "level",
+              "verb": "dim",
+              "from": 100,
+              "to": 10,
+              "unit": "%",
+              "duration": 2,
+              "ease": "smoothstep",
+              "start": 6,
+              "end": 8
+            }
+          ]
+        }
+      },
+      "sounds": {
+        "theme": {
+          "volume": 100,
+          "actions": [
+            {
+              "id": "a2",
+              "type": "volume",
+              "from": 100,
+              "to": 0,
+              "unit": "%",
+              "duration": 2,
+              "ease": "smoothstep",
+              "start": 6,
+              "end": 8
+            },
+            {
+              "id": "a4",
+              "type": "stop",
+              "duration": 0,
+              "start": 8,
+              "end": 8
+            }
+          ]
+        }
+      },
+      "constraints": {
+        "noCuts": true
+      }
+    }
+  ]
+}

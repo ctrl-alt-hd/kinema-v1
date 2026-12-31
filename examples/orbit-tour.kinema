@@ -1,0 +1,18 @@
+# orbit-tour: one continuous take around a courtyard statue.
+scene "orbit-tour"
+
+anchor statue at 0 1.5 0
+anchor gate at 0 1.7 12
+anchor overlook at 6 6 6
+anchor bench at -3 1 -4
+
+camera fov 50
+camera at gate
+camera look at statue
+no cuts
+
+fly to overlook for 5s ease out
+orbit around statue medium for 9s linear
+descend to bench medium ease in
+pull out slowly for 3s
+hold for 2s

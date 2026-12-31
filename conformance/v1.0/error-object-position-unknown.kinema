@@ -1,0 +1,9 @@
+# K019 — a speed needs a known starting position
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+object door
+move door to c slowly

@@ -1,0 +1,6 @@
+# K013 — no "scene" statement
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+hold for 1s

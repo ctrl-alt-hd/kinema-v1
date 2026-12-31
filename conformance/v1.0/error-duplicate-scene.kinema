@@ -1,0 +1,10 @@
+# K021 — two scenes with one name
+scene "one"
+anchor a at 0 2 8
+camera at a
+hold for 1s
+
+scene "one"
+anchor a at 0 2 8
+camera at a
+hold for 1s

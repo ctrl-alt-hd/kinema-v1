@@ -1,0 +1,6 @@
+# K001 — an object declared at an anchor that does not exist
+scene "s"
+anchor a at 0 2 8
+object door at nowhere
+camera at a
+hold for 1s

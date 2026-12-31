@@ -1,0 +1,38 @@
+{
+  "language": "kinema",
+  "spec": "0.1.0",
+  "scene": "warning-fov-clamped",
+  "anchors": {
+    "a": [
+      0,
+      2,
+      8
+    ],
+    "b": [
+      4,
+      2,
+      0
+    ],
+    "c": [
+      0,
+      1,
+      0
+    ]
+  },
+  "camera": {
+    "fov": 120,
+    "start": {
+      "position": "a"
+    },
+    "moves": [
+      {
+        "id": "m1",
+        "type": "hold",
+        "duration": 1,
+        "start": 0,
+        "end": 1
+      }
+    ]
+  },
+  "duration": 1
+}

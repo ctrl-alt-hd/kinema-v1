@@ -1,0 +1,92 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 4,
+  "scenes": [
+    {
+      "name": "s",
+      "start": 0,
+      "end": 4,
+      "duration": 4,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "a": [
+          0,
+          2,
+          8
+        ],
+        "b": [
+          0,
+          1,
+          0
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "a",
+          "lookAt": "b"
+        },
+        "moves": []
+      },
+      "objects": {
+        "ball": {
+          "visible": true,
+          "actions": [
+            {
+              "id": "a1",
+              "type": "scale",
+              "verb": "grow",
+              "from": 100,
+              "to": 1000,
+              "unit": "%",
+              "duration": 1,
+              "ease": "smoothstep",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "a2",
+              "type": "scale",
+              "verb": "grow",
+              "from": 1000,
+              "to": 50,
+              "unit": "%",
+              "duration": 1,
+              "ease": "smoothstep",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "a3",
+              "type": "scale",
+              "verb": "shrink",
+              "from": 50,
+              "to": 80,
+              "unit": "%",
+              "duration": 1,
+              "ease": "smoothstep",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "id": "a4",
+              "type": "scale",
+              "verb": "shrink",
+              "from": 80,
+              "to": 0,
+              "unit": "%",
+              "duration": 1,
+              "ease": "smoothstep",
+              "start": 3,
+              "end": 4
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

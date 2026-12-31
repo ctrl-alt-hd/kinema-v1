@@ -1,0 +1,45 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 3,
+  "scenes": [
+    {
+      "name": "intro",
+      "start": 0,
+      "end": 3,
+      "duration": 3,
+      "transition": { "type": "cut", "duration": 0 },
+      "anchors": {
+        "door": [0, 2, 8],
+        "statue": [0, 1, 0]
+      },
+      "camera": {
+        "fov": 50,
+        "start": { "position": "door", "lookAt": "statue" },
+        "moves": [
+          { "id": "m1", "type": "push_in", "speed": "medium", "rate": 0.1, "unit": "fraction/s", "duration": 2, "ease": "smoothstep", "start": 0, "end": 2 },
+          { "id": "m2", "type": "hold", "duration": 1, "start": 2, "end": 3 }
+        ]
+      },
+      "lights": {
+        "key": {
+          "level": 100,
+          "actions": [
+            { "id": "a1", "type": "level", "verb": "dim", "from": 100, "to": 40, "unit": "%", "duration": 2, "ease": "smoothstep", "start": 0, "end": 2 }
+          ]
+        }
+      },
+      "sounds": {
+        "theme": {
+          "volume": 80,
+          "actions": [
+            { "id": "a2", "type": "play", "duration": 0, "start": 0, "end": 0 }
+          ]
+        }
+      },
+      "events": [
+        { "type": "cue", "name": "reveal", "time": 2 }
+      ]
+    }
+  ]
+}

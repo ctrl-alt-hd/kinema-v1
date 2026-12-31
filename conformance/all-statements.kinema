@@ -1,0 +1,28 @@
+# Every statement kind in Kinema v0.1.
+scene "all-statements"
+world "./worlds/studio.js"
+
+anchor subject at 0 1 0
+anchor wide at 0 2 10
+anchor side at 6 2 0
+anchor high at 0 6 6
+anchor low at 3 0.5 4
+
+camera fov 60
+camera at wide
+camera look at subject
+
+hold for 1s
+push in slowly for 2s linear
+pull out medium for 1s ease in
+orbit around subject fast for 2s ease out
+fly to side medium
+pan left slowly for 2s
+tilt up medium for 1s snap
+zoom in fast for 1.5s
+zoom out slowly for 2s ease
+cut to side look at subject
+fly to low slowly
+rise to high for 3s linear
+descend to wide fast ease in
+cut to side look at subject

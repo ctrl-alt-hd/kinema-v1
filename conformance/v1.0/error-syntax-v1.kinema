@@ -1,0 +1,16 @@
+# K014 / K009 / K012 / K008 — malformed v1.0 statements
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+light key
+object door
+meanwhile hold for 1s
+dim key to 40 for 2s
+dim key to 40%
+move door to c
+wait click
+teleport door to c
+hold for 1s

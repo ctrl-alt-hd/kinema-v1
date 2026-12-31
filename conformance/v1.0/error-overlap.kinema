@@ -1,0 +1,16 @@
+# K016 — two actions on one channel at the same time
+scene "s"
+anchor a at 0 2 8
+anchor b at 0 1 0
+anchor c at 4 1 0
+camera at a
+camera look at b
+light key
+object door at c
+orbit around b slowly for 6s
+meanwhile push in fast for 2s
+meanwhile dim key to 40% for 8s
+brighten key to 100% for 1s
+move door to a for 1s
+meanwhile spin door slowly for 4s
+spin door fast for 1s

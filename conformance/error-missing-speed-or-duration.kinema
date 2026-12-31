@@ -1,0 +1,7 @@
+# K012 — absolute move with neither speed nor duration
+scene "error-missing-speed-or-duration"
+anchor a at 0 2 8
+anchor b at 4 2 0
+anchor c at 0 1 0
+camera at a
+fly to b

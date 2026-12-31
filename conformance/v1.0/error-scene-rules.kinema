@@ -1,0 +1,18 @@
+# Each scene stands alone: K003, K001 and K014 are checked per scene; K013 for statements before the first scene
+anchor early at 0 0 0
+scene "one"
+anchor a at 0 2 8
+camera at a
+hold for 1s
+
+scene "two"
+hold for 1s
+
+scene "three"
+anchor b at 0 2 8
+camera at a
+hold for 1s
+
+scene "four"
+anchor a at 0 2 8
+camera at a

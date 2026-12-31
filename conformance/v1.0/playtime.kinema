@@ -1,0 +1,44 @@
+# playtime: the easy-words moves. Fall, slide, shake, drop, bounce, wobble, grow, shrink.
+scene "balcony"
+
+anchor balcony at 0 6 4
+anchor street at 0 0.5 4
+anchor door at 0 1 0
+anchor shelf at 2 3 0
+anchor floor at 2 0 0
+
+object ball at shelf
+object sign
+
+camera at balcony
+camera look at door
+
+shake slowly for 1s
+fall to street
+meanwhile drop ball to floor
+bounce ball for 2s
+meanwhile shake fast for 0.5s
+slide right medium for 2s
+meanwhile wobble ball for 2s
+meanwhile grow sign to 250% for 2s ease out
+slide left fast for 1s linear
+meanwhile shrink ball to 50% for 1s
+
+scene "slow fall"
+transition fade for 0.5s
+
+anchor top at 0 9 6
+anchor ground at 0 1 6
+anchor middle at 0 1 0
+anchor high at -2 4 0
+anchor low at -2 1 0
+
+object crate
+
+camera at top
+camera look at middle
+
+fall to ground for 3s
+meanwhile drop crate to low for 3s
+wobble crate for 0.2s
+bounce crate for 1.4s

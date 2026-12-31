@@ -1,0 +1,18 @@
+# K020 — misplaced transitions, and a fade longer than its scene
+scene "one"
+transition fade for 1s
+anchor a at 0 2 8
+camera at a
+hold for 2s
+
+scene "two"
+anchor a at 0 2 8
+transition cut
+camera at a
+hold for 2s
+
+scene "three"
+transition fade for 3s
+anchor a at 0 2 8
+camera at a
+hold for 2s

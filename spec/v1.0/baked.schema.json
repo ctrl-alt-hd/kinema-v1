@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinema.dev/spec/1.0/baked.schema.json",
+  "title": "Kinema baked tracks 1.0.0",
+  "description": "A Kinema script sampled at a fixed frame rate. See ADAPTERS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "units", "fps", "duration", "scenes", "events"],
+  "properties": {
+    "format": { "const": "kinema-baked" },
+    "version": { "const": "1.0.0" },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length", "angle", "up", "handedness", "level"],
+      "properties": {
+        "length": { "const": "m" }, "angle": { "const": "deg" }, "up": { "const": "+y" },
+        "handedness": { "const": "right" }, "level": { "const": "%" }
+      }
+    },
+    "fps": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
+    "duration": { "type": "number", "minimum": 0 },
+    "scenes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scene" } },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "name", "scene", "time"],
+        "properties": {
+          "type": { "enum": ["cue", "wait"] },
+          "name": { "type": "string", "minLength": 1 },
+          "scene": { "type": "string" },
+          "time": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "vec3": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "numbers": { "type": "array", "minItems": 1, "items": { "type": "number" } },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "start", "end", "transition", "times", "camera", "objects", "lights", "sounds"],
+      "properties": {
+        "name": { "type": "string" },
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 },
+        "transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "duration"],
+          "properties": { "type": { "enum": ["cut", "fade"] }, "duration": { "type": "number", "minimum": 0 } }
+        },
+        "times": { "$ref": "#/$defs/numbers" },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["position", "target", "fov"],
+          "properties": {
+            "position": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vec3" } },
+            "target": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vec3" } },
+            "fov": { "$ref": "#/$defs/numbers" }
+          }
+        },
+        "objects": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["position", "rotation", "scale", "visible"],
+            "properties": {
+              "position": { "type": "array", "minItems": 1, "items": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] } },
+              "rotation": { "$ref": "#/$defs/numbers" },
+              "scale": { "$ref": "#/$defs/numbers" },
+              "visible": { "type": "array", "minItems": 1, "items": { "type": "boolean" } }
+            }
+          }
+        },
+        "lights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level"],
+            "properties": { "level": { "$ref": "#/$defs/numbers" } }
+          }
+        },
+        "sounds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["volume", "plays"],
+            "properties": {
+              "volume": { "$ref": "#/$defs/numbers" },
+              "plays": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["start", "end"],
+                  "properties": { "start": { "type": "number", "minimum": 0 }, "end": { "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }] } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

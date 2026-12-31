@@ -1,0 +1,16 @@
+scene "intro"
+
+anchor door at 0 2 8
+anchor statue at 0 1 0
+
+light key
+sound theme at 80%
+
+camera at door
+camera look at statue
+
+push in medium for 2s
+meanwhile dim key to 40% for 2s
+meanwhile play theme
+cue reveal
+hold for 1s
