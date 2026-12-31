@@ -1,4 +1,4 @@
-# Kinema Diagnostics — v1.0.0 (draft)
+# Kinema Diagnostics — v1.0.0 (beta)
 
 Every diagnostic has a code, a severity, a line, a column, a message and a suggested fix.
 K001–K014 and W001–W002 are unchanged from v0.1.0 (see `spec/errors.md`), with two notes:

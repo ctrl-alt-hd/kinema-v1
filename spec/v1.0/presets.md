@@ -1,4 +1,4 @@
-# Kinema Presets — v1.0.0 (draft)
+# Kinema Presets — v1.0.0 (beta)
 
 Numeric resolution for `slowly`, `medium` and `fast`. These values are normative. The camera rows are
 unchanged from v0.1.0.

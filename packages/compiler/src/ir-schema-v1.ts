@@ -2,7 +2,7 @@
 export const irSchemaV1: Record<string, any> = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinema.dev/schemas/ir-1.0.0.json",
-  "title": "Kinema IR 1.0.0 (draft)",
+  "title": "Kinema IR 1.0.0 (beta)",
   "type": "object",
   "required": [
     "language",

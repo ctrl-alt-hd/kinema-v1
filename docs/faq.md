@@ -55,7 +55,7 @@ implementation conforming. See [conformance/README.md](../conformance/README.md)
 
 ## Is 1.0 finished?
 
-The 1.0 language is specified, implemented and tested here, and it is still marked as a draft. It becomes
+The 1.0 language is specified, implemented and tested here, and it is still marked as beta. It becomes
 final when its open points are settled and the specification is frozen. Until then its fixtures can
 change, and 0.1 remains the stable version.
 

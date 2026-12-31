@@ -2,7 +2,7 @@
 // network, no state.
 //
 // Every tool that reads a script takes an optional "version": "0.1" (the
-// default, the released language) or "1.0" (the draft in spec/v1.0).
+// default, the released language) or "1.0" (the beta in spec/v1.0).
 
 import { compile, compileV1, irSchema, irSchemaV1, scriptSchema, renderStructured, StructuredScriptError } from "@kinema/compiler";
 import { formatSource } from "@kinema/parser";
@@ -25,7 +25,7 @@ export class InvalidArguments extends Error {}
 
 const version = {
   type: "string", enum: ["0.1", "1.0"],
-  description: 'Language version. "0.1" (default): camera only. "1.0" (draft): adds objects, lights, audio, meanwhile, cues, waits and scenes.',
+  description: 'Language version. "0.1" (default): camera only. "1.0" (beta): adds objects, lights, audio, meanwhile, cues, waits and scenes.',
 };
 const script = { type: "string", description: "Kinema source text." };
 const structured = {
@@ -101,7 +101,7 @@ export const TOOLS: ToolDefinition[] = [
     run: args => (versionOf(args) === "1.0" ? {
       language: "kinema",
       version: DRAFT_LANGUAGE_VERSION,
-      status: "draft",
+      status: "beta",
       irVersion: DRAFT_IR_VERSION,
       summary: "Kinema describes how a scene unfolds in space and time as readable directions: camera, objects, lights and " +
         "sound, with cues and waits for interaction. It compiles to a deterministic IR that a runtime plays back.",

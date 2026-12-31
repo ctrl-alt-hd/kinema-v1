@@ -20,7 +20,7 @@ the camera math and reports every mistake with a code, a position and a suggeste
 | `kinema_format` | `script` | the script as canonical source text |
 | `kinema_sample` | `script`, `version?`, `times?` or `count?` | where the camera and every object, light and sound are at those times |
 
-`version` is `"0.1"` (the default) or `"1.0"`, the draft that adds objects, lights, audio, `meanwhile`,
+`version` is `"0.1"` (the default) or `"1.0"`, the beta that adds objects, lights, audio, `meanwhile`,
 cues, waits and scenes ([spec/v1.0](../spec/v1.0/SPEC.md)). `kinema_sample` lets a model check its own
 work: after writing a script it can read back where the camera ends up, instead of assuming.
 
@@ -89,9 +89,9 @@ rise to balcony medium
 hold for 1s
 ```
 
-## Drop-in system prompt (draft 1.0)
+## Drop-in system prompt (beta 1.0)
 
-For the draft 1.0 language: objects, lights, sound, cues and several scenes as well as the camera.
+For the beta 1.0 language: objects, lights, sound, cues and several scenes as well as the camera.
 
 ```text
 You write Kinema 1.0, a language for directing a scene: camera, objects, lights and sound.
@@ -275,7 +275,7 @@ has no nesting, so it suits constrained decoding:
 - **Either way, still validate.** The grammar guarantees syntax only. Unknown anchors, a missing camera
   start, a speed combined with a duration and the other semantic rules are caught by `kinema_validate`.
 
-## Structured output (draft 1.0)
+## Structured output (beta 1.0)
 
 Models that can be held to a JSON Schema can write a script as JSON instead of text.
 [`spec/v1.0/script.schema.json`](../spec/v1.0/script.schema.json) describes that form: scenes, each with

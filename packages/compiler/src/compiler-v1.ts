@@ -1,4 +1,4 @@
-// Kinema 1.0 compiler (draft spec in spec/v1.0). Camera statements are resolved
+// Kinema 1.0 compiler (beta spec in spec/v1.0). Camera statements are resolved
 // by the same module as v0.1, so a v0.1 script directs the camera identically.
 
 import { parseV1 } from "@kinema/parser";

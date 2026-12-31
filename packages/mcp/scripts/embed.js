@@ -13,7 +13,7 @@ export function render() {
     errors: read("spec/errors.md"),
     examples: ["gallery", "orbit-tour", "product-reveal"].map(name => ({ name, script: read(`examples/${name}.kinema`) })),
   };
-  // Draft 1.0: its error list extends the v0.1 one, so both are included.
+  // Beta 1.0: its error list extends the v0.1 one, so both are included.
   const v1 = {
     grammar: read("spec/v1.0/grammar.ebnf"),
     presets: read("spec/v1.0/presets.md"),

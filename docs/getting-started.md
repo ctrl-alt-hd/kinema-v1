@@ -84,9 +84,9 @@ a slider, tick "at the same time" to run two steps together, and watch it play. 
 **Write it myself** is the script editor: edit on the left, watch on the right, scrub through time, and
 see the compiler's diagnostics as you type.
 
-## 7. Direct more than the camera (draft 1.0)
+## 7. Direct more than the camera (beta 1.0)
 
-Kinema 1.0 adds objects, lights, sound, cues and several scenes. It is a draft, and the tools use it when
+Kinema 1.0 adds objects, lights, sound, cues and several scenes. It is a beta, and the tools use it when
 asked: `--v1` on the command line. Save this as `reveal.kinema`:
 
 ```kinema

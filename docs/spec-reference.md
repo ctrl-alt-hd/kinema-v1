@@ -78,7 +78,7 @@ where they apply, `speed`, `rate`, `unit` and `ease`. Runtimes read the IR; they
 - Tilt is not clamped at vertical.
 - Diagnostics point at the start of the statement, not at the offending word.
 
-# Kinema 1.0 (draft)
+# Kinema 1.0 (beta)
 
 Everything above still holds. The normative text is [spec/v1.0/SPEC.md](../spec/v1.0/SPEC.md).
 

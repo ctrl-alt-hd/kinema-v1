@@ -18,7 +18,7 @@ function dropIn(heading: string): string {
   return m[1].trim();
 }
 export const KINEMA_SYSTEM = dropIn("## Drop-in system prompt");
-export const KINEMA_SYSTEM_V1 = dropIn("## Drop-in system prompt (draft 1.0)");
+export const KINEMA_SYSTEM_V1 = dropIn("## Drop-in system prompt (beta 1.0)");
 
 const CAMERA_CONVENTIONS = `- Units are meters, seconds and degrees. Y is up. The default field of view is 50 degrees.
 - Speeds: "slowly" / "medium" / "fast" mean

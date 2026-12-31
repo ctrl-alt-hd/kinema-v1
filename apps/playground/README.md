@@ -45,9 +45,9 @@ checked by automated browser runs, not yet by the people it is for.
 `straight-down`, `tilt-past-vertical` and `anchor-override` surface known limits. The playground
 reports them; it does not change them.
 
-## Kinema 1.0 (draft)
+## Kinema 1.0 (beta)
 
-The playground compiles with the draft 1.0 compiler, so it runs the full language: objects, lights,
+The playground compiles with the beta 1.0 compiler, so it runs the full language: objects, lights,
 audio, `meanwhile`, cues, waits and several scenes with fades. Every v0.1 script is also a 1.0 script
 and directs the camera identically.
 

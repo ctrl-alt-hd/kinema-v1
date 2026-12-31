@@ -1,4 +1,4 @@
-// KinemaPlayerV1 plays Kinema 1.0 (draft spec, spec/v1.0) in a Three.js world.
+// KinemaPlayerV1 plays Kinema 1.0 (beta spec, spec/v1.0) in a Three.js world.
 //
 // It attaches to an existing world and never owns it. It writes only to the
 // camera and to the objects, lights and sounds the script declares, which it

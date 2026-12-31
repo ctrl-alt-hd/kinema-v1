@@ -1,6 +1,6 @@
-# Kinema Specification — Version 1.0.0 (draft)
+# Kinema Specification — Version 1.0.0 (beta)
 
-**Status:** Draft. Implemented by the parser and compiler (`parseV1`, `compileV1`); runtimes and tools still run 0.1.0. Nothing here is normative until it replaces `spec/SPEC.md`.  
+**Status:** Beta. Implemented by the parser, the compiler, the runtimes and the tools in this repository; the command line and the MCP tools use 0.1.0 unless told otherwise. Nothing here is normative until it replaces `spec/SPEC.md`.  
 **Builds on:** Kinema 0.1.0 (`spec/SPEC.md`). Everything in 0.1.0 holds unless this document changes it.
 
 Kinema is a declarative language for describing how experiences unfold in space and time. A source file

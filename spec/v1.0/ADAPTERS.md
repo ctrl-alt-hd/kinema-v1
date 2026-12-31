@@ -1,4 +1,4 @@
-# Kinema adapter protocol (draft 1.0)
+# Kinema adapter protocol (beta 1.0)
 
 An **adapter** makes Kinema scripts play in one engine or file format. This document says what an adapter
 receives, what it must do with it, and how it is checked. It accompanies [SPEC.md](SPEC.md) §12.

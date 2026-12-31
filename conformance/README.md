@@ -11,7 +11,7 @@ or runtime; nothing here requires code from this repository.
 | 1.0 compiler | `conformance/v1.0/*.kinema`, plus every v0.1 fixture again (a 1.0 compiler accepts v0.1 scripts) | 15 + 19 |
 | 1.0 runtime | `conformance/v1.0/baked/*.baked.json`: six scripts sampled at 10 fps | 6 |
 
-**The 1.0 language is a draft.** Its suite can still change. A claim against it names the commit of this
+**The 1.0 language is a beta.** Its suite can still change. A claim against it names the commit of this
 repository it was checked at, and lapses when the suite changes until it is checked again.
 
 ## The three claims
@@ -76,17 +76,17 @@ Certification is self-service. If the checker passes, you may describe your impl
 
 To be listed, open a pull request adding a row to the table below with a link to those four things.
 Maintainers check that the report can be reproduced; they do not judge the implementation otherwise.
-A listing is removed if the check can no longer be reproduced. While 1.0 is a draft the wording is
-"Kinema 1.0 (draft) conforming".
+A listing is removed if the check can no longer be reproduced. While 1.0 is a beta the wording is
+"Kinema 1.0 (beta) conforming".
 
 ## Implementations
 
 | Implementation | By | Claim | Checked at |
 |---|---|---|---|
 | `packages/compiler` (`compile`) | this repository | Kinema 0.1 conforming (compiler) | every commit, `npm test` |
-| `packages/compiler` (`compileV1`) | this repository | Kinema 1.0 (draft) conforming (compiler) | every commit, `npm test` |
-| `packages/runtime-three` | this repository | Kinema 1.0 (draft) conforming (runtime) | every commit, `npm test` |
-| `packages/runtime-blender` | this repository | Kinema 1.0 (draft) conforming (runtime, without sounds) | Blender 5.3.1, `npm run test:blender` |
+| `packages/compiler` (`compileV1`) | this repository | Kinema 1.0 (beta) conforming (compiler) | every commit, `npm test` |
+| `packages/runtime-three` | this repository | Kinema 1.0 (beta) conforming (runtime) | every commit, `npm test` |
+| `packages/runtime-blender` | this repository | Kinema 1.0 (beta) conforming (runtime, without sounds) | Blender 5.3.1, `npm run test:blender` |
 
 There are no independent implementations yet. The first one gets the next row.
 

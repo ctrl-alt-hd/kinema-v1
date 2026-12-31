@@ -16,7 +16,7 @@ const referenceBake = (name: string) => {
 
 const outcomes: Outcome[] = [
   ...runCompilerSuite("", "conformance", compile),
-  // Draft v1.0: its own fixtures, then every v0.1 fixture again through the v1.0 compiler.
+  // Beta v1.0: its own fixtures, then every v0.1 fixture again through the v1.0 compiler.
   ...runCompilerSuite("v1.0/", "conformance/v1.0", compileV1),
   ...runCompilerSuite("v0.1-as-v1.0/", "conformance", compileV1, wrapV01),
   ...runRuntimeSuite("conformance/v1.0/baked", referenceBake),

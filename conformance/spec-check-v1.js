@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Consistency gate for the DRAFT v1.0 specification in spec/v1.0/.
+// Consistency gate for the BETA v1.0 specification in spec/v1.0/.
 // Like spec-check.js, it uses no Kinema parser or compiler: it reads the spec files directly.
 //
 //   1. grammar.ebnf is well formed.
@@ -181,4 +181,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`spec-check-v1: ${passed} checks passed (draft v1.0 spec, ${examples.length} examples, ${compat} v0.1 statements still valid)`);
+console.log(`spec-check-v1: ${passed} checks passed (beta v1.0 spec, ${examples.length} examples, ${compat} v0.1 statements still valid)`);

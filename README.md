@@ -42,14 +42,21 @@ coordinates or timestamps.
 resolved numbers. The same script always compiles to the same IR, and a mistake is a compile error with a
 code, a position and a suggested fix, not a scene that silently ends up wrong.
 
-## Two versions
+## Kinema 1.0 Beta
 
-| | Status | Covers |
-|---|---|---|
-| **Kinema 0.1** | Stable. [spec/](spec/SPEC.md) | The camera. |
-| **Kinema 1.0** | Draft, fully implemented here. [spec/v1.0/](spec/v1.0/SPEC.md) | Camera, objects, lights, sound, cues and gates, steps at the same time, several scenes with transitions. Everyday moves too: fall, drop, slide, shake, bounce, wobble, grow, shrink. Every valid 0.1 script is a valid 1.0 script, apart from 24 newly reserved words. |
+Ready to try. Some details may still change before 1.0 is final. The full rules are in
+[spec/v1.0/](spec/v1.0/SPEC.md).
 
-Tools use 0.1 unless told otherwise (`--v1`, or `version: "1.0"`). The playground uses 1.0.
+It directs the camera, objects, lights and sound, with cues and gates, steps at the same time, and
+several scenes with transitions. Everyday moves too: fall, drop, slide, shake, bounce, wobble, grow,
+shrink.
+
+On the command line, add `--v1` to use 1.0 (in the MCP tools, `version: "1.0"`). The studio and the
+playground always use it.
+
+<sub>The first version, [Kinema 0.1](spec/SPEC.md), covers the camera only. It is stable, and the command
+line uses it when you leave out `--v1`. Every valid 0.1 script is a valid 1.0 script, apart from 24 newly
+reserved words.</sub>
 
 ## Use it on your own video
 
@@ -176,7 +183,7 @@ has been run; see [benchmark/harness](benchmark/harness/README.md).
 
 - **0.1:** [spec/SPEC.md](spec/SPEC.md), with the [grammar](spec/grammar.ebnf),
   [IR schema](spec/ir.schema.json), [presets](spec/presets.md) and [error catalogue](spec/errors.md).
-- **1.0 (draft):** [spec/v1.0/SPEC.md](spec/v1.0/SPEC.md), with its [grammar](spec/v1.0/grammar.ebnf),
+- **1.0 (beta):** [spec/v1.0/SPEC.md](spec/v1.0/SPEC.md), with its [grammar](spec/v1.0/grammar.ebnf),
   [IR schema](spec/v1.0/ir.schema.json), [presets](spec/v1.0/presets.md),
   [error catalogue](spec/v1.0/errors.md) and [adapter protocol](spec/v1.0/ADAPTERS.md).
 - [conformance/](conformance/README.md) holds the fixtures any implementation must pass, the checker for

@@ -1,5 +1,5 @@
 // Kinema playground: a small page that exercises the compiler and the
-// Three.js player, using the draft Kinema 1.0 language (every v0.1 script is
+// Three.js player, using the beta Kinema 1.0 language (every v0.1 script is
 // also a 1.0 script). The world below is the playground's own; the player
 // writes only to the camera and to the subjects a script declares by name.
 

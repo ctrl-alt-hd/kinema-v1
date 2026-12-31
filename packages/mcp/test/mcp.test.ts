@@ -111,7 +111,7 @@ test("stdio transport: one JSON response per line, nothing else on stdout", asyn
   assert.equal(messages[2].result.structuredContent.ok, true);
 });
 
-// ---------------------------------------------------------------- draft 1.0
+// ---------------------------------------------------------------- beta 1.0
 
 const showroom = read("conformance/v1.0/showroom.kinema");
 const V1 = { version: "1.0" };
@@ -132,9 +132,9 @@ const structuredIntro = {
   }],
 };
 
-test("1.0: describe returns the draft grammar, errors, IR schema and the structured-script schema", () => {
+test("1.0: describe returns the beta grammar, errors, IR schema and the structured-script schema", () => {
   const d = call("kinema_describe", V1).result.structuredContent;
-  assert.deepEqual([d.version, d.status, d.irVersion], ["1.0", "draft", "1.0.0"]);
+  assert.deepEqual([d.version, d.status, d.irVersion], ["1.0", "beta", "1.0.0"]);
   assert.equal(d.grammar, read("spec/v1.0/grammar.ebnf"));
   assert.equal(d.presets, read("spec/v1.0/presets.md"));
   assert.ok(d.errors.includes("### K001") && d.errors.includes("### K016") && d.errors.includes("### W004"));

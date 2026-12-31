@@ -126,7 +126,7 @@ test("fmt: stdout, --check, --write", () => {
   assert.equal(cli("fmt").code, 2);
 });
 
-test("--v1: validate and compile the draft 1.0 language", () => {
+test("--v1: validate and compile the beta 1.0 language", () => {
   const showroom = join(root, "conformance/v1.0/showroom.kinema");
   assert.equal(cli("validate", showroom).code, 1); // not valid v0.1
   assert.equal(cli("validate", "--v1", showroom).code, 0);

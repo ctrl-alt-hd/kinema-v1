@@ -1,4 +1,4 @@
-// Engine-agnostic sampler for Kinema IR 1.0.0 (draft spec, spec/v1.0).
+// Engine-agnostic sampler for Kinema IR 1.0.0 (beta spec, spec/v1.0).
 //
 // Like the v0.1 sampler it resolves every lane once and then answers
 // sampleAt(t) as a pure function of t. Camera moves use the same advance()

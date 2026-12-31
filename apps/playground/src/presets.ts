@@ -1,7 +1,7 @@
 // Scripts the playground can load. Each one exercises a specific part of the
 // compiler and player. "straight-down", "tilt-past-vertical" and
 // "anchor-override" surface known limits on purpose; the last three use the
-// draft 1.0 statements and the objects, lights and sounds of the playground world.
+// beta 1.0 statements and the objects, lights and sounds of the playground world.
 
 export interface Preset {
   id: string;

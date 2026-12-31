@@ -1,4 +1,4 @@
-(* Kinema grammar v1.0.0 (draft) *)
+(* Kinema grammar v1.0.0 (beta) *)
 (* Line-oriented; each statement occupies one line. *)
 (* Every program accepted by the v0.1.0 grammar is accepted by this grammar. *)
 
