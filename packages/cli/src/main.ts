@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { compile, compileV1 } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import type { Diagnostic } from "@kinema/parser";
 import { formatSource } from "./format.js";
@@ -135,7 +135,6 @@ function cmdValidate(args: string[]): number {
     console.log("Usage: kinema validate <file.kinema>");
     console.log("");
     console.log("Parse and compile a Kinema file, then print diagnostics.");
-    console.log("  --v1   Use the beta Kinema 1.0 language (objects, lights, audio, scenes)");
     console.log("Exits 0 if there are no errors, 1 if there are errors,");
     console.log("2 on IO or usage errors.");
     return 0;
@@ -151,7 +150,7 @@ function cmdValidate(args: string[]): number {
   const source = readSourceFile(file);
   if (source === null) return 2;
 
-  const result = flags.has("v1") ? compileV1(source) : compile(source);
+  const result = compile(source);
   for (const d of result.diagnostics) printDiagnostic(file, d);
   summarize(result.diagnostics);
 
@@ -180,7 +179,6 @@ function cmdCompile(args: string[]): number {
     console.log("  -o, --output <file> Write IR to a file instead of stdout");
     console.log("  --check             Validate and compile only; emit no output");
     console.log("  --result            Print {ok, ir, diagnostics} as one JSON object, errors included");
-    console.log("  --v1                Use the beta Kinema 1.0 language; emits IR 1.0.0");
     console.log("");
     console.log("Exit codes: 0 success, 1 compile errors, 2 IO/usage errors.");
     return 0;
@@ -196,7 +194,7 @@ function cmdCompile(args: string[]): number {
   const source = readSourceFile(file);
   if (source === null) return 2;
 
-  const result = flags.has("v1") ? compileV1(source) : compile(source);
+  const result = compile(source);
   if (flags.has("result")) {
     // The whole result as one JSON object: the form the conformance checker reads.
     process.stdout.write(JSON.stringify({ ok: result.ok, ir: result.ir ?? null, diagnostics: result.diagnostics }) + "\n");
@@ -242,7 +240,6 @@ function cmdBake(args: string[]): number {
     console.log("Sample a script at a fixed frame rate and emit baked tracks (JSON):");
     console.log("one row per frame for the camera and every object, light and sound.");
     console.log("Engines without a Kinema runtime can play this file directly.");
-    console.log("The script is read as Kinema 1.0 (beta), which includes every v0.1 script.");
     console.log("");
     console.log("  --fps <n>           Frames per second (default: 30)");
     console.log("  -o, --output <file> Write to a file instead of stdout");
@@ -263,7 +260,7 @@ function cmdBake(args: string[]): number {
   const source = readSourceFile(file);
   if (source === null) return 2;
 
-  const result = compileV1(source);
+  const result = compile(source);
   for (const d of result.diagnostics) printDiagnostic(file, d);
   summarize(result.diagnostics);
   if (!result.ok) return 1;
@@ -372,7 +369,6 @@ function printHelp(): void {
   console.log("Flags:");
   console.log("  -h, --help        Show help for a command");
   console.log("  -v, --version     Show version");
-  console.log("  --v1              validate/compile with the beta Kinema 1.0 language");
   console.log("");
   console.log("Exit codes:");
   console.log("  0  success");

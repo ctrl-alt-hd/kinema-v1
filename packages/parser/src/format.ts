@@ -71,8 +71,7 @@ function splitLine(line: string): { code: string; comment: string | null } {
 }
 
 function formatCodeLine(code: string): string {
-  // The v1.0 lexer is a superset: it adds the percent literal and changes no v0.1 token's text.
-  const tokens = lex(code, { v1: true });
+  const tokens = lex(code);
   const parts: string[] = [];
   for (const t of tokens) {
     if (t.type === TokenType.Newline || t.type === TokenType.Eof) continue;

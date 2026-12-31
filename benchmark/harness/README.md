@@ -6,20 +6,19 @@ Measures whether a model directs a scene more reliably by writing Kinema than by
 
 - **Prompts:** two sets of 50 shot descriptions, each with a reference Kinema script that defines the
   correct result.
-  - *Set 0.1*, [`../prompts.md`](../prompts.md): camera shots over two fixed scenes.
-  - *Set 1.0*, [`../prompts-v1.md`](../prompts-v1.md): objects, lights, sound, cues and gates, steps that
+  - *Camera set*, [`../prompts-camera.md`](../prompts-camera.md): camera shots over two fixed scenes.
+  - *Scene set*, [`../prompts-scene.md`](../prompts-scene.md): objects, lights, sound, cues and gates, steps that
     run at the same time, and shots of several scenes, over one fixed world.
 - **Conditions:** every prompt is given to every model twice.
   - *Raw Three.js:* the model writes `createShot(...)` returning `{ duration, update, events }`. Its
     instructions spell out every convention and preset number (`src/conditions.ts`).
-  - *Kinema:* the model writes a Kinema script, using the drop-in prompt published in `docs/ai-usage.md`
-    for that version of the language.
+  - *Kinema:* the model writes a Kinema script, using the drop-in prompt published in `docs/ai-usage.md`.
 - **Execution:** both answers are turned into the state of the whole world over time and sampled at the
   same 60 times (`src/execute.ts`). Three.js answers run against real Three.js cameras, objects and lights.
 - **Scores** (`src/score.ts`), each against the reference:
   - ran at all, and ran on the first try
   - camera: anchor drift (m), aim error (°), FOV error (°)
-  - set 1.0 also: object position (m) and turn (°), light level and audible sound volume (percentage
+  - the scene set also: object position (m) and turn (°), light level and audible sound volume (percentage
     points), whether objects are visible and sounds playing when they should be, and whether cues and
     gates match in kind, name, order and time
   - rule violations: non-finite state, FOV outside 10–120°, duration off by more than 5%, wrong
@@ -41,7 +40,7 @@ export GEMINI_API_KEY=...      # for google:<model id>
 npm run benchmark -- --set all --model anthropic:claude-opus-5-6 --model openai:<model id> --model google:<model id>
 ```
 
-Options: `--set 0.1|1.0|all` (which prompts; default 0.1), `--limit N` (first N prompts of each set), `--repairs N` (let the model fix a failed answer N times; default 0),
+Options: `--set camera|scene|all` (which prompts; default camera), `--limit N` (first N prompts of each set), `--repairs N` (let the model fix a failed answer N times; default 0),
 `--concurrency N`, `--report` (rebuild `results.md` from existing raw files).
 
 Each run appends one JSON line per trial to `../results/<timestamp>.jsonl` and rebuilds

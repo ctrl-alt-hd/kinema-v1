@@ -1,6 +1,6 @@
 {
   "name": "@kinema/adapter-gltf",
-  "version": "0.1.0",
+  "version": "1.0.0-beta.1",
   "private": true,
   "description": "Exports baked Kinema tracks as a glTF 2.0 animation.",
   "license": "Apache-2.0",
@@ -10,6 +10,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@kinema/runtime": "0.1.0"
+    "@kinema/runtime": "1.0.0-beta.1"
   }
 }

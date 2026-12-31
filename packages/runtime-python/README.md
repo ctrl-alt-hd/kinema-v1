@@ -4,7 +4,7 @@ Plays a compiled Kinema script in any Python program. One file, `kinema.py`, sta
 only, Python 3.8 or newer. Copy the file into your project.
 
 ```bash
-npm run cli -- compile shot.kinema --v1 -o shot.ir.json
+npm run cli -- compile shot.kinema -o shot.ir.json
 ```
 
 ```python
@@ -42,7 +42,7 @@ python kinema.py bake shot.ir.json --fps 30 -o shot.baked.json
 
 ## Status
 
-A level 2 adapter ([spec/v1.0/ADAPTERS.md](../../spec/v1.0/ADAPTERS.md)): it computes every value
+A level 2 adapter ([spec/ADAPTERS.md](../../spec/ADAPTERS.md)): it computes every value
 itself from the IR. It passes the runtime conformance check (7 of 7 scripts) and agrees with the
 reference runtime at a second frame rate and with a changed world; `npm test` runs this. It does
 not compile scripts: that is the compiler's job. It draws nothing and plays no sound: it tells

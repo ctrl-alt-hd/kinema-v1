@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 // @ts-expect-error no type declarations
 import validator from "gltf-validator";
-import { compileV1 } from "@kinema/compiler";
-import { bake, createSamplerV1 } from "@kinema/runtime";
+import { compile } from "@kinema/compiler";
+import { bake, createSampler } from "@kinema/runtime";
 import { toGltf, lookAtQuaternion } from "../src/index.js";
 
 const root = new URL("../../../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8");
 const bakedOf = (path: string, fps = 30) => {
-  const r = compileV1(read(path));
+  const r = compile(read(path));
   assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
   return { ir: r.ir!, baked: bake(r.ir!, { fps }) };
 };
@@ -45,7 +45,7 @@ test("lookAtQuaternion matches Three.js, including straight up and down", () => 
 });
 
 test("every exported file passes the Khronos glTF validator with no errors or warnings", async () => {
-  for (const path of ["conformance/v1.0/showroom.kinema", "conformance/v1.0/timeline.kinema", "conformance/v1.0/intro.kinema", "examples/gallery.kinema", "conformance/all-statements.kinema"]) {
+  for (const path of ["conformance/showroom.kinema", "conformance/timeline.kinema", "conformance/intro.kinema", "examples/gallery.kinema", "conformance/all-statements.kinema"]) {
     const gltf = toGltf(bakedOf(path).baked, { aspectRatio: 16 / 9 });
     const report = await validator.validateString(JSON.stringify(gltf), { maxIssues: 50 });
     const issues = report.issues.messages.filter((m: any) => m.severity <= 1);
@@ -57,9 +57,9 @@ test("every exported file passes the Khronos glTF validator with no errors or wa
 });
 
 test("the camera track is the sampler's track, over the file's whole timeline", () => {
-  const { ir, baked } = bakedOf("conformance/v1.0/showroom.kinema", 24);
+  const { ir, baked } = bakedOf("conformance/showroom.kinema", 24);
   const gltf = toGltf(baked);
-  const sampler = createSamplerV1(ir);
+  const sampler = createSampler(ir);
   const t = channel(gltf, 0, "translation");
   const r = channel(gltf, 0, "rotation");
   assert.equal(gltf.nodes[0].name, "KinemaCamera");
@@ -87,7 +87,7 @@ test("the camera track is the sampler's track, over the file's whole timeline", 
 });
 
 test("objects, zoom, and what core glTF cannot carry", () => {
-  const { baked } = bakedOf("conformance/v1.0/showroom.kinema", 24);
+  const { baked } = bakedOf("conformance/showroom.kinema", 24);
   const gltf = toGltf(baked);
   assert.deepEqual(gltf.nodes.map((n: any) => n.name), ["KinemaCamera", "door", "cover", "car_body"]);
   // door: placed at "closed", moves to "open" over the first six seconds, and only exists in scene one.
@@ -106,7 +106,7 @@ test("objects, zoom, and what core glTF cannot carry", () => {
   assert.deepEqual(gltf.extensionsUsed, ["KHR_animation_pointer"]);
   const pointer = gltf.animations[0].channels.find((c: any) => c.target.path === "pointer");
   assert.equal(pointer.target.extensions.KHR_animation_pointer.pointer, "/cameras/0/perspective/yfov");
-  assert.equal(toGltf(bakedOf("conformance/v1.0/intro.kinema").baked).extensionsUsed, undefined);
+  assert.equal(toGltf(bakedOf("conformance/intro.kinema").baked).extensionsUsed, undefined);
 
   const extra = gltf.animations[0].extras.kinema;
   assert.deepEqual(extra.scenes.map((s: any) => [s.name, s.start, s.end, s.transition.type]), [["arrival", 0, 13, "cut"], ["detail", 13, 21, "fade"]]);

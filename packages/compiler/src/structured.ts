@@ -1,4 +1,4 @@
-// The structured form of a Kinema 1.0 script (spec/v1.0/script.schema.json):
+// The structured form of a Kinema script (spec/script.schema.json):
 // JSON a model can produce under a structured-output constraint. It converts
 // to source text line for line; the compiler then checks it like any script.
 

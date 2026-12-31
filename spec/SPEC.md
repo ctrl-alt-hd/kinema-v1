@@ -1,371 +1,383 @@
-# Kinema Specification — Version 0.1.0
+# Kinema Specification — Version 1.0 Beta
 
-**Status:** Normative  
-**Version:** 0.1.0  
-**Date:** 2026-01-01  
+**Status:** Beta. Implemented by the parser, the compiler, the runtimes and the tools in this repository. It can still change until it is final; §14 lists what is open.  
 **License:** Apache-2.0 (code) · CC-BY-4.0 (this document)
 
-Kinema is a declarative language for describing how experiences unfold in
-space and time. A Kinema source file compiles to a deterministic, engine-
-agnostic Intermediate Representation (IR) that a runtime can execute.
+Kinema is a declarative language for describing how experiences unfold in space and time. A source file
+compiles to a deterministic, engine-neutral Intermediate Representation (IR) that a runtime executes.
 
-This document is normative. Where this document and any other document
-disagree, this document wins.
+Where this document and any other document disagree, this document wins; for syntax, `grammar.ebnf` wins.
 
 ---
 
 ## 1. Scope
 
-Kinema v0.1 defines a single **verb group**: camera choreography. A source
-file describes a scene, named anchors in 3D space, a starting camera state,
-and a sequence of camera moves in time.
+A Kinema script directs a scene: the camera, and the objects, lights and sounds the scene declares by
+name, over time. It can mark instants for the application (cues), pause for it (waits), and hold several
+scenes with transitions between them.
 
-Kinema v0.1 does not describe: geometry, meshes, materials, shaders,
-lighting, physics, audio, user interaction, or assets. Those belong to the
-world (user code) that Kinema attaches to.
+Kinema does not describe geometry, materials, shaders, physics or assets. Those belong to the world, the
+application's own code, that a script is attached to.
 
-The language is deliberately small. Future versions add verb groups as
-additive statement types. Scripts that conform to v0.1 must remain valid
-in future versions.
+## 2. Versioning
 
----
+Kinema uses semantic versioning, `MAJOR.MINOR.PATCH`, for the language and the IR together. An IR document
+carries the version it was compiled for in `spec`.
 
-## 2. Conformance
+- **Major:** may remove something or change its meaning.
+- **Minor:** adds statements, action types, subject kinds or optional IR fields. Every script that was
+  valid stays valid and keeps its meaning.
+- **Patch:** clarifies, and changes no behavior.
 
-A **conforming parser** must parse every program that matches `grammar.ebnf`
-and reject every program that does not.
+The 1.0.0 IR is frozen when 1.0 is final. A runtime must ignore subject kinds and optional fields it does
+not know, and must report which lanes it ignored.
 
-A **conforming compiler** must:
+## 3. Design rules
 
-1. Accept every program accepted by the parser.
-2. Emit diagnostics for every violation of §9 (Validation), with the
-   correct error code, line, column, and message.
-3. Emit IR matching `ir.schema.json` for every valid program.
-4. Produce byte-identical IR for byte-identical input.
+These rules are why a script can be checked line by line and written reliably by a model. Extensions must
+keep them.
 
-A **conforming runtime** must execute the IR deterministically: given the
-same IR and the same anchor values, the camera state at time `t` is
-identical across runs, platforms, and frame rates.
+1. One statement per line. No nesting, variables, loops, conditionals or functions.
+2. Subjects are referred to by name. Coordinates appear only in `anchor` declarations.
+3. Speeds are words with normative presets; durations are explicit.
+4. A script without `wait` has exactly one duration, computed by the compiler.
+5. Kinema does not author the world. Objects, lights and sounds exist in the world; a script declares the
+   names it will direct and a runtime binds them.
 
-An implementation is **Kinema v0.1 conformant** when it passes the full
-conformance suite at `conformance/`.
+## 4. Lexical structure and grammar
 
----
+Source files are UTF-8 with LF or CRLF line endings.
 
-## 3. Lexical Structure
+- **Lines:** each statement occupies one line. Blank lines are ignored. Indentation has no meaning.
+- **Comments:** `#` to the end of the line. Comments do not appear in the IR.
+- **Names:** `[a-zA-Z_][a-zA-Z0-9_-]*`.
+- **Strings:** double-quoted. `\"` is a literal quote; there are no other escapes.
+- **Numbers:** optional `-`, digits, optionally `.` and digits. Write `0.5`, not `.5`.
+- **Durations:** a number immediately followed by `s` (`4s`, `2.5s`).
+- **Percentages:** a number immediately followed by `%` (`40%`).
 
-Source files are UTF-8, LF or CRLF line endings.
+The keywords are lowercase. They are reserved and cannot be used as names:
 
-- **Comments:** `#` to end of line. Comments do not appear in the IR.
-- **Whitespace:** spaces and tabs. Indentation is cosmetic; it has no
-  semantic effect.
-- **Line orientation:** each statement occupies one line.
-- **Blank lines:** ignored.
-- **Identifiers:** `[a-zA-Z_][a-zA-Z0-9_-]*`.
-- **Strings:** double-quoted. Escape `\"` for a literal quote. No other
-  escapes are defined in v0.1.
-- **Numbers:** optional `-`, digits, optional `.` and digits. Leading `.`
-  is not permitted (write `0.5`, not `.5`).
-- **Keywords:** all lowercase. `scene`, `world`, `anchor`, `camera`,
-  `at`, `look`, `keep`, `centered`, `fov`, `push`, `pull`, `in`, `out`,
-  `orbit`, `around`, `pan`, `left`, `right`, `tilt`, `up`, `down`,
-  `zoom`, `fly`, `to`, `rise`, `descend`, `hold`, `for`, `cut`,
-  `no`, `cuts`, `slowly`, `medium`, `fast`, `ease`, `linear`, `snap`.
-  Keywords are reserved: they cannot be used as anchor names.
-- **Time:** a duration literal is a number immediately followed by `s`
-  (`4s`, `2.5s`).
+```
+scene world anchor camera at look keep centered fov push pull in out orbit around pan left right
+tilt up down zoom fly to rise descend hold for cut no cuts slowly medium fast ease linear snap
+object light sound move spin show hide dim brighten play stop fade meanwhile cue wait transition
+fall slide shake drop bounce wobble grow shrink
+```
 
----
+The grammar is [grammar.ebnf](grammar.ebnf), and it is normative.
 
-## 4. Grammar
+## 5. Scenes and setup
 
-See `grammar.ebnf`. The EBNF is normative. Natural-language descriptions
-in this document clarify semantics but do not override the EBNF.
+### 5.1 Scenes
 
----
+A file contains one or more scenes. `scene "<name>"` begins a scene and must come before any other
+statement (K013); every following statement belongs to it until the next `scene`. Scene names are unique
+in a file (K021). Each scene needs at least one action, hold, cue or wait (K014).
 
-## 5. Statements
+Declarations are per scene: anchors, objects, lights, sounds, cues, the camera's start and `no cuts` do
+not carry over.
 
-A program is a sequence of statements. Exactly one `scene` statement is
-required. A `camera at` statement is required. All other statements are
-optional.
+Scenes play in file order. A scene after the first may begin with one `transition` statement, directly
+after its `scene` line (K020 otherwise):
 
-### 5.1 `scene "<name>"`
+- `transition cut` (the default): the new scene replaces the old one instantly.
+- `transition fade for <N>s`: during the first N seconds of the new scene, the runtime cross-fades from
+  the final frame of the previous scene. The fade does not add time; it overlays the start of the scene,
+  and must not be longer than the scene (K020).
 
-Names the scene. Exactly one per file. The name appears in the IR.
+### 5.2 Setup statements
 
-### 5.2 `world "<path>"`
-
-Optional. Records a path to the world module the runtime will load.
-Compilation does not access the path.
-
-### 5.3 `anchor <name> at <x> <y> <z>`
-
-Declares a named 3D point in meters. `<x>`, `<y>`, `<z>` are numbers.
-Anchor names must be unique within a file. Duplicate anchor names produce
-error **K011**.
-
-Anchors may be declared anywhere in the file. All anchors are resolved
-before any move executes.
-
-### 5.4 `camera fov <deg>`
-
-Sets the field of view in degrees. `<deg>` must be a number in
-`[10, 120]`. Out-of-range values produce warning **W001** and are clamped.
-
-If omitted, FOV defaults to 50.
-
-### 5.5 `camera at <anchor>`
-
-Sets the camera's starting position. Required. The anchor must exist.
-
-### 5.6 `camera look at <anchor>`
-
-Sets the persistent look-at target. This is a setup statement: it must
-appear before the first move, hold or cut (error **K014** otherwise). If
-several appear, the last one before the first move wins. To re-aim the
-camera later, use `cut to <anchor> look at <anchor>`; an instant re-aim is
-a cut, so it is subject to `no cuts`.
-
-### 5.7 `keep <anchor> centered`
-
-Alias for `camera look at <anchor>`.
-
-### 5.8 `no cuts`
-
-Constraint. If present anywhere in the file, any `cut` statement produces
-error **K002**.
-
-### 5.9 `hold for <duration>`
-
-A move that changes nothing for `<duration>` seconds.
-
-### 5.10 `cut to <anchor> [look at <anchor>]`
-
-An instantaneous camera repositioning. `cut` may not take a duration or
-speed (error **K010**). The optional `look at` clause sets the look-at
-target from the cut moment forward.
-
----
-
-## 6. Moves
-
-A move is a statement that advances time. Every move has an `id` (assigned
-by the compiler, `m1`, `m2`, ...), a `start`, an `end`, and a `duration`.
-
-Relative moves compute their end state from the camera state at the moment
-the move begins. Absolute moves move the camera to a named anchor.
-
-### 6.1 Relative moves
-
-Syntax: `<verb> [object] <speed> for <duration> [ease]`
-
-| Verb | Effect |
+| Statement | Meaning |
 |---|---|
-| `push in <speed> for <duration> [ease]` | Move camera toward look-at target |
-| `pull out <speed> for <duration> [ease]` | Move camera away from look-at target |
-| `orbit around <anchor> <speed> for <duration> [ease]` | Orbit camera around anchor |
-| `pan left\|right <speed> for <duration> [ease]` | Rotate camera yaw |
-| `tilt up\|down <speed> for <duration> [ease]` | Rotate camera pitch |
-| `zoom in\|out <speed> for <duration> [ease]` | Change camera FOV |
+| `world "<path>"` | Optional. Records which world module the script was written for. The compiler does not open it. |
+| `anchor <name> at <x> <y> <z>` | Names a point in space, in meters, with Y up. Names are unique in a scene (K011). An anchor may be declared anywhere in its scene. |
+| `camera at <anchor>` | Where the camera starts. Required in every scene (K003). |
+| `camera look at <anchor>` | What the camera looks at. Must come before the scene's first move, hold or cut (K014); if there are several, the last one wins. |
+| `keep <anchor> centered` | The same as `camera look at <anchor>`. |
+| `camera fov <degrees>` | The starting vertical field of view. 50 if omitted. Clamped to 10–120 (W001). |
+| `no cuts` | The scene may not contain a `cut` statement (K002). Scene transitions are not cuts. |
 
-Rules:
+A statement that names an anchor the scene does not declare is an error (K001). To re-aim the camera after
+the first move, use `cut to <anchor> look at <anchor>`: an instant re-aim is a cut.
 
-- `speed` is required and must be `slowly`, `medium`, or `fast`.
-- `for <duration>` is required (error **K009** if missing).
-- For orbit: a look-at target must be active (error **K004** if not).
-- For push/pull: distance to look-at must be at least 0.1 m at the start
-  of the move (error **K005** if not).
+## 6. Subjects
 
-### 6.2 Absolute moves
-
-Syntax: `<verb> to <anchor> (<speed> | for <duration>) [ease]`
-
-| Verb | Effect |
+| Declaration | Meaning |
 |---|---|
-| `fly to <anchor> (<speed> \| for <duration>) [ease]` | Linear travel to anchor |
-| `rise to <anchor> (<speed> \| for <duration>) [ease]` | Same as fly (semantic intent: vertical) |
-| `descend to <anchor> (<speed> \| for <duration>) [ease]` | Same as fly (semantic intent: downward) |
+| `object <name>` | The world provides an object with this name. |
+| `object <name> at <anchor>` | As above, and the object starts at the anchor. The runtime places it there when the scene starts. |
+| `light <name> [at <N>%]` | The world provides a light. Level is a percentage of its authored intensity. Default 100 %. |
+| `sound <name> [at <N>%]` | The world provides a sound. Volume in percent. Default 100 %. Sounds start stopped. |
 
-Rules:
+Names of objects, lights, sounds and cues share one namespace per scene (K018). Anchors keep their own
+namespace, so an anchor and an object may share a name.
 
-- Exactly one of `speed` or `for <duration>` must be given (error
-  **K007** if both, error **K012** if neither).
-- If `speed` is given, the compiler computes `duration` from the distance
-  between the camera's position at move start and the target anchor, using
-  the preset rate from §7.
-- If `for <duration>` is given, the effective rate is
-  `distance / duration` and the runtime interpolates linearly over the
-  given duration.
-- The target anchor must exist (error **K001**).
+A runtime that cannot bind a declared name must report it when it attaches, before playback.
 
-### 6.3 `hold for <duration>`
+## 7. The timeline
 
-A hold is a move with no state change and no ease. Holds do not require a
-speed.
+Each scene has a clock starting at 0 and a **cursor**, also starting at 0.
 
-### 6.4 `cut to <anchor> [look at <anchor>]`
+- A timed statement without `meanwhile` starts at the cursor. The cursor then moves to its end. The
+  statement becomes the **lead**.
+- `meanwhile <action>` starts when the current lead started. It does not move the cursor and does not
+  become the lead. There must be a lead (K017).
+- `hold for <N>s` moves the cursor forward N seconds. `hold`, `cue` and `wait` clear the lead.
+- The scene's duration is the latest end of any action, or the cursor if that is later.
 
-A cut is an instantaneous move with `duration = 0`. In the IR, `start`
-equals `end`. Cuts do not use ease.
+Instant actions (`cut`, `show`, `hide`, `play`, `stop`) have zero duration.
 
-If the file contains `no cuts` (K002).
+### 7.1 Channels
 
----
+Each action drives one channel of one subject:
 
-## 7. Numeric Presets
+| Subject | Channel | Actions |
+|---|---|---|
+| camera | pose | push in, pull out, orbit, pan, tilt, fly to, rise to, descend to, fall to, slide, cut |
+| camera | fov | zoom |
+| camera | shake | shake |
+| object | position | move, drop, bounce |
+| object | rotation | spin, wobble |
+| object | size | grow, shrink |
+| object | visibility | show, hide |
+| light | level | dim, brighten |
+| sound | playback | play, stop |
+| sound | volume | fade |
 
-The full preset table is at `presets.md`. This section is normative for
-defaults.
+`hold` drives no channel: it only moves the cursor. Two actions on the same channel of the same subject must not overlap in time (K016). Intervals are
+half-open: an action may start at the instant another ends. Within a channel, each action starts from the
+state the previous one left.
 
-| Move | slowly | medium (default) | fast |
-|---|---|---|---|
-| push / pull | 5%/s | 10%/s | 20%/s |
-| orbit | 10°/s | 20°/s | 40°/s |
-| pan | 7.5°/s | 15°/s | 30°/s |
-| tilt | 5°/s | 10°/s | 20°/s |
-| zoom | 2.5°/s | 5°/s | 10°/s |
-| fly / rise / descend | 0.5 m/s | 1.0 m/s | 2.0 m/s |
+### 7.2 Cues and waits
 
-- Push/pull rates are fractions of the distance from the camera to the
-  look-at target at the start of the move, per second.
-- Zoom rates are degrees of FOV change per second.
-- Clamps: minimum distance to target 0.1 m; FOV 10°–120°; 1 unit = 1 m.
-- Out-of-range clamps produce warnings **W001** (FOV) and **W002**
-  (minimum distance).
+- `cue <name>` marks the cursor's current time. A runtime reports the cue when playback reaches it.
+- `wait for <event>` places a gate at the cursor's current time. During interactive playback the runtime
+  stops the clock at the gate until the host signals that event. Event names are free identifiers.
 
----
+Cues and gates that share an instant act in the order they are written: a cue written before a gate is
+reported when playback reaches the gate, one written after it once the gate opens. A signal that arrives while playback is not stopped at that gate is ignored.
 
-## 8. Easing
+Gates do not add time. Seeking, sampling and export address scene time directly and ignore gates, so a
+script with waits still has one computed duration and one pose per instant.
 
-Easing is a function `e: [0, 1] → [0, 1]` applied to the normalized
-progress `t` of a move. Default easing is `smoothstep` when the `ease`
-modifier is omitted.
+## 8. Verb groups
 
-| Keyword | Definition |
+Every timed action states how long it takes, or a speed from which the compiler works it out. The numbers
+behind `slowly`, `medium` and `fast` are in [presets.md](presets.md) and are normative. Durations must be
+greater than zero (K006).
+
+An action that accepts an ease applies it to its progress, `t` from 0 to 1:
+
+| Keyword | In the IR | Definition |
+|---|---|---|
+| `ease` (also when none is written) | `"smoothstep"` | `t²(3 − 2t)` |
+| `linear` | `"linear"` | `t` |
+| `ease in` | `"ease-in"` | `t³` |
+| `ease out` | `"ease-out"` | `1 − (1 − t)³` |
+| `snap` | `"snap"` | `0` at `t = 0`, `1` for all `t > 0` |
+
+### 8.1 Camera
+
+**Relative moves** start from the camera's state when the move begins. They need a speed and a duration
+(K009), and a look-at target for all but `zoom` (K004).
+
+| Statement | Meaning |
 |---|---|
-| `ease` | `e(t) = t²(3 − 2t)` (smoothstep) |
-| `linear` | `e(t) = t` |
-| `ease in` | `e(t) = t³` |
-| `ease out` | `e(t) = 1 − (1 − t)³` |
-| `snap` | `e(0) = 0`, `e(t) = 1` for all `t > 0` |
+| `push in <speed> for <N>s [ease]` | Moves toward the look-at target. The rate is a fraction of the distance at the start of the move, per second. |
+| `pull out <speed> for <N>s [ease]` | Moves away from the look-at target, at the same rates. |
+| `orbit around <anchor> <speed> for <N>s [ease]` | Circles the anchor at constant height and distance, counter-clockwise seen from above. |
+| `pan left\|right <speed> for <N>s [ease]` | Turns the view sideways. The camera stays in place; the look-at point moves. |
+| `tilt up\|down <speed> for <N>s [ease]` | Turns the view up or down. The camera stays in place; the look-at point moves. |
+| `zoom in\|out <speed> for <N>s [ease]` | Narrows or widens the field of view, within 10–120 degrees. |
 
-Note: in source syntax `ease in` and `ease out` are two tokens each.
-`snap` is a single token. In the IR these become `"smoothstep"`,
-`"linear"`, `"ease-in"`, `"ease-out"`, `"snap"`.
+`push in` stops 0.1 m from the look-at target, and a push or pull that starts nearer than that is treated
+as starting at 0.1 m (W002). A camera exactly on its target has no direction to move in (K005).
 
----
+**Absolute moves** go to a named anchor. They take a speed or a duration: not both (K007), and not neither
+(K012). With a speed, the duration is the distance divided by the rate.
+
+| Statement | Meaning |
+|---|---|
+| `fly to <anchor> (<speed> \| for <N>s) [ease]` | Straight line to the anchor. |
+| `rise to <anchor> …`, `descend to <anchor> …` | Compile like `fly to`. The word tells the reader the move is upward or downward. |
+
+**Holds and cuts:**
+
+| Statement | Meaning |
+|---|---|
+| `hold for <N>s` | Nothing changes for N seconds. |
+| `cut to <anchor> [look at <anchor>]` | Puts the camera at the anchor instantly, and re-aims it if asked. Takes no duration and no speed (K010). |
+
+`zoom` drives its own channel, so it may accompany another camera move:
+
+```kinema
+orbit around car slowly for 6s
+meanwhile zoom in slowly for 6s
+```
+
+**Falling, sliding and shaking:**
+
+| Statement | Meaning |
+|---|---|
+| `fall to <anchor>` | Straight line to an anchor that is lower than the camera (K022 otherwise), starting from rest and speeding up: the distance covered grows with the square of the time. The duration is that of a real fall through the height difference `h`: `√(2h ÷ 9.81)` seconds. |
+| `fall to <anchor> for <N>s` | The same curve, stretched or squeezed to N seconds. |
+| `slide left\|right <speed> for <N>s` | Moves the camera sideways by rate × N meters without turning it: the look-at point moves with it. Sideways is horizontal and at a right angle to the view direction; for a camera that looks straight up or down it is the x axis. |
+| `shake <speed> for <N>s` | Shakes the camera and returns it exactly to where it was. The speed word says how hard. |
+
+A fall takes no speed and no ease: gravity sets both. `slide` accepts an ease.
+
+`shake` drives its own channel, so it may accompany any other camera action, and it does not change
+where later moves start. At `s` seconds into a shake that lasts `N` seconds, with amplitude `A` meters
+(`presets.md`), the camera position is displaced by
+
+```
+x = A · e · sin(2π · 7 · s)
+y = A · e · sin(2π · 9 · s + 1)
+z = A · e · sin(2π · 5 · s + 2)        where e = sin(π · s ÷ N)
+```
+
+and the look-at point is not displaced. The displacement is zero at both ends, so a shake never makes
+the camera jump.
+
+### 8.2 Objects
+
+| Statement | Meaning |
+|---|---|
+| `move <object> to <anchor> <speed>` | Straight line to the anchor; duration is distance ÷ rate. Needs a known start (K019). |
+| `move <object> to <anchor> for <N>s` | Straight line to the anchor in N seconds. |
+| `spin <object> <speed> for <N>s` | Rotates about the vertical axis through the object's origin, counter-clockwise seen from above, by rate × N degrees. |
+| `drop <object> to <anchor>` | As the camera's `fall to`: straight line to a lower anchor (K022), speeding up from rest, timed by gravity. Needs a known start (K019). |
+| `drop <object> to <anchor> for <N>s` | The same curve in N seconds. |
+| `bounce <object> for <N>s` | Hops on the spot and ends where it began. `H` hops, each lower than the last: at fraction `u` of the way through, the object is `0.3 · (1 − u) · |sin(π · H · u)|` meters above its position, where `H` is N ÷ 0.5 rounded, and at least 1. An object whose position is not known does not move. |
+| `wobble <object> for <N>s` | Rocks about the vertical axis and ends as it began: `15 · (1 − u) · sin(2π · S · u)` degrees from its rotation, with `S` swings counted like hops. |
+| `grow <object> to <N>% for <N>s` / `shrink …` | Changes size from its current value to the target, as a percentage of the size the world gave the object. The two verbs compile identically; the one that contradicts the direction is W004. Sizes are clamped to 0–1000 % (W003). |
+| `show <object>` / `hide <object>` | Makes the object visible or invisible, instantly. |
+
+`move`, `spin`, `grow` and `shrink` accept an ease; `drop`, `bounce` and `wobble` have a fixed shape and take none. After a `move`, the object's position is the target anchor. An object declared
+without `at` starts where the world has it; if the runtime cannot tell, the object appears at the target
+when the move completes.
+
+A subject keeps the state the world gave it in any scene that does not declare it: when a scene ends, a
+runtime puts the subjects that the next scene does not declare back as it found them.
+
+### 8.3 Lights
+
+`dim <light> to <N>% for <N>s` and `brighten <light> to <N>% for <N>s` change the level from its current
+value to the target, with an optional ease. The two verbs compile identically; using the one that
+contradicts the direction is W004. Levels are clamped to 0–400 % (W003).
+
+### 8.4 Audio
+
+| Statement | Meaning |
+|---|---|
+| `play <sound>` | Starts the sound from its beginning, at its current volume. |
+| `stop <sound>` | Stops it. |
+| `fade <sound> to <N>% for <N>s` | Changes volume from its current value to the target, with an optional ease. Clamped to 0–100 % (W003). |
+
+Fading to 0 % does not stop a sound. A sound's own length is not known to the compiler and does not
+affect the scene's duration.
 
 ## 9. Validation
 
-Validation runs after parsing and before IR emission. All diagnostics
-carry `line`, `column`, `code`, `message`, and `suggestedFix`.
+Every problem is reported as a diagnostic with a code, a severity, a line, a column, a message and a
+suggested fix. [errors.md](errors.md) lists them all.
 
-### 9.1 Errors (compilation fails)
+- **Errors**, K001–K022: the script does not compile. A word that starts no statement is K008, and any
+  other line that does not match the grammar is K014 unless a more specific code applies.
+- **Warnings**, W001–W004: the script compiles, with the adjustment the warning describes.
 
-See `errors.md` for the complete list, examples, and messages. Codes
-**K001–K014** are errors.
+## 10. Compilation
 
-### 9.2 Warnings (compilation succeeds)
+For each scene, in order:
 
-| Code | Condition | Effect |
-|---|---|---|
-| W001 | `camera fov` value outside `[10, 120]` | Clamped to nearest bound |
-| W002 | Camera distance to target below `0.1 m` at move start | Clamped to `0.1 m` |
+1. Collect declarations; check names (K001, K011, K015, K018).
+2. Walk timed statements, assigning start and end from the cursor rules of §7.
+3. Per channel, order actions by start time, check overlap (K016), and resolve each from the state the
+   previous one left.
+4. Emit the scene with times relative to its own start, then set its `start` and `end` in file time.
 
-Warnings appear in diagnostics but do not fail compilation.
+The file's `duration` is the sum of scene durations. Numbers are rounded to 6 decimal places. The same
+source always produces the same IR, byte for byte, and every IR matches the schema.
 
----
+## 11. Intermediate representation
 
-## 10. Compilation Pipeline
+### 11.1 Shape
 
 ```
-source text
-→ lexer
-→ parser          → AST
-→ validator       → diagnostics (errors + warnings)
-→ resolver        → resolved camera state and computed durations
-→ emitter         → IR object
-→ schema check    → validate IR against ir.schema.json
+{ language: "kinema", spec: "1.0.0", duration, scenes: [ scene, … ] }
+
+scene = {
+  name, world?, start, end, duration,
+  transition: { type: "cut", duration: 0 } | { type: "fade", duration },
+  anchors: { name: [x, y, z] },
+  camera:  { fov, start: { position, lookAt? }, moves: [ … ] },
+  objects?: { name: { at?, visible, actions: [ … ] } },
+  lights?:  { name: { level, actions: [ … ] } },
+  sounds?:  { name: { volume, actions: [ … ] } },
+  events?: [ { type: "cue" | "wait", name, time } ],
+  constraints?: { noCuts }
+}
 ```
 
-Order of operations:
+`events` lists cues and gates in source order; for a gate, `name` is the event it waits for.
 
-1. Parse all statements into an AST.
-2. Collect all `anchor` declarations. Duplicate names → K011.
-3. Verify `scene` appears exactly once → else K013.
-4. Verify `camera at` appears once → else K003.
-5. Assign default FOV (50) if `camera fov` absent. Clamp → W001.
-6. Set initial look-at target (from `camera look at` or `keep`) if any.
-7. Walk statements in order, maintaining a running camera state:
-   - For each move: check preconditions (K001, K004, K005, K009, K010,
-     K007, K012). Compute start state from running state. Compute end
-     state and duration. Update running state. Assign `id` (m1, m2, ...).
-   - For each `look at` / `keep` after the first move: error K014. The
-     look-at target changes only through `cut ... look at`, `pan` and
-     `tilt`.
-   - For `no cuts`: record constraint.
-8. Emit IR with root `duration` = end of last move.
-9. Validate emitted IR against `ir.schema.json`. A failure here is an
-   internal compiler bug.
+Every action has `id`, `type`, `start`, `end` and `duration`, in seconds from the start of its scene.
+Camera move ids are `m1, m2, …`; all other action ids are `a1, a2, …`, both in source order. Ids are
+unique within a scene. [ir.schema.json](ir.schema.json) is the normative schema.
 
----
+### 11.2 Action types
 
-## 11. Intermediate Representation
+| Lane | Types |
+|---|---|
+| camera | `push_in`, `pull_out` (`speed`, `rate`, `unit: "fraction/s"`, `ease`); `orbit` (`around`, `speed`, `rate`, `unit: "deg/s"`, `ease`); `pan`, `tilt`, `zoom` (`direction`, `speed`, `rate`, `unit: "deg/s"`, `ease`); `fly_to`, `rise_to`, `descend_to` (`target`, `speed?`, `rate?`, `unit: "m/s"`, `ease`); `hold`; `cut` (`target`, `lookAt?`); `fall_to` (`target`, `rate?: 9.81`, `unit: "m/s2"`); `slide` (`direction`, `speed`, `rate`, `unit: "m/s"`, `ease`); `shake` (`speed`, `amplitude`, `unit: "m"`) |
+| object | `move_to` (`target`, `speed?`, `rate?`, `unit: "m/s"`, `ease`), `spin` (`speed`, `rate`, `unit: "deg/s"`, `ease`), `show`, `hide`, `drop_to` (`target`, `rate?: 9.81`, `unit: "m/s2"`), `bounce` (`height`, `hops`, `unit: "m"`), `wobble` (`angle`, `swings`, `unit: "deg"`), `scale` (`verb`, `from`, `to`, `unit: "%"`, `ease`) |
+| light | `level` (`verb`, `from`, `to`, `unit: "%"`, `ease`) |
+| sound | `play`, `stop`, `volume` (`from`, `to`, `unit: "%"`, `ease`) |
 
-The IR is a JSON object. Its schema is `ir.schema.json`. Key invariants:
+`fall_to` and `drop_to` carry `rate` when gravity set the duration and omit it when the script did.
 
-- `language` is the string `"kinema"`.
-- `spec` is the string `"0.1.0"`.
-- `anchors` is a map from name to `[x, y, z]`.
-- `camera.fov` is a number in `[10, 120]`.
-- `camera.start` has `position` (anchor name) and optional `lookAt`.
-- `camera.moves` is an ordered array. Each move has `id`, `type`,
-  `start`, `end`, `duration`.
-- Moves are contiguous: for consecutive moves `i` and `i+1`,
-  `moves[i].end === moves[i+1].start`.
-- `moves[0].start === 0`.
-- Root `duration === moves[last].end`.
-- Relative moves carry `speed`, `rate`, and `unit`.
-- Absolute moves carry `target`; `speed`/`rate` present only if the
-  source used a speed.
-- `hold` carries only `duration`, `start`, `end`, `id`, `type`.
-- `cut` carries `target`, optional `lookAt`, `duration: 0`,
-  `start === end`.
-- No unresolved preset keywords appear as `rate`; `rate` is always a
-  number.
+A move that was given a duration carries no `speed` and no `rate`. `rate` is always a number, never a speed
+word. A scene whose camera never moves has an empty camera lane.
 
----
+## 12. Runtimes and adapters
 
-## 12. Versioning
+A conforming runtime, for any engine, provides:
 
-Kinema uses semantic versioning for the IR: `MAJOR.MINOR.PATCH`.
+1. **Binding:** resolve each declared object, light and sound name to something in the world, and report
+   any it cannot.
+2. **Sampling:** for any scene time, the camera pose and field of view, each object's position, rotation
+   about the vertical axis and visibility, each light's level and each sound's volume. Sampling is a pure
+   function of time.
+3. **Playback:** play, pause, seek, loop; stop at gates and resume on a signal; report cues and the end.
+4. **Scope:** write only to the camera and the subjects the script declares.
 
-- `MAJOR` increments when a change breaks backward compatibility of the
-  IR or the grammar.
-- `MINOR` increments when new statement types or new optional IR fields
-  are added.
-- `PATCH` increments for documentation or clarification changes that do
-  not change behavior.
+A runtime may implement a subset of subject kinds. It must then state which, and must ignore the others
+without failing.
 
-v0.1 is pre-1.0: MINOR versions may introduce breaking changes.
+[ADAPTERS.md](ADAPTERS.md) is the adapter protocol: coordinates and units, the baked-tracks format for
+engines without a sampler of their own, the duties above in full, and how an adapter is checked.
 
----
+## 13. Conformance and certification
 
-## 13. Governance
+An implementation is **Kinema 1.0 conforming** when it passes every fixture in the 1.0 conformance suite
+for the parts it implements:
 
-- The spec is open. Independent implementations are explicitly allowed
-  and encouraged. No permission is required to implement Kinema.
-- New statements or IR fields are proposed via the `RFCs/` directory and
-  accepted by the maintainers per `GOVERNANCE.md`.
-- The reference implementation is Apache-2.0. Any conformant
-  implementation may use the Kinema name for compliance claims.
+- *compiler conformance:* source → IR, and source → diagnostics;
+- *runtime conformance:* IR → sampled state at the suite's sample times, within the stated tolerances.
 
----
+A conformance claim states the suite version, the parts covered and the fixtures passed. The tolerances,
+the checker and the wording of a claim are in [conformance/README.md](../conformance/README.md).
 
-## 14. Change log
+## 14. Open points before 1.0.0 is final
 
-- **0.1.0** — Initial specification. Camera verb group. Anchor, camera,
-  look-at, keep-centered, moves (relative and absolute), hold, cut,
-  no-cuts constraint. IR schema. Error codes K001–K014, warnings
-  W001–W002.
+1. Whether `spin` needs a direction word.
+2. Whether a light needs colour, and a sound needs looping, in 1.0 or in 1.x.
+3. Whether `at <cue>` is needed in addition to `meanwhile`.
+4. Whether the runtime tolerances in `conformance/README.md` hold up once an engine that computes in
+   32-bit floats over large coordinates is checked against them.
+
+## 15. Governance
+
+The specification is open. Anyone may implement it, without asking. New statements and IR fields are
+proposed in `RFCs/` and accepted as [GOVERNANCE.md](../GOVERNANCE.md) describes.

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 // Runs the benchmark: every prompt, under both conditions, for each model given.
-//   npm run benchmark -- --model anthropic:claude-opus-5-6 [--model ...] [--set 0.1|1.0|all] [--limit 5] [--repairs 0] [--concurrency 4]
+//   npm run benchmark -- --model anthropic:claude-opus-5-6 [--model ...] [--set camera|scene|all] [--limit 5] [--repairs 0] [--concurrency 4]
 //   npm run benchmark -- --report        rebuild results.md from the raw files already there
 
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,7 +31,7 @@ function writeReport(): void {
 
 async function main(argv: string[]): Promise<number> {
   const models: string[] = [];
-  let limit = Infinity, repairs = 0, concurrency = 4, reportOnly = false, set = "0.1";
+  let limit = Infinity, repairs = 0, concurrency = 4, reportOnly = false, set = "camera";
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], next = () => { if (argv[i + 1] === undefined) throw new Error(`${a} needs a value.`); return argv[++i]; };
     if (a === "--model") models.push(next());
@@ -46,7 +46,7 @@ async function main(argv: string[]): Promise<number> {
   if (models.length === 0) throw new Error("Name at least one model: --model anthropic:<id> | openai:<id> | google:<id>");
 
   const providers = models.map(providerFor);
-  if (set !== "all" && !SETS.includes(set as PromptSet)) throw new Error("--set must be 0.1, 1.0 or all.");
+  if (set !== "all" && !SETS.includes(set as PromptSet)) throw new Error("--set must be camera, scene or all.");
   // --limit applies to each set.
   const prompts = (set === "all" ? SETS : [set as PromptSet]).flatMap(one => loadPrompts(one).slice(0, limit));
   mkdirSync(rawDir, { recursive: true });

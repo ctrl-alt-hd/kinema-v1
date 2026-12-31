@@ -7,7 +7,6 @@ export enum TokenType {
   Slowly, Medium, Fast, Ease, Linear, Snap,
   Newline, Eof,
   Invalid,
-  // v1.0 (only produced by lex(source, { v1: true }))
   Percent,
   Object, Light, Sound, Move, Spin, Show, Hide, Dim, Brighten, Play, Stop, Fade,
   Meanwhile, Cue, Wait, Transition,
@@ -35,9 +34,6 @@ const KEYWORDS: Record<string, TokenType> = {
   no: TokenType.No, cuts: TokenType.Cuts,
   slowly: TokenType.Slowly, medium: TokenType.Medium, fast: TokenType.Fast,
   ease: TokenType.Ease, linear: TokenType.Linear, snap: TokenType.Snap,
-};
-
-const V1_KEYWORDS: Record<string, TokenType> = {
   object: TokenType.Object, light: TokenType.Light, sound: TokenType.Sound,
   move: TokenType.Move, spin: TokenType.Spin, show: TokenType.Show, hide: TokenType.Hide,
   dim: TokenType.Dim, brighten: TokenType.Brighten,
@@ -53,8 +49,7 @@ const isIdentStart = (c: string) => /[a-zA-Z_]/.test(c);
 const isIdentPart = (c: string) => /[a-zA-Z0-9_-]/.test(c);
 const isDigit = (c: string) => c >= "0" && c <= "9";
 
-export function lex(source: string, options: { v1?: boolean } = {}): Token[] {
-  const v1 = options.v1 === true;
+export function lex(source: string): Token[] {
   const tokens: Token[] = [];
   let line = 1;
   let col = 1;
@@ -108,7 +103,7 @@ export function lex(source: string, options: { v1?: boolean } = {}): Token[] {
       if (i < n && source[i] === "s" && !(i + 1 < n && isIdentPart(source[i + 1]))) {
         i++; col++;
         tokens.push({ type: TokenType.Duration, value: s, line, column: startCol });
-      } else if (v1 && i < n && source[i] === "%") {
+      } else if (i < n && source[i] === "%") {
         i++; col++;
         tokens.push({ type: TokenType.Percent, value: s, line, column: startCol });
       } else {
@@ -122,7 +117,7 @@ export function lex(source: string, options: { v1?: boolean } = {}): Token[] {
       const startCol = col;
       let s = "";
       while (i < n && isIdentPart(source[i])) { s += source[i]; i++; col++; }
-      const kw = KEYWORDS[s] ?? (v1 ? V1_KEYWORDS[s] : undefined);
+      const kw = KEYWORDS[s];
       tokens.push({ type: kw ?? TokenType.Ident, value: s, line, column: startCol });
       continue;
     }

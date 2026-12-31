@@ -5,8 +5,8 @@
 // plain words, every control labelled with what it changes, the same controls in the same place on
 // every step, undo always one press away, and nothing that can only be done by dragging.
 
-import { compileV1 } from "@kinema/compiler";
-import wordsJson from "../../../spec/v1.0/everyday-words.json";
+import { compile } from "@kinema/compiler";
+import wordsJson from "../../../spec/everyday-words.json";
 import {
   History, WORLD, blanksOf, canBeTogether, directionsOf, emptyBuild, newStep, reorder, search, sentenceOf, toScript as writeScript,
 } from "./builder.js";
@@ -106,7 +106,7 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     let lead = index;
     while (lead > 0 && build.steps[lead].together && canBeTogether(moveOf(build.steps[lead].move))) lead--;
     if (lead === 0) return 0;
-    const before = compileV1(toScript({ ...build, steps: build.steps.slice(0, lead) }, words).script);
+    const before = compile(toScript({ ...build, steps: build.steps.slice(0, lead) }, words).script);
     return before.ok ? before.ir!.duration : 0;
   }
 
@@ -241,7 +241,7 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     clear.disabled = build.steps.length === 0;
     // Anything the compiler objects to is shown on the step it is about, in the compiler's own words.
     const problems = new Map<number, string[]>();
-    for (const d of compileV1(written.script).diagnostics) {
+    for (const d of compile(written.script).diagnostics) {
       const index = written.lines.indexOf(d.line);
       if (index < 0) continue;
       const text = PLAIN[d.code] ?? (d.severity === "error" ? `This step cannot work yet. ${d.message}` : `Heads up: ${d.message}`);

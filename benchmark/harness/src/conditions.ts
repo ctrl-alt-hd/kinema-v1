@@ -18,7 +18,6 @@ function dropIn(heading: string): string {
   return m[1].trim();
 }
 export const KINEMA_SYSTEM = dropIn("## Drop-in system prompt");
-export const KINEMA_SYSTEM_V1 = dropIn("## Drop-in system prompt (beta 1.0)");
 
 const CAMERA_CONVENTIONS = `- Units are meters, seconds and degrees. Y is up. The default field of view is 50 degrees.
 - Speeds: "slowly" / "medium" / "fast" mean
@@ -60,7 +59,7 @@ Conventions for shot descriptions:
 ${CAMERA_CONVENTIONS}
 - Moves run one after another, each starting where the previous one ended.`;
 
-export const THREE_SYSTEM_V1 = `You write scene animation code for Three.js. Output only JavaScript in one code block.
+export const THREE_SCENE_SYSTEM = `You write scene animation code for Three.js. Output only JavaScript in one code block.
 
 Define exactly this function, with no imports and no other top-level side effects:
 
@@ -107,13 +106,13 @@ ${CAMERA_CONVENTIONS}
   starting state; a sound stops when its scene ends. Event times count from the start of the shot.`;
 
 export function systemPrompt(condition: Condition, set: PromptSet): string {
-  if (condition === "kinema") return set === "1.0" ? KINEMA_SYSTEM_V1 : KINEMA_SYSTEM;
-  return set === "1.0" ? THREE_SYSTEM_V1 : THREE_SYSTEM;
+  if (condition === "kinema") return KINEMA_SYSTEM;
+  return set === "scene" ? THREE_SCENE_SYSTEM : THREE_SYSTEM;
 }
 
 export function userPrompt(condition: Condition, prompt: BenchPrompt): string {
   const anchors = prompt.anchorLines.join("\n");
-  if (prompt.set === "0.1") {
+  if (prompt.set === "camera") {
     return condition === "kinema"
       ? `Scene anchors (declare exactly these):\n${anchors}\n\nShot: ${prompt.text}`
       : `Scene anchors (name at x y z):\n${anchors}\n\nShot: ${prompt.text}`;

@@ -12,8 +12,8 @@ import type { Score } from "./score.js";
 export interface TrialRecord {
   model: string;
   prompt: string;
-  /** Which prompt set the prompt is from. Records written before set 1.0 existed have none: they are 0.1. */
-  set?: PromptSet;
+  /** Which prompt set the prompt is from. */
+  set: PromptSet;
   condition: Condition;
   /** Model calls made: 1 plus repairs used. */
   attempts: number;
@@ -28,7 +28,7 @@ export interface TrialRecord {
 }
 
 export async function runTrial(provider: Provider, prompt: BenchPrompt, condition: Condition, repairs = 0): Promise<TrialRecord> {
-  const reference = executeKinema(prompt.reference, prompt.set, worldOf(prompt));
+  const reference = executeKinema(prompt.reference, worldOf(prompt));
   if (!reference.ok) throw new Error(`${prompt.id}: reference script does not compile: ${reference.error}`);
   const record: TrialRecord = {
     model: provider.label, prompt: prompt.id, set: prompt.set, condition, attempts: 0,

@@ -4,9 +4,9 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { compileV1 } from "@kinema/compiler";
-import { createSamplerV1 } from "@kinema/runtime-three";
-import type { SamplerV1 } from "@kinema/runtime-three";
+import { compile } from "@kinema/compiler";
+import { createSampler } from "@kinema/runtime-three";
+import type { Sampler } from "@kinema/runtime-three";
 import { movable, poseOf, thingPose } from "@kinema/adapter-gltf";
 import type { Pose } from "@kinema/adapter-gltf";
 import { emptyBuild } from "./builder.js";
@@ -89,7 +89,7 @@ async function start(): Promise<void> {
     action.play();
   }
   const ownLength = Math.max(0, ...gltf.animations.map(c => c.duration));
-  let sampler: SamplerV1 | null = null, cameraLength = 0;
+  let sampler: Sampler | null = null, cameraLength = 0;
   const still = { position: null, rotation: 0, scale: 100 };
   const clock = createTransport(Math.max(10, ownLength), now => {
     mixer.setTime(now);
@@ -114,10 +114,10 @@ async function start(): Promise<void> {
   // ---- the builder -----------------------------------------------------------------
   function useScript(script: string, playFrom: number | null): void {
     $<HTMLTextAreaElement>("source").value = script;
-    const result = compileV1(script);
+    const result = compile(script);
     if (!result.ok) return;
     cameraLength = result.ir!.duration;
-    sampler = createSamplerV1(result.ir!);
+    sampler = createSampler(result.ir!);
     clock.setLength(Math.max(10, ownLength, Math.ceil(cameraLength)));
     if (playFrom !== null) clock.play(playFrom); else clock.show(clock.now);
     say("saved", "");

@@ -7,9 +7,9 @@
 // data-composition-id, data-width and data-height, and the time is the paused GSAP timeline in
 // window.__timelines[<id>]. Nothing here needs a 3D engine.
 
-import { createSamplerV1 } from "@kinema/runtime";
+import { createSampler } from "@kinema/runtime";
 import type { CameraSample } from "@kinema/runtime";
-import type { IRV1 } from "@kinema/compiler";
+import type { IR } from "@kinema/compiler";
 import { DEPTHS, REST, partMotion, partPlacement, stageTransform } from "./stage.js";
 import type { DepthName, PartMotion, Size, Vec3 } from "./stage.js";
 
@@ -21,8 +21,8 @@ export type Motions = Record<string, PartMotion>;
 type El = HTMLElement | SVGElement;
 
 /** A compiled script at a time in seconds: the camera, and what it does to each object, for a picture of this size. */
-export function createShot(ir: IRV1): { duration: number; at(seconds: number, size: Size): { camera: CameraSample; motions: Motions } } {
-  const sampler = createSamplerV1(ir);
+export function createShot(ir: IR): { duration: number; at(seconds: number, size: Size): { camera: CameraSample; motions: Motions } } {
+  const sampler = createSampler(ir);
   return {
     duration: sampler.duration,
     at(seconds, size) {
@@ -122,7 +122,7 @@ export interface Attached {
 
 interface TimelineLike { time(): number; eventCallback(type: "onUpdate", fn?: (() => void) | null): unknown }
 
-export function attach(ir: IRV1, options: AttachOptions = {}): Attached {
+export function attach(ir: IR, options: AttachOptions = {}): Attached {
   const root = document.querySelector<HTMLElement>("[data-composition-id]");
   if (!root) throw new Error("Kinema: this page has no element with data-composition-id.");
   const size = { width: Number(root.dataset.width) || root.offsetWidth, height: Number(root.dataset.height) || root.offsetHeight };

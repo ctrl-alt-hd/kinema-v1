@@ -1,6 +1,6 @@
 """Kinema for Python: plays a compiled Kinema script. One file, standard library only.
 
-A compiled script (`kinema compile shot.kinema --v1 -o shot.ir.json`) is a function from time to
+A compiled script (`kinema compile shot.kinema -o shot.ir.json`) is a function from time to
 state: where the camera is, and how each object, light and sound stands. This module is that
 function. What you do with the state is up to your program: move a camera in a game engine, draw a
 frame, write keyframes.
@@ -15,7 +15,7 @@ frame, write keyframes.
 
     python kinema.py bake shot.ir.json --fps 30 -o shot.baked.json
 
-This is a level 2 adapter (spec/v1.0/ADAPTERS.md): it computes every value itself from the IR, with
+This is a level 2 adapter (spec/ADAPTERS.md): it computes every value itself from the IR, with
 the arithmetic of the reference runtime (packages/runtime, packages/compiler/src/geometry.ts).
 """
 
@@ -260,15 +260,6 @@ def _scene_sampler(scene, anchors, object_positions):
     return at
 
 
-def _as_v1(ir):
-    """A Kinema 0.1 document is one scene of a 1.0 document."""
-    if "scenes" in ir:
-        return ir
-    scene = {"name": ir["scene"], "start": 0, "end": ir["duration"], "duration": ir["duration"],
-             "transition": {"type": "cut", "duration": 0}, "anchors": ir["anchors"], "camera": ir["camera"]}
-    return {"language": "kinema", "spec": "1.0.0", "duration": ir["duration"], "scenes": [scene]}
-
-
 class Sampler:
     """A compiled Kinema script, ready to be asked for its state at any time.
 
@@ -277,9 +268,9 @@ class Sampler:
     """
 
     def __init__(self, ir, anchors=None, object_positions=None):
-        if not isinstance(ir, dict) or ir.get("language") != "kinema":
-            raise ValueError("Kinema: this is not compiled Kinema (run: kinema compile file.kinema --v1).")
-        self._ir = _as_v1(ir)
+        if not isinstance(ir, dict) or ir.get("language") != "kinema" or "scenes" not in ir:
+            raise ValueError("Kinema: this is not compiled Kinema (run: kinema compile file.kinema).")
+        self._ir = ir
         self._scenes = self._ir["scenes"]
         self._samplers = [_scene_sampler(s, anchors or {}, object_positions or {}) for s in self._scenes]
         self.duration = float(self._ir["duration"])
@@ -311,7 +302,7 @@ class Sampler:
         return out
 
     def bake(self, fps=30.0):
-        """The whole script as rows at a fixed frame rate: the baked-tracks form (spec/v1.0/ADAPTERS.md)."""
+        """The whole script as rows at a fixed frame rate: the baked-tracks form (spec/ADAPTERS.md)."""
         if not (0 < fps <= 1000):
             raise ValueError("Kinema: fps must be a number from just above 0 to 1000.")
         def r6(n): return round(n * 1e6) / 1e6
@@ -360,7 +351,7 @@ class Sampler:
 
 
 def load(path, anchors=None, object_positions=None):
-    """Reads a compiled script from a file (`kinema compile file.kinema --v1 -o file.ir.json`)."""
+    """Reads a compiled script from a file (`kinema compile file.kinema -o file.ir.json`)."""
     with open(path, encoding="utf-8") as handle:
         return Sampler(json.load(handle), anchors, object_positions)
 

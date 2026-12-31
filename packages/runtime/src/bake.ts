@@ -2,13 +2,13 @@
 //
 // This is the simplest way into an engine that has no Kinema sampler of its
 // own: read the file and apply one row per frame. The format is specified in
-// spec/v1.0/ADAPTERS.md. Baking is deterministic: the same IR and frame rate
+// spec/ADAPTERS.md. Baking is deterministic: the same IR and frame rate
 // always give the same file.
 
-import type { IR, IRV1 } from "@kinema/compiler";
+import type { IR } from "@kinema/compiler";
 import type { Vec3 } from "@kinema/parser";
-import { createSamplerV1, toV1 } from "./sampler-v1.js";
-import type { SamplerV1Options } from "./sampler-v1.js";
+import { createSampler } from "./sampler.js";
+import type { SamplerOptions } from "./sampler.js";
 
 export interface BakedScene {
   name: string;
@@ -40,7 +40,7 @@ export interface Baked {
   events: { type: "cue" | "wait"; name: string; scene: string; time: number }[];
 }
 
-export interface BakeOptions extends SamplerV1Options {
+export interface BakeOptions extends SamplerOptions {
   /** Frames per second. Default 30. */
   fps?: number;
 }
@@ -48,11 +48,10 @@ export interface BakeOptions extends SamplerV1Options {
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 const r3 = (v: Vec3): Vec3 => [r6(v[0]), r6(v[1]), r6(v[2])];
 
-export function bake(input: IR | IRV1, options: BakeOptions = {}): Baked {
+export function bake(ir: IR, options: BakeOptions = {}): Baked {
   const fps = options.fps ?? 30;
   if (!Number.isFinite(fps) || fps <= 0 || fps > 1000) throw new Error("Kinema: fps must be a number from just above 0 to 1000.");
-  const ir = toV1(input);
-  const sampler = createSamplerV1(ir, options);
+  const sampler = createSampler(ir, options);
 
   const scenes = ir.scenes.map((scene, index): BakedScene => {
     // The frame grid belongs to the file, not the scene, so frames stay evenly spaced across scene

@@ -18,8 +18,8 @@ Kinema is an open language. This document says how it changes and who may implem
 
 Kinema follows semantic versioning, for the language and for the IR.
 
-- **Patch** (0.1.x): clarifications and fixes that do not change what a valid script means.
-- **Minor** (0.x): additive changes. A script valid in one minor version stays valid in the next.
+- **Patch** (1.0.x): clarifications and fixes that do not change what a valid script means.
+- **Minor** (1.x): additive changes. A script valid in one minor version stays valid in the next.
 - **Major**: may remove or change meaning. Removals are announced one minor version ahead.
 
 Every IR document carries the spec version it was compiled against.

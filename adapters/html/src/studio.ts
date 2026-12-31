@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
-import { compileV1 } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import { addKinema, readScene, writeScene } from "@kinema/adapter-gltf";
 import type { Diagnostic } from "@kinema/parser";
@@ -125,7 +125,7 @@ async function writeRemotionCamera(dir: string, ir: unknown, layers: Layer[], th
 }
 
 export async function saveCamera(folder: string, camera: CameraFile): Promise<SaveResult> {
-  const result = compileV1(camera.script);
+  const result = compile(camera.script);
   if (!result.ok) return { ok: false, diagnostics: result.diagnostics };
   // Only the parts the script really moves are kept.
   const used = new Set(result.ir!.scenes.flatMap(s => Object.keys(s.objects ?? {})));
@@ -159,7 +159,7 @@ export function sceneFiles(file: string): { script: string; notes: string; copy:
   return { script: join(dir, "kinema", `${name}.kinema`), notes: join(dir, "kinema", `${name}.json`), copy: join(dir, `${name}${COPY}${ext}`) };
 }
 export function saveScene(file: string, camera: SceneCamera): SaveResult {
-  const result = compileV1(camera.script);
+  const result = compile(camera.script);
   if (!result.ok) return { ok: false, diagnostics: result.diagnostics };
   // Only objects the script really moves need a node; the rest of the list is ignored.
   const used = new Set(result.ir!.scenes.flatMap(s => Object.keys(s.objects ?? {})));
@@ -319,7 +319,7 @@ async function bundleRemotion(folder: string): Promise<string> {
   // files from an older Kinema must not stop the video from opening.
   const dir = join(folder, "kinema");
   if (existsSync(join(dir, "camera.kinema")) && existsSync(join(dir, "camera.json"))) {
-    const result = compileV1(readFileSync(join(dir, "camera.kinema"), "utf8"));
+    const result = compile(readFileSync(join(dir, "camera.kinema"), "utf8"));
     const notes = JSON.parse(readFileSync(join(dir, "camera.json"), "utf8"));
     if (result.ok) await writeRemotionCamera(dir, result.ir, notes.layers ?? [], notes.things ?? []);
   }

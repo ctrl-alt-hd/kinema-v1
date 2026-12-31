@@ -7,11 +7,10 @@ or runtime; nothing here requires code from this repository.
 
 | | Files | Count |
 |---|---|---|
-| v0.1 compiler | `conformance/*.kinema` with `.expected.json` (IR) or `.expected-errors.json` | 19 |
-| 1.0 compiler | `conformance/v1.0/*.kinema`, plus every v0.1 fixture again (a 1.0 compiler accepts v0.1 scripts) | 15 + 19 |
-| 1.0 runtime | `conformance/v1.0/baked/*.baked.json`: six scripts sampled at 10 fps | 6 |
+| compiler | `conformance/*.kinema` with `.expected.json` (IR) or `.expected-errors.json` | 38 |
+| runtime | `conformance/baked/*.baked.json`: seven scripts sampled at 10 fps | 7 |
 
-**The 1.0 language is a beta.** Its suite can still change. A claim against it names the commit of this
+**The language is a beta.** Its suite can still change. A claim against it names the commit of this
 repository it was checked at, and lapses when the suite changes until it is checked again.
 
 ## The three claims
@@ -43,11 +42,10 @@ Its exit code does not matter.
 
 ```bash
 npx tsx conformance/certify.ts compiler --cmd "my-kinema-compiler {file}" -o report.json
-npx tsx conformance/certify.ts compiler --suite 0.1 --cmd "my-kinema-compiler {file}"
 ```
 
 Runtime: write what your runtime shows at each reference row into a directory, one file per reference file
-with the same name and the same layout ([baked tracks](../spec/v1.0/ADAPTERS.md)). A runtime that reads
+with the same name and the same layout ([baked tracks](../spec/ADAPTERS.md)). A runtime that reads
 the IR compiles the scripts named in `conformance/lib/suite.ts`; an adapter that reads baked tracks is
 given the reference files themselves.
 
@@ -83,8 +81,7 @@ A listing is removed if the check can no longer be reproduced. While 1.0 is a be
 
 | Implementation | By | Claim | Checked at |
 |---|---|---|---|
-| `packages/compiler` (`compile`) | this repository | Kinema 0.1 conforming (compiler) | every commit, `npm test` |
-| `packages/compiler` (`compileV1`) | this repository | Kinema 1.0 (beta) conforming (compiler) | every commit, `npm test` |
+| `packages/compiler` (`compile`) | this repository | Kinema 1.0 (beta) conforming (compiler) | every commit, `npm test` |
 | `packages/runtime-three` | this repository | Kinema 1.0 (beta) conforming (runtime) | every commit, `npm test` |
 | `packages/runtime-blender` | this repository | Kinema 1.0 (beta) conforming (runtime, without sounds) | Blender 5.3.1, `npm run test:blender` |
 

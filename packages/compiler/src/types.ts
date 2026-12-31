@@ -2,11 +2,6 @@ import type { Diagnostic, Vec3, Ease, Speed } from "@kinema/parser";
 
 export type { Diagnostic, Vec3, Ease, Speed };
 
-export interface IRCameraStart {
-  position: string;
-  lookAt?: string;
-}
-
 export interface IRCommon {
   id: string;
   type: string;
@@ -86,8 +81,6 @@ export interface IRCut extends IRCommon {
   lookAt?: string;
 }
 
-// Kinema 1.0 camera moves. A 0.1.0 document never contains them.
-
 export interface IRFall extends IRCommon {
   type: "fall_to";
   target: string;
@@ -117,24 +110,3 @@ export type IRMove =
   | IRPushIn | IRPullOut | IROrbit | IRPan | IRTilt | IRZoom
   | IRAbsolute | IRHold | IRCut
   | IRFall | IRSlide | IRShake;
-
-export interface IR {
-  language: "kinema";
-  spec: "0.1.0";
-  scene: string;
-  world?: string;
-  anchors: Record<string, Vec3>;
-  camera: {
-    fov: number;
-    start: IRCameraStart;
-    moves: IRMove[];
-  };
-  constraints?: { noCuts?: boolean };
-  duration: number;
-}
-
-export interface CompileResult {
-  ok: boolean;
-  ir?: IR;
-  diagnostics: Diagnostic[];
-}

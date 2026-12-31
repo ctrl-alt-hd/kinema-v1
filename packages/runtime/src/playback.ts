@@ -5,7 +5,7 @@
 // `apply` with the sample to show, and the caller writes that to its own
 // engine. The Three.js player is this plus an apply function.
 
-import type { Marker, SamplerV1, SampleV1 } from "./sampler-v1.js";
+import type { Marker, Sampler, Sample } from "./sampler.js";
 
 /** Time source. Override for tests or to drive playback from your own loop. */
 export interface Clock {
@@ -50,7 +50,7 @@ export interface Playback {
   /** The event a gate is waiting for, or null. */
   readonly waitingFor: string | null;
   /** What was last applied. */
-  readonly current: SampleV1;
+  readonly current: Sample;
   play(): void;
   pause(): void;
   seek(t: number): void;
@@ -62,7 +62,7 @@ export interface Playback {
   dispose(): void;
 }
 
-export function createPlayback(sampler: SamplerV1, apply: (sample: SampleV1, state: ApplyState) => void, clock: Clock = defaultClock()): Playback {
+export function createPlayback(sampler: Sampler, apply: (sample: Sample, state: ApplyState) => void, clock: Clock = defaultClock()): Playback {
   const duration = sampler.duration;
   const listeners: { [E in keyof PlaybackEvents]: Set<(p: PlaybackEvents[E]) => void> } = {
     end: new Set(), cue: new Set(), wait: new Set(), scene: new Set(),

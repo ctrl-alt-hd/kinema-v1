@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import * as THREE from "three";
 import { compile } from "@kinema/compiler";
 import type { IR } from "@kinema/compiler";
-import { KinemaPlayer, KinemaCompileError, createSampler, EASINGS } from "../src/index.js";
-import type { Clock } from "../src/index.js";
+import { KinemaPlayer, KinemaCompileError, createSampler as createSceneSampler, EASINGS } from "../src/index.js";
+import type { AnchorMap, Clock } from "../src/index.js";
 
 const root = new URL("../../../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8");
@@ -14,6 +14,11 @@ const ir = (src: string): IR => {
   const r = compile(src);
   assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
   return r.ir!;
+};
+/** Scripts here have one scene and move only the camera, so tests read the camera directly. */
+const createSampler = (doc: IR, anchors?: AnchorMap) => {
+  const s = createSceneSampler(doc, { anchors });
+  return { duration: s.duration, sampleAt: (t: number) => s.sampleAt(t).camera };
 };
 const near = (a: number[], b: number[], eps = 1e-6) =>
   a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < eps, `[${a}] != [${b}]`));
@@ -136,13 +141,15 @@ test("the runtime agrees with the compiler on every computed duration", () => {
   for (const f of files) {
     const r = compile(read(f));
     if (!r.ok) continue;
-    const s = createSampler(r.ir!);
-    for (const m of r.ir!.camera.moves as any[]) {
-      if (!["fly_to", "rise_to", "descend_to"].includes(m.type) || m.rate === undefined) continue;
-      const distance = d3(s.sampleAt(m.start).position, r.ir!.anchors[m.target]);
-      assert.ok(Math.abs(distance / m.rate - m.duration) < 2e-6, `${f} ${m.id}: ${distance / m.rate} vs ${m.duration}`);
-      checked++;
-    }
+    const s = createSceneSampler(r.ir!);
+    r.ir!.scenes.forEach((scene, index) => {
+      for (const m of scene.camera.moves as any[]) {
+        if (!["fly_to", "rise_to", "descend_to"].includes(m.type) || m.rate === undefined) continue;
+        const distance = d3(s.sampleScene(index, m.start).camera.position, scene.anchors[m.target]);
+        assert.ok(Math.abs(distance / m.rate - m.duration) < 2e-6, `${f} ${m.id}: ${distance / m.rate} vs ${m.duration}`);
+        checked++;
+      }
+    });
   }
   assert.ok(checked >= 5, `only ${checked} moves checked`);
 });
@@ -166,9 +173,9 @@ test('changing "slowly" to "fast" changes only that move', () => {
   const fast = ir(gallerySource.replace("orbit around center slowly", "orbit around center fast"));
   const strip = (x: IR) => JSON.parse(JSON.stringify(x, (k, v) => (k === "speed" || k === "rate" ? undefined : v)));
   // Only m1's speed and rate differ in the IR...
-  assert.deepEqual([fast.camera.moves[0] as any].map(m => [m.speed, m.rate]), [["fast", 40]]);
-  assert.deepEqual(strip(fast).camera.moves[0], strip(slow).camera.moves[0]);
-  assert.deepEqual(fast.camera.moves[1], slow.camera.moves[1]);
+  assert.deepEqual([fast.scenes[0].camera.moves[0] as any].map(m => [m.speed, m.rate]), [["fast", 40]]);
+  assert.deepEqual(strip(fast).scenes[0].camera.moves[0], strip(slow).scenes[0].camera.moves[0]);
+  assert.deepEqual(fast.scenes[0].camera.moves[1], slow.scenes[0].camera.moves[1]);
   // ...the orbit covers four times the angle in the same six seconds...
   const a = createSampler(slow), b = createSampler(fast);
   const angle = (p: number[]) => Math.atan2(p[0], p[2]) * 180 / Math.PI;
@@ -204,7 +211,7 @@ test("KinemaPlayer plays the canonical example in a fresh Three.js scene", () =>
   assert.equal(player.playing, true);
   step(3000);
   assert.equal(player.time, 3);
-  near(camera.position.toArray(), player.sampleAt(3).position);
+  near(camera.position.toArray(), player.sampleAt(3).camera.position);
 
   // pause: the clock moves on, the camera does not.
   player.pause();
@@ -215,7 +222,7 @@ test("KinemaPlayer plays the canonical example in a fresh Three.js scene", () =>
 
   // seek: jumps and applies without playing.
   player.seek(8);
-  near(camera.position.toArray(), player.sampleAt(8).position);
+  near(camera.position.toArray(), player.sampleAt(8).camera.position);
   assert.equal(player.playing, false);
   player.seek(-3);
   assert.equal(player.time, 0);
@@ -278,7 +285,7 @@ test("KinemaPlayer: accepts IR, anchor overrides, and reports bad scripts", () =
     anchors: { entrance: new THREE.Vector3(0, 3, 12), balcony: [1, 6, 1] },
   });
   near(camera.position.toArray(), [0, 3, 12]);
-  near(player.sampleAt(player.duration).position, [1, 6, 1]);
+  near(player.sampleAt(player.duration).camera.position, [1, 6, 1]);
   assert.equal(player.duration, 14.882176); // timing stays as compiled
 
   assert.throws(
@@ -287,6 +294,8 @@ test("KinemaPlayer: accepts IR, anchor overrides, and reports bad scripts", () =
   );
   assert.throws(() => KinemaPlayer.create({ script: gallerySource, world: {} as any }), /world\.camera/);
   assert.throws(() => createSampler({} as any), /compiled Kinema IR/);
+  // A document without scenes is refused, not guessed at.
+  assert.throws(() => createSampler({ language: "kinema", spec: "0.1.0" } as any), /compiled Kinema IR/);
   assert.throws(() => createSampler(ir(gallerySource), { center: [0, NaN, 0] }), /anchor "center"/);
   assert.throws(() => player.on("start" as any, () => {}), /unknown event/);
 });

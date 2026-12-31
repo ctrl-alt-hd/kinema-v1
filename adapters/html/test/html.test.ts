@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compileV1 } from "@kinema/compiler";
-import { createSamplerV1 } from "@kinema/runtime";
+import { compile } from "@kinema/compiler";
+import { createSampler } from "@kinema/runtime";
 import { DEPTHS, REST, createShot, farPoint, homeDistance, partMotion, partPlacement, pixelsPerMeter, standardSpots, stageTransform, viewpoint } from "../src/index.js";
 import { bundleRuntime, removeCamera, saveCamera, startStudio, withCamera, withoutCamera } from "../src/studio.js";
 
@@ -28,9 +28,9 @@ const script = (lines: string) => {
   return `scene "s"\n${anchors}\nanchor faraway at ${farPoint(size).join(" ")}\ncamera at whole\ncamera look at faraway\n${lines}\n`;
 };
 const cameraAt = (lines: string, t: number) => {
-  const result = compileV1(script(lines));
+  const result = compile(script(lines));
   assert.deepEqual(result.diagnostics.filter(d => d.severity === "error"), []);
-  return createSamplerV1(result.ir!).sampleAt(t).camera;
+  return createSampler(result.ir!).sampleAt(t).camera;
 };
 
 test("from the whole-picture viewpoint nothing moves", () => {
@@ -42,7 +42,7 @@ test("from the whole-picture viewpoint nothing moves", () => {
   near(homeDistance(size), 1 / Math.tan((25 * Math.PI) / 180), 1e-9);
   near(homeDistance(size), 2.1445, 1e-4);
   // A move to a close-up takes about half a second fast, one second at normal speed.
-  near(createSamplerV1(compileV1(script("fly to middle medium")).ir!).duration, 1.07, 0.01);
+  near(createSampler(compile(script("fly to middle medium")).ir!).duration, 1.07, 0.01);
 });
 
 test("going to a spot shows it twice as large, straight on, and stays inside the picture", () => {
@@ -64,7 +64,7 @@ test("every flat move compiles: zoom, slide, shake, fall, rise, descend, jump, w
   const lines = ["zoom in fast for 2s", "slide right medium for 2s", "shake fast for 1s", "fall to bottom", "rise to top fast", "descend to bottomleft slowly", "cut to whole", "hold for 1s"];
   for (const line of lines) cameraAt(line, 0.5);
   // A fall has to go down, on a flat picture too.
-  assert.deepEqual(compileV1(script("cut to bottom\nfall to top")).diagnostics.map(d => d.code), ["K022"]);
+  assert.deepEqual(compile(script("cut to bottom\nfall to top")).diagnostics.map(d => d.code), ["K022"]);
   // Zooming in makes the picture larger about its middle.
   const zoomed = stageTransform(cameraAt("zoom in fast for 2s", 2), size);
   assert.ok(project(zoomed, [0, 0])[0] < -100);
@@ -122,7 +122,7 @@ hold for 1s
 show sun
 bounce sun for 1s
 `;
-  const result = compileV1(source);
+  const result = compile(source);
   assert.deepEqual(result.diagnostics.filter(d => d.severity === "error"), []);
   const shot = createShot(result.ir!);
   const moves = result.ir!.scenes[0].objects!.sun.actions;

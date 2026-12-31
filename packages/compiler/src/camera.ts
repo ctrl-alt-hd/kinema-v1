@@ -1,7 +1,6 @@
-// Resolution of camera statements (hold, cut and moves): shared by the v0.1
-// and v1.0 compilers, so both direct the camera identically.
+// Resolution of camera statements: hold, cut and moves.
 
-import type { Statement, StatementV1, Vec3, Speed, Diagnostic } from "@kinema/parser";
+import type { Statement, Vec3, Speed, Diagnostic } from "@kinema/parser";
 import type { IRMove, IRAbsolute } from "./types.js";
 import { PRESETS, DEFAULTS } from "./presets.js";
 import {
@@ -24,9 +23,7 @@ export interface CameraState {
 }
 
 export type CameraStatement =
-  | Extract<Statement, { kind: "hold" | "cut" | "push_in" | "pull_out" | "orbit" | "pan" | "tilt" | "zoom" | "fly_to" | "rise_to" | "descend_to" }>
-  // Kinema 1.0 only: the v0.1 parser never produces these.
-  | Extract<StatementV1, { kind: "fall_to" | "slide" | "shake" }>;
+  Extract<Statement, { kind: "hold" | "cut" | "push_in" | "pull_out" | "orbit" | "pan" | "tilt" | "zoom" | "fly_to" | "rise_to" | "descend_to" | "fall_to" | "slide" | "shake" }>;
 
 const CAMERA_KINDS = ["hold", "cut", "push_in", "pull_out", "orbit", "pan", "tilt", "zoom", "fly_to", "rise_to", "descend_to", "fall_to", "slide", "shake"];
 
@@ -34,7 +31,7 @@ export function isCameraStatement(s: { kind: string }): s is CameraStatement {
   return CAMERA_KINDS.includes(s.kind);
 }
 
-/** The channel a camera statement occupies (SPEC v1.0 §7.1). */
+/** The channel a camera statement occupies (SPEC §7.1). */
 export const cameraChannel = (kind: string) => (kind === "zoom" ? "fov" : kind === "shake" ? "shake" : "pose");
 
 const unknownAnchor = (name: string, s: { line: number; column: number }) => err("K001", s.line, s.column,
@@ -51,7 +48,7 @@ export const notBelow = (verb: string, what: string, target: string, s: { line: 
  * it reports a diagnostic and returns null; no id is consumed.
  */
 export function resolveCamera(
-  s: Statement | StatementV1, st: CameraState, start: number, nextId: () => string, diagnostics: Diagnostic[],
+  s: Statement, st: CameraState, start: number, nextId: () => string, diagnostics: Diagnostic[],
 ): { move: IRMove; end: number } | null {
   if (!isCameraStatement(s)) return null;
   const { anchors } = st;

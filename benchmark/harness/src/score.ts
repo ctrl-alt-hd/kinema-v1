@@ -6,7 +6,7 @@ export const SAMPLES = 60;
 /** A shot counts as correct when it stays inside all of these. */
 export const TOLERANCE = {
   driftM: 0.25, aimDeg: 2, fovDeg: 1, durationFraction: 0.05,
-  /** Set 1.0: object position (m) and turn (°), light level and sound volume (percentage points), cue and gate times (s). */
+  /** Set scene: object position (m) and turn (°), light level and sound volume (percentage points), cue and gate times (s). */
   objectM: 0.25, turnDeg: 2, levelPoints: 2, eventS: 0.1,
 };
 

@@ -1,7 +1,7 @@
 // The builder's model: a short list of steps, each a move picked with buttons, and the Kinema script
 // that list stands for. No DOM here, so it is tested on its own.
 //
-// The moves, their labels and the statement each one writes come from spec/v1.0/everyday-words.json:
+// The moves, their labels and the statement each one writes come from spec/everyday-words.json:
 // the same list AI tools use to understand people. A step fills in the blanks of a statement.
 
 export type Speed = "slowly" | "medium" | "fast";

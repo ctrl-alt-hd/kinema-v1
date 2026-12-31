@@ -9,7 +9,7 @@ gives you that answer as plain numbers, and you put them wherever your renderer 
 ```ts
 import { createTimeline } from "@kinema/runtime";
 
-const timeline = createTimeline(source);        // Kinema source (0.1 or 1.0) or compiled IR
+const timeline = createTimeline(source);        // Kinema source or compiled IR
 const s = timeline.sampleAt(2.5);                // by time, in seconds
 const f = timeline.sampleFrame(75, 30);          // or by frame: frame 75 at 30 fps
 
@@ -50,7 +50,7 @@ The Three.js player in `@kinema/runtime-three` is exactly this, with Three.js in
 
 **3. As a file** (engines that do not run JavaScript). `bake(ir, { fps })` writes every frame's state as
 plain JSON. Blender, glTF, Unity, Unreal and After Effects all take this route; see
-[spec/v1.0/ADAPTERS.md](../../spec/v1.0/ADAPTERS.md).
+[spec/ADAPTERS.md](../../spec/ADAPTERS.md).
 
 ## Camera helpers for renderers without a camera
 

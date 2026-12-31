@@ -4,7 +4,7 @@ Plays a compiled Kinema script in any C++ program. One header, `kinema.hpp`, C++
 library only. Copy the header into your project.
 
 ```bash
-npm run cli -- compile shot.kinema --v1 -o shot.ir.json
+npm run cli -- compile shot.kinema -o shot.ir.json
 ```
 
 ```cpp
@@ -44,7 +44,7 @@ c++ -std=c++17 -O2 kinema_bake.cpp -o kinema_bake
 ```
 
 Kinema's axes are right-handed with +Y up, in meters. If your engine differs, convert where you
-apply the state: the table is in [spec/v1.0/ADAPTERS.md](../../spec/v1.0/ADAPTERS.md) §1.
+apply the state: the table is in [spec/ADAPTERS.md](../../spec/ADAPTERS.md) §1.
 
 ## Status
 

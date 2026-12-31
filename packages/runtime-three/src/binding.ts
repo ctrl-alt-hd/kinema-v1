@@ -1,14 +1,20 @@
 // Attaches a Kinema script to a Three.js world: finds the declared objects,
 // lights and sounds by name, and writes a sampled state to them and to the
-// camera. It keeps no time. KinemaPlayerV1 drives it from a clock; a
+// camera. It keeps no time. KinemaPlayer drives it from a clock; a
 // frame-driven renderer (Remotion with React Three Fiber, for one) calls
 // apply() with the sample for its current frame.
 
-import type { IR, IRV1 } from "@kinema/compiler";
+import type { IR } from "@kinema/compiler";
 import { createTimeline } from "@kinema/runtime";
-import type { AnchorMap, ApplyState, SampleV1, Timeline } from "@kinema/runtime";
-import type { CameraLike } from "./player.js";
+import type { AnchorMap, ApplyState, Sample, Timeline } from "@kinema/runtime";
 
+/** The parts of a THREE.PerspectiveCamera the player uses. */
+export interface CameraLike {
+  position: { set(x: number, y: number, z: number): unknown };
+  lookAt(x: number, y: number, z: number): void;
+  fov: number;
+  updateProjectionMatrix(): void;
+}
 /** The parts of a THREE.Object3D the player uses. */
 export interface ObjectLike {
   position: { x: number; y: number; z: number; set(x: number, y: number, z: number): unknown };
@@ -27,7 +33,7 @@ export interface SoundLike {
   offset?: number;
 }
 
-export interface WorldV1 {
+export interface World {
   camera: CameraLike;
   /** Used to find subjects by name when they are not listed below. */
   scene?: { getObjectByName?(name: string): unknown };
@@ -48,7 +54,7 @@ export interface Attachment {
   /** Declared subjects the world does not have, e.g. "light key". */
   readonly unbound: readonly string[];
   /** Writes a sample to the camera and the bound subjects. Sounds run only while `state.playing`. */
-  apply(sample: SampleV1, state?: ApplyState): void;
+  apply(sample: Sample, state?: ApplyState): void;
   /** Stops sounds and puts subjects back as they were found. The camera is left where it is. */
   restore(): void;
 }
@@ -58,7 +64,7 @@ const isLight = (o: any): o is LightLike => !!o && typeof o.intensity === "numbe
 const isSound = (o: any): o is SoundLike => !!o && typeof o.play === "function" && typeof o.stop === "function" && typeof o.setVolume === "function";
 const RAD = Math.PI / 180;
 
-export function attachToThree(script: string | IRV1 | IR, world: WorldV1, options: AttachOptions = {}): Attachment {
+export function attachToThree(script: string | IR, world: World, options: AttachOptions = {}): Attachment {
   if (!world?.camera) throw new Error("Kinema: needs world.camera.");
   const ir = createTimeline(script).ir;
 
@@ -93,7 +99,7 @@ export function attachToThree(script: string | IRV1 | IR, world: WorldV1, option
   // The play a sound is currently running from: scene and scene time of its "play".
   const running = new Map<string, string>();
 
-  function apply(s: SampleV1, state: ApplyState = { playing: false, jumped: true }): void {
+  function apply(s: Sample, state: ApplyState = { playing: false, jumped: true }): void {
     camera.position.set(s.camera.position[0], s.camera.position[1], s.camera.position[2]);
     camera.lookAt(s.camera.target[0], s.camera.target[1], s.camera.target[2]);
     if (camera.fov !== s.camera.fov) {

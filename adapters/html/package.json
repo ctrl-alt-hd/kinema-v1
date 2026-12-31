@@ -1,6 +1,6 @@
 {
   "name": "@kinema/adapter-html",
-  "version": "0.1.0",
+  "version": "1.0.0-beta.1",
   "private": true,
   "description": "Kinema for flat and layered (2D, 2.5D) HTML videos such as HyperFrames compositions: a camera over the picture, layers at different depths, and a studio to add the moves with buttons.",
   "license": "Apache-2.0",
@@ -11,11 +11,11 @@
     "./studio": "./src/studio.ts"
   },
   "dependencies": {
-    "@kinema/compiler": "0.1.0",
-    "@kinema/runtime": "0.1.0",
+    "@kinema/compiler": "1.0.0-beta.1",
+    "@kinema/runtime": "1.0.0-beta.1",
     "esbuild": "^0.25.0",
-    "@kinema/parser": "0.1.0",
-    "@kinema/adapter-gltf": "0.1.0"
+    "@kinema/parser": "1.0.0-beta.1",
+    "@kinema/adapter-gltf": "1.0.0-beta.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

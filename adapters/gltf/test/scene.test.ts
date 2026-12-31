@@ -4,8 +4,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 // @ts-expect-error no type declarations
 import validator from "gltf-validator";
-import { compileV1 } from "@kinema/compiler";
-import { bake, createSamplerV1 } from "@kinema/runtime";
+import { compile } from "@kinema/compiler";
+import { bake, createSampler } from "@kinema/runtime";
 import { addKinema, movable, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "../src/index.js";
 import { demoScene } from "./fixture.js";
 
@@ -28,7 +28,7 @@ meanwhile grow lamp to 200% for 2s
 `;
 // Three.js reports loading progress with a browser class that Node does not have.
 (globalThis as any).ProgressEvent ??= class extends Event {};
-const compiled = () => { const r = compileV1(SCRIPT); assert.equal(r.ok, true, JSON.stringify(r.diagnostics)); return r.ir!; };
+const compiled = () => { const r = compile(SCRIPT); assert.equal(r.ok, true, JSON.stringify(r.diagnostics)); return r.ir!; };
 const load = (bytes: Uint8Array) => new Promise<any>((done, fail) =>
   new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, "", done, fail));
 const near = (a: ArrayLike<number>, b: ArrayLike<number>, eps: number, what: string) => {
@@ -81,7 +81,7 @@ for (const glb of [true, false]) {
     assert.ok(clip.tracks.some((k: THREE.KeyframeTrack) => k.name.startsWith("Fan.")), "the fan spins in the Kinema clip");
     const mixer = new THREE.AnimationMixer(gltf.scene);
     mixer.clipAction(clip).play();
-    const sampler = createSamplerV1(ir);
+    const sampler = createSampler(ir);
     const expected = new THREE.PerspectiveCamera();
     for (const t of [0, 1.5, 4, 7.9, ir.duration - 0.01]) {
       mixer.setTime(t);

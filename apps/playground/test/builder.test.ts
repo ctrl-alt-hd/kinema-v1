@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { compileV1 } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
 import { History, WORLD, blanksOf, canBeTogether, emptyBuild, lineOf, newStep, reorder, search, sentenceOf, toScript } from "../src/builder.js";
 import type { Words } from "../src/builder.js";
 
-const words: Words = JSON.parse(readFileSync(new URL("../../../spec/v1.0/everyday-words.json", import.meta.url), "utf8"));
+const words: Words = JSON.parse(readFileSync(new URL("../../../spec/everyday-words.json", import.meta.url), "utf8"));
 const move = (name: string) => words.moves.find(m => m.move === name)!;
 
 test("an empty build is already a valid script", () => {
   const { script, lines } = toScript(emptyBuild(), words);
-  assert.deepEqual(compileV1(script).diagnostics, []);
+  assert.deepEqual(compile(script).diagnostics, []);
   assert.deepEqual(lines, []);
 });
 
@@ -22,7 +22,7 @@ test("every move the builder offers writes a valid script with its default setti
     if (m.move === "drop") build.steps.push({ ...newStep(move("move"), 1), place: "shelf", thing: "crate" });
     build.steps.push(newStep(m, 2));
     const { script, lines } = toScript(build, words);
-    const result = compileV1(script);
+    const result = compile(script);
     assert.deepEqual(result.diagnostics.filter(d => d.severity === "error"), [], `${m.move}:\n${script}`);
     // The step is on the line the builder says it is on.
     assert.equal(script.split("\n")[lines[lines.length - 1] - 1], lineOf(build.steps[build.steps.length - 1], m));
@@ -38,7 +38,7 @@ test("the balcony fall: buttons only, and the script says fall", () => {
   const { script, lines } = toScript(history.current, words);
   assert.match(script, /^camera at balcony$/m);
   assert.match(script, /^fall to street\nmeanwhile shake fast for 0\.5s$/m);
-  const result = compileV1(script);
+  const result = compile(script);
   assert.deepEqual(result.diagnostics, []);
   const [fall, shake] = result.ir!.scenes[0].camera.moves;
   // 5.5 m under gravity.
@@ -57,7 +57,7 @@ test("only what the steps use is declared, and a mistake points at its step", ()
   assert.doesNotMatch(script, /object crate|light key|sound /);
   assert.match(script, /^light spot$/m);
   // Nobody falls upwards: the compiler refuses, and names the fall's line.
-  const errors = compileV1(script).diagnostics.filter(d => d.severity === "error");
+  const errors = compile(script).diagnostics.filter(d => d.severity === "error");
   assert.deepEqual(errors.map(d => [d.code, d.line]), [["K022", lines[2]]]);
 });
 
@@ -66,7 +66,7 @@ test("at the same time: kept for moves, ignored on the first step and for waitin
   build.steps.push({ ...newStep(move("orbit"), 1), together: true }, { ...newStep(move("brighten"), 2), together: true }, { ...newStep(move("hold"), 3), together: true });
   const { script } = toScript(build, words);
   assert.match(script, /^orbit around middle medium for 6s\nmeanwhile brighten key to 200% for 2s\nhold for 2s$/m);
-  assert.deepEqual(compileV1(script).diagnostics, []);
+  assert.deepEqual(compile(script).diagnostics, []);
   assert.equal(canBeTogether(move("hold")), false);
   assert.equal(sentenceOf(build.steps[0], move("orbit"), words), "Go around the statue, normal, for 6 seconds");
   assert.equal(sentenceOf(newStep(move("fly to"), 9), move("fly to"), words), "Go to the right side, normal");
@@ -132,7 +132,7 @@ test("a 3D scene's world: room-sized whatever its units, and every camera move w
   for (const name of world.moves) {
     const build = emptyBuild(world);
     build.steps.push(newStep(words.moves.find(m => m.move === name)!, 1, world));
-    const result = compileV1(toScript(build, words, world).script);
+    const result = compile(toScript(build, words, world).script);
     assert.equal(result.ok, true, `${name}: ${JSON.stringify(result.diagnostics)}`);
   }
 });
@@ -157,6 +157,6 @@ test("a flat picture: things have their own start points and go to the point of 
   assert.match(script, /^anchor part2home at 3 -1\.5 0$/m);
   assert.doesNotMatch(script, /part1/);
   assert.equal(script.match(/anchor topflat/g)!.length, 1);
-  assert.deepEqual(compileV1(script).diagnostics.filter(d => d.severity === "error"), []);
+  assert.deepEqual(compile(script).diagnostics.filter(d => d.severity === "error"), []);
   assert.equal(sentenceOf(build.steps[1], move("move"), words, world), "Move a thing — layer 2 to the top, normal");
 });

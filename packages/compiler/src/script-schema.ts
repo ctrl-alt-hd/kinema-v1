@@ -1,9 +1,9 @@
-// Generated from spec/v1.0/script.schema.json. A unit test keeps the two identical.
+// Generated from spec/script.schema.json. A unit test keeps the two identical.
 export const scriptSchema: Record<string, any> = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinema.dev/schemas/script-1.0.0.json",
   "title": "Kinema script, structured form",
-  "description": "A Kinema 1.0 script as JSON, for models that produce structured output. It converts to Kinema source text line for line.",
+  "description": "A Kinema script as JSON, for models that produce structured output. It converts to Kinema source text line for line.",
   "type": "object",
   "additionalProperties": false,
   "required": [

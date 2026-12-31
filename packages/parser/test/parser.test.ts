@@ -90,7 +90,7 @@ test("parser accepts exactly the language of spec/grammar.ebnf", () => {
       && !program.statements.some((s: any) => "target" in s && s.speed !== undefined && s.duration !== undefined);
   };
   const corpus = new Set<string>();
-  for (const dir of ["examples/", "conformance/"]) {
+  for (const dir of ["examples/", "conformance/", "spec/examples/"]) {
     for (const f of readdirSync(new URL(dir, root))) {
       if (f.endsWith(".kinema")) read(dir + f).split(/\r?\n/).forEach(l => corpus.add(l));
     }
@@ -115,5 +115,5 @@ test("parser accepts exactly the language of spec/grammar.ebnf", () => {
       `grammar ${byGrammar ? "accepts" : "rejects"} but the parser disagrees: ${line}`);
     n++;
   }
-  assert.ok(n > 3000, `corpus too small: ${n}`);
+  assert.ok(n > 6000, `corpus too small: ${n}`);
 });

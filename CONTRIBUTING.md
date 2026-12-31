@@ -27,8 +27,8 @@ suite. All of it must pass before a change is merged.
   which in the pull request.
 - Every diagnostic code has a section in `spec/errors.md` and a fixture in `conformance/`.
 - Scripts in `examples/` and `conformance/` are formatted with `npm run cli -- fmt <file> --write`.
-- `packages/mcp/src/reference.ts` and `benchmark/prompts.md` are generated. Regenerate them with
-  `npm run embed -w @kinema/mcp` and `node benchmark/harness/build-prompts.js`.
+- `packages/mcp/src/reference.ts` and `benchmark/prompts-camera.md` are generated. Regenerate them with
+  `npm run embed -w @kinema/mcp` and `node benchmark/harness/build-prompts-camera.js`.
 - Benchmark results are generated from raw runs. Never edit `benchmark/results.md` by hand.
 
 ## Licence

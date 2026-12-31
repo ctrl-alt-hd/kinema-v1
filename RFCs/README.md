@@ -10,7 +10,7 @@ merged into `spec/`.
 
 | RFC | Title | Status |
 |---|---|---|
-| [0001](0001-v1-direction.md) | Direction for v1.0: more verb groups, cues, scenes, engine adapters | Draft; specified in [spec/v1.0](../spec/v1.0/SPEC.md); compiler, Three.js and Blender runtimes, adapter protocol and certification implemented; not frozen |
+| [0001](0001-v1-direction.md) | Direction for v1.0: more verb groups, cues, scenes, engine adapters | Draft; specified in [spec/](../spec/SPEC.md); compiler, Three.js and Blender runtimes, adapter protocol and certification implemented; not frozen |
 
 ## Template
 

@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { compileV1 } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import { compareBaked, runRuntimeSuite, RUNTIME_FPS, RUNTIME_SCRIPTS } from "../lib/suite.js";
 
@@ -16,7 +16,7 @@ const root = new URL("../../", import.meta.url).pathname;
 const has = (command: string) => spawnSync(command, ["--version"]).status === 0;
 const dir = mkdtempSync(join(tmpdir(), "kinema-players-"));
 const irs = RUNTIME_SCRIPTS.map(script => {
-  const result = compileV1(readFileSync(join(root, script), "utf-8"));
+  const result = compile(readFileSync(join(root, script), "utf-8"));
   assert.equal(result.ok, true, script);
   const name = basename(script, ".kinema");
   writeFileSync(join(dir, `${name}.ir.json`), JSON.stringify(result.ir));
@@ -29,7 +29,7 @@ const WORLD_ARGS = ["--anchor", "c", "9", "3", "-2", "--place", "prop", "1", "2"
 function check(player: string, run: (args: string[]) => void): void {
   const out = mkdtempSync(join(tmpdir(), `kinema-${player}-`));
   for (const { name, file } of irs) run(["bake", file, "--fps", String(RUNTIME_FPS), "-o", join(out, `${name}.baked.json`)]);
-  const outcomes = runRuntimeSuite(join(root, "conformance/v1.0/baked"), name => JSON.parse(readFileSync(join(out, name), "utf-8")));
+  const outcomes = runRuntimeSuite(join(root, "conformance/baked"), name => JSON.parse(readFileSync(join(out, name), "utf-8")));
   assert.equal(outcomes.length, 7);
   assert.deepEqual(outcomes.filter(o => !o.pass), [], `${player} against the reference tracks`);
 

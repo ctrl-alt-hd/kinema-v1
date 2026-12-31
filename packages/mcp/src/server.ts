@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import { InvalidArguments, TOOLS } from "./tools.js";
 
-export const SERVER_INFO = { name: "kinema", version: "0.1.0" };
+export const SERVER_INFO = { name: "kinema", version: "1.0.0-beta.1" };
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 type Json = Record<string, any>;

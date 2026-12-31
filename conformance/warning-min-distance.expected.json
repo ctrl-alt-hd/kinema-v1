@@ -1,53 +1,33 @@
 {
   "language": "kinema",
-  "spec": "0.1.0",
-  "scene": "warning-min-distance",
-  "anchors": {
-    "a": [
-      0,
-      2,
-      8
-    ],
-    "b": [
-      4,
-      2,
-      0
-    ],
-    "c": [
-      0,
-      1,
-      0
-    ]
-  },
-  "camera": {
-    "fov": 50,
-    "start": {
-      "position": "a",
-      "lookAt": "c"
-    },
-    "moves": [
-      {
-        "id": "m1",
-        "type": "push_in",
-        "speed": "fast",
-        "rate": 0.2,
-        "unit": "fraction/s",
-        "duration": 6,
-        "ease": "smoothstep",
-        "start": 0,
-        "end": 6
-      },
-      {
-        "id": "m2",
-        "type": "fly_to",
-        "target": "c",
-        "unit": "m/s",
-        "duration": 1,
-        "ease": "smoothstep",
-        "start": 6,
-        "end": 7
+  "spec": "1.0.0",
+  "duration": 7,
+  "scenes": [
+    {
+      "name": "warning-min-distance",
+      "start": 0,
+      "end": 7,
+      "duration": 7,
+      "transition": {"type": "cut", "duration": 0},
+      "anchors": {"a": [0, 2, 8], "b": [4, 2, 0], "c": [0, 1, 0]},
+      "camera": {
+        "fov": 50,
+        "start": {"position": "a", "lookAt": "c"},
+        "moves": [
+          {
+            "id": "m1",
+            "type": "push_in",
+            "speed": "fast",
+            "rate": 0.2,
+            "unit": "fraction/s",
+            "duration": 6,
+            "ease": "smoothstep",
+            "start": 0,
+            "end": 6
+          },
+          {"id": "m2", "type": "fly_to", "target": "c", "unit": "m/s", "duration": 1, "ease": "smoothstep", "start": 6, "end": 7}
+        ]
       }
-    ]
-  },
-  "duration": 7
+    }
+  ]
 }

@@ -2,7 +2,7 @@
 
 ## 1. Install
 
-Kinema v0.1 runs from a checkout of the repository. You need Node.js 20 or newer.
+Kinema runs from a checkout of the repository. You need Node.js 20 or newer.
 
 ```bash
 git clone <this repository> kinema && cd kinema
@@ -66,8 +66,9 @@ player.play();
 ```
 
 `script` is Kinema source or compiled IR. The player gives you `play()`, `pause()`, `seek(t)`, `loop()`,
-`duration`, `on("end", fn)` and `sampleAt(t)`, which returns `{ position, target, fov }` for any time
-without touching the camera. It only ever writes to the camera you pass in.
+`duration`, `on("end", fn)` and `sampleAt(t)`, which returns
+the camera (`{ position, target, fov }`) and every object, light and sound at any time, without changing
+anything. It only ever writes to the camera you pass in and to what the script declares.
 
 To place anchors from your own scene at run time, pass `anchors: { statue: [x, y, z] }`. Positions follow
 the override; timing stays as compiled.
@@ -84,10 +85,9 @@ a slider, tick "at the same time" to run two steps together, and watch it play. 
 **Write it myself** is the script editor: edit on the left, watch on the right, scrub through time, and
 see the compiler's diagnostics as you type.
 
-## 7. Direct more than the camera (beta 1.0)
+## 7. Direct more than the camera
 
-Kinema 1.0 adds objects, lights, sound, cues and several scenes. It is a beta, and the tools use it when
-asked: `--v1` on the command line. Save this as `reveal.kinema`:
+A script can also direct objects, lights and sound, mark cues, and hold several scenes. Save this as `reveal.kinema`:
 
 ```kinema
 scene "reveal"
@@ -112,8 +112,8 @@ push in slowly for 3s
 ```
 
 ```bash
-npx kinema validate --v1 reveal.kinema --verbose
-npx kinema compile --v1 reveal.kinema -o reveal.json
+npx kinema validate reveal.kinema --verbose
+npx kinema compile reveal.kinema -o reveal.json
 ```
 
 - `object`, `light` and `sound` declare things your world already has, by name. Kinema never creates them.
@@ -121,13 +121,13 @@ npx kinema compile --v1 reveal.kinema -o reveal.json
 - `cue <name>` tells your application an instant has been reached. `wait for <event>` pauses until your
   application signals it.
 
-In Three.js, use `KinemaPlayerV1`. It finds each declared name in your scene, reports the ones it cannot
+The same `KinemaPlayer` plays it. It finds each declared name in your scene, reports the ones it cannot
 find in `player.unbound`, and emits `cue`, `wait`, `scene` and `end`:
 
 ```ts
-import { KinemaPlayerV1 } from "@kinema/runtime-three";
+import { KinemaPlayer } from "@kinema/runtime-three";
 
-const player = KinemaPlayerV1.create({ script: source, world: { scene, camera } });
+const player = KinemaPlayer.create({ script: source, world: { scene, camera } });
 player.on("cue", cue => console.log(cue.name));
 player.play();
 ```
@@ -157,7 +157,7 @@ npx kinema bake reveal.kinema --fps 24 -o reveal.baked.json
 
 `bake` writes the state of the camera and of every object, light and sound at each frame, as plain JSON.
 The Blender runtime in `packages/runtime-blender` turns that file into keyframes, and `adapters/gltf`
-turns it into a glTF animation. [spec/v1.0/ADAPTERS.md](../spec/v1.0/ADAPTERS.md) describes the format
+turns it into a glTF animation. [spec/ADAPTERS.md](../spec/ADAPTERS.md) describes the format
 and what an adapter for another engine has to do.
 
 ## 10. Let a model write it

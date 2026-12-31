@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { compile, compileV1 } from "@kinema/compiler";
-import { extractCode, KINEMA_SYSTEM, KINEMA_SYSTEM_V1, THREE_SYSTEM, THREE_SYSTEM_V1, systemPrompt, userPrompt } from "../src/conditions.js";
+import { compile } from "@kinema/compiler";
+import { extractCode, KINEMA_SYSTEM, THREE_SYSTEM, THREE_SCENE_SYSTEM, systemPrompt, userPrompt } from "../src/conditions.js";
 import { executeKinema as runKinema, executeThree as runThree, worldOf } from "../src/execute.js";
 import type { World } from "../src/execute.js";
 import { loadPrompts } from "../src/prompts.js";
@@ -14,12 +14,12 @@ import { score } from "../src/score.js";
 import { runTrial } from "../src/trial.js";
 
 const prompts = loadPrompts();
-const promptsV1 = loadPrompts("1.0");
-const byId = (id: string) => [...prompts, ...promptsV1].find(p => p.id === id)!;
-// The camera-only set through the same entry points the 1.0 set uses.
+const scenePrompts = loadPrompts("scene");
+const byId = (id: string) => [...prompts, ...scenePrompts].find(p => p.id === id)!;
+// The camera-only set through the same entry points the scene set uses.
 const anchorsOf = worldOf;
-const executeKinema = (script: string) => runKinema(script, "0.1", worldOf(prompts[0]));
-const executeThree = (code: string, world: World, timeoutMs?: number) => runThree(code, "0.1", world, timeoutMs);
+const executeKinema = (script: string) => runKinema(script, worldOf(prompts[0]));
+const executeThree = (code: string, world: World, timeoutMs?: number) => runThree(code, "camera", world, timeoutMs);
 const fake = (reply: string | ((n: number) => string)): Provider => {
   let n = 0;
   return { label: "test:fake", complete: async () => (typeof reply === "string" ? reply : reply(n++)) };
@@ -43,12 +43,12 @@ function createShot(THREE, anchors) {
   };
 }`;
 
-test("prompts.md: 50 prompts, generated file is current, every reference compiles without diagnostics", () => {
+test("prompts-camera.md: 50 prompts, generated file is current, every reference compiles without diagnostics", () => {
   assert.equal(prompts.length, 50);
   assert.deepEqual(prompts.map(p => p.id), Array.from({ length: 50 }, (_, i) => `P${String(i + 1).padStart(2, "0")}`));
-  const before = readFileSync(new URL("../../prompts.md", import.meta.url), "utf8");
-  execFileSync(process.execPath, [fileURLToPath(new URL("../build-prompts.js", import.meta.url))]);
-  assert.equal(readFileSync(new URL("../../prompts.md", import.meta.url), "utf8"), before);
+  const before = readFileSync(new URL("../../prompts-camera.md", import.meta.url), "utf8");
+  execFileSync(process.execPath, [fileURLToPath(new URL("../build-prompts-camera.js", import.meta.url))]);
+  assert.equal(readFileSync(new URL("../../prompts-camera.md", import.meta.url), "utf8"), before);
   for (const p of prompts) assert.deepEqual(compile(p.reference).diagnostics, [], p.id);
 });
 
@@ -146,11 +146,11 @@ test("report: no results says so; with results every number comes from the recor
 });
 
 // ---------------------------------------------------------------------------
-// Set 1.0: objects, lights, sound, cues and gates, several scenes.
+// Scene set: objects, lights, sound, cues and gates, several scenes.
 // ---------------------------------------------------------------------------
 
-const v1 = (id: string) => { const p = byId(id); const r = runKinema(p.reference, "1.0", worldOf(p)); assert.ok(r.ok); return { p, ref: r.trajectory }; };
-const three = (id: string, code: string) => { const r = runThree(code, "1.0", worldOf(byId(id))); assert.ok(r.ok, JSON.stringify(r)); return r.trajectory; };
+const inScene = (id: string) => { const p = byId(id); const r = runKinema(p.reference, worldOf(p)); assert.ok(r.ok); return { p, ref: r.trajectory }; };
+const three = (id: string, code: string) => { const r = runThree(code, "scene", worldOf(byId(id))); assert.ok(r.ok, JSON.stringify(r)); return r.trajectory; };
 const STILL = "world.camera.position.copy(world.anchors.entrance); world.camera.lookAt(world.anchors.car); world.camera.fov = 50;";
 const EASE = "const ease = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };";
 
@@ -181,62 +181,61 @@ const Q41 = `function createShot(THREE, world) { ${EASE}
     if (t < 3) world.objects.door.position.lerpVectors(world.anchors.closed, world.anchors.open, ease(t / 3));
   } }; }`;
 
-test("prompts-v1.md: 50 prompts, generated file is current, every reference compiles without diagnostics", () => {
-  assert.equal(promptsV1.length, 50);
-  assert.deepEqual(promptsV1.map(p => p.id), Array.from({ length: 50 }, (_, i) => `Q${String(i + 1).padStart(2, "0")}`));
-  const file = new URL("../../prompts-v1.md", import.meta.url);
+test("prompts-scene.md: 50 prompts, generated file is current, every reference compiles without diagnostics", () => {
+  assert.equal(scenePrompts.length, 50);
+  assert.deepEqual(scenePrompts.map(p => p.id), Array.from({ length: 50 }, (_, i) => `Q${String(i + 1).padStart(2, "0")}`));
+  const file = new URL("../../prompts-scene.md", import.meta.url);
   const before = readFileSync(file, "utf8");
-  execFileSync(process.execPath, [fileURLToPath(new URL("../build-prompts-v1.js", import.meta.url))]);
+  execFileSync(process.execPath, [fileURLToPath(new URL("../build-prompts-scene.js", import.meta.url))]);
   assert.equal(readFileSync(file, "utf8"), before);
   const used = new Set<string>();
-  for (const p of promptsV1) {
-    const r = compileV1(p.reference);
+  for (const p of scenePrompts) {
+    const r = compile(p.reference);
     assert.deepEqual(r.diagnostics, [], p.id);
     for (const line of p.reference.split("\n")) used.add(line.replace(/^meanwhile /, "").split(" ")[0]);
     // How a fade is drawn is the runtime's choice, so no prompt asks for one.
     assert.ok(!p.reference.includes("transition"), p.id);
   }
-  // Every 1.0 verb group is asked for somewhere.
+  // Every verb group is asked for somewhere.
   for (const word of ["object", "light", "sound", "move", "spin", "show", "hide", "dim", "brighten", "play", "stop", "fade", "cue", "wait", "hold"]) assert.ok(used.has(word), word);
-  assert.ok(promptsV1.some(p => p.reference.includes("meanwhile ")));
-  assert.equal(promptsV1.filter(p => (p.reference.match(/^scene /gm) ?? []).length > 1).length, 7);
+  assert.ok(scenePrompts.some(p => p.reference.includes("meanwhile ")));
+  assert.equal(scenePrompts.filter(p => (p.reference.match(/^scene /gm) ?? []).length > 1).length, 7);
   assert.deepEqual(worldOf(byId("Q01")).objects, { door: [0, 1.5, 6], crate: [-3, 0, 2], turntable: [0, 0.8, 0] });
   assert.deepEqual([worldOf(byId("Q01")).lights, worldOf(byId("Q01")).sounds], [["key", "rim"], ["ambience", "theme"]]);
 });
 
-test("set 1.0 conditions: published prompt, its example compiles, both sides are told the same world", () => {
-  assert.ok(readFileSync(new URL("../../../docs/ai-usage.md", import.meta.url), "utf8").includes(KINEMA_SYSTEM_V1));
-  assert.notEqual(KINEMA_SYSTEM_V1, KINEMA_SYSTEM);
-  assert.deepEqual(compileV1(KINEMA_SYSTEM_V1.split("Example:\n")[1]).diagnostics, []);
-  assert.equal(systemPrompt("kinema", "1.0"), KINEMA_SYSTEM_V1);
-  assert.equal(systemPrompt("three", "1.0"), THREE_SYSTEM_V1);
-  assert.equal(systemPrompt("three", "0.1"), THREE_SYSTEM);
+test("scene set conditions: published prompt, its example compiles, both sides are told the same world", () => {
+  assert.ok(readFileSync(new URL("../../../docs/ai-usage.md", import.meta.url), "utf8").includes(KINEMA_SYSTEM));
+  assert.deepEqual(compile(KINEMA_SYSTEM.split("Example:\n")[1]).diagnostics, []);
+  assert.equal(systemPrompt("kinema", "scene"), KINEMA_SYSTEM);
+  assert.equal(systemPrompt("three", "scene"), THREE_SCENE_SYSTEM);
+  assert.equal(systemPrompt("three", "camera"), THREE_SYSTEM);
   for (const c of ["kinema", "three"] as const) {
     const u = userPrompt(c, byId("Q45"));
     assert.match(u, /anchor shelf at -3 1 2[\s\S]*object door at closed\nobject crate at floor[\s\S]*sound theme\n\nShot: The camera starts/);
   }
   // The numbers the raw condition is given are the specification's.
-  assert.match(THREE_SYSTEM_V1, /0\.5 \/ 1\.0 \/ 2\.0 meters per second[\s\S]*30 \/ 60 \/ 120\s+degrees per second/);
+  assert.match(THREE_SCENE_SYSTEM, /0\.5 \/ 1\.0 \/ 2\.0 meters per second[\s\S]*30 \/ 60 \/ 120\s+degrees per second/);
 });
 
-test("set 1.0: every reference scores zero error against itself", () => {
-  for (const p of promptsV1) {
-    const { ref } = v1(p.id);
+test("scene set: every reference scores zero error against itself", () => {
+  for (const p of scenePrompts) {
+    const { ref } = inScene(p.id);
     const s = score(ref, ref);
     assert.deepEqual([s.driftMax, s.fovMax, s.objectDriftMax, s.turnMax, s.levelMax, s.volumeMax, s.durationError, s.violations, s.correct], [0, 0, 0, 0, 0, 0, 0, [], true], p.id);
   }
 });
 
-test("set 1.0: correct hand-written Three.js answers are scored as correct", () => {
+test("scene set: correct hand-written Three.js answers are scored as correct", () => {
   for (const [id, code] of [["Q08", Q08], ["Q26", Q26], ["Q21", Q21], ["Q41", Q41]] as const) {
-    const s = score(three(id, code), v1(id).ref);
+    const s = score(three(id, code), inScene(id).ref);
     assert.equal(s.correct, true, `${id} ${JSON.stringify(s)}`);
     assert.ok(s.objectDriftMax < 1e-6 && s.turnMax < 1e-6 && s.levelMax < 1e-6 && s.volumeMax < 1e-6, id);
   }
 });
 
-test("set 1.0: wrong answers are scored as wrong, with the reason", () => {
-  const wrong = (id: string, code: string) => score(three(id, code), v1(id).ref);
+test("scene set: wrong answers are scored as wrong, with the reason", () => {
+  const wrong = (id: string, code: string) => score(three(id, code), inScene(id).ref);
   // Wrong spin speed.
   assert.ok(wrong("Q08", Q08.replace("degToRad(240)", "degToRad(120)")).turnMax > 50);
   // The crate is never hidden.
@@ -256,43 +255,41 @@ test("set 1.0: wrong answers are scored as wrong, with the reason", () => {
   // The second scene is forgotten.
   assert.ok(wrong("Q41", Q41.replace("t < 3 ? world.anchors.entrance : world.anchors.high", "world.anchors.entrance")).driftMax > 1);
   // The same mistakes in Kinema are caught the same way.
-  const { p, ref } = v1("Q08");
-  const k = runKinema(p.reference.replace("spin turntable medium", "spin turntable slowly"), "1.0", worldOf(p));
+  const { p, ref } = inScene("Q08");
+  const k = runKinema(p.reference.replace("spin turntable medium", "spin turntable slowly"), worldOf(p));
   assert.ok(k.ok && score(k.trajectory, ref).turnMax > 50);
-  const undeclared = runKinema(p.reference.replace("meanwhile hide crate\n", "").replace("show crate\n", ""), "1.0", worldOf(p));
+  const undeclared = runKinema(p.reference.replace("meanwhile hide crate\n", "").replace("show crate\n", ""), worldOf(p));
   assert.ok(undeclared.ok);
   assert.deepEqual(score(undeclared.trajectory, ref).violations, ["an object's visibility differs"]);
 });
 
-test("set 1.0: malformed answers fail cleanly, and state does not leak between samples", () => {
+test("scene set: malformed answers fail cleanly, and state does not leak between samples", () => {
   const w = worldOf(byId("Q08"));
-  const badEvents = runThree(`function createShot(THREE, world) { return { duration: 1, events: [{ type: "cue" }], update(t) { ${STILL} } }; }`, "1.0", w);
+  const badEvents = runThree(`function createShot(THREE, world) { return { duration: 1, events: [{ type: "cue" }], update(t) { ${STILL} } }; }`, "scene", w);
   assert.ok(!badEvents.ok && /events must be a list/.test(badEvents.error));
-  const nan = runThree(`function createShot(THREE, world) { return { duration: 5, update(t) { ${STILL} world.lights.key.intensity = NaN; } }; }`, "1.0", w);
-  assert.ok(nan.ok && score(nan.trajectory, v1("Q08").ref).violations.includes("non-finite pose"));
+  const nan = runThree(`function createShot(THREE, world) { return { duration: 5, update(t) { ${STILL} world.lights.key.intensity = NaN; } }; }`, "scene", w);
+  assert.ok(nan.ok && score(nan.trajectory, inScene("Q08").ref).violations.includes("non-finite pose"));
   // An answer that only hides the crate early on: later samples must see it visible again.
-  const leaky = runThree(`function createShot(THREE, world) { return { duration: 5, update(t) { ${STILL} if (t < 1) world.objects.crate.visible = false; } }; }`, "1.0", w);
+  const leaky = runThree(`function createShot(THREE, world) { return { duration: 5, update(t) { ${STILL} if (t < 1) world.objects.crate.visible = false; } }; }`, "scene", w);
   assert.ok(leaky.ok);
   assert.deepEqual([leaky.trajectory.poseAt(0.5).objects.crate.visible, leaky.trajectory.poseAt(2).objects.crate.visible], [false, true]);
-  // A Kinema answer with a 1.0 error reports the code and the fix.
-  const overlap = runKinema(byId("Q01").reference + "meanwhile move door to closed for 2s\n", "1.0", w);
+  // A Kinema answer with an error reports the code and the fix.
+  const overlap = runKinema(byId("Q01").reference + "meanwhile move door to closed for 2s\n", w);
   assert.ok(!overlap.ok && /K016/.test(overlap.error));
 });
 
-test("set 1.0 trials and report: sets are reported separately", async () => {
+test("scene set trials and report: sets are reported separately", async () => {
   const good = await runTrial(fake("```kinema\n" + byId("Q45").reference + "```"), byId("Q45"), "kinema");
-  assert.deepEqual([good.set, good.executed, good.score!.correct], ["1.0", true, true]);
+  assert.deepEqual([good.set, good.executed, good.score!.correct], ["scene", true, true]);
   const raw = await runTrial(fake("```js\n" + Q26 + "\n```"), byId("Q26"), "three");
-  assert.deepEqual([raw.set, raw.score!.correct], ["1.0", true]);
+  assert.deepEqual([raw.set, raw.score!.correct], ["scene", true]);
   const off = await runTrial(fake("```js\n" + Q26.replace('"lit"', '"x"') + "\n```"), byId("Q26"), "three");
   assert.equal(off.score!.correct, false);
   const camera = await runTrial(fake("```\n" + byId("P02").reference + "```"), byId("P02"), "kinema");
-  assert.equal(camera.set, "0.1");
-  // A record written before sets existed counts as 0.1.
-  const { set: _dropped, ...legacy } = camera;
-  const summaries = summarize([good, raw, off, camera, legacy]);
-  assert.deepEqual(summaries.map(s => [s.set, s.condition, s.trials, s.correct]), [["0.1", "kinema", 2, 2], ["1.0", "kinema", 1, 1], ["1.0", "three", 2, 1]]);
+  assert.equal(camera.set, "camera");
+  const summaries = summarize([good, raw, off, camera]);
+  assert.deepEqual(summaries.map(s => [s.set, s.condition, s.trials, s.correct]), [["camera", "kinema", 1, 1], ["scene", "kinema", 1, 1], ["scene", "three", 2, 1]]);
   const md = renderReport([good, raw, off, camera], ["results/x.jsonl"]);
-  assert.match(md, /## Camera shots \(prompts\.md\)[\s\S]*\*\*Kinema:\*\* correct shot on 100% \(1\/1\)[\s\S]*## Objects, lights, sound, cues and scenes \(prompts-v1\.md\)[\s\S]*\*\*Kinema:\*\* correct shot on 100% \(1\/1\)[\s\S]*\*\*Raw Three\.js:\*\* correct shot on 50% \(1\/2\)/);
+  assert.match(md, /## Camera shots \(prompts-camera\.md\)[\s\S]*\*\*Kinema:\*\* correct shot on 100% \(1\/1\)[\s\S]*## Objects, lights, sound, cues and scenes \(prompts-scene\.md\)[\s\S]*\*\*Kinema:\*\* correct shot on 100% \(1\/1\)[\s\S]*\*\*Raw Three\.js:\*\* correct shot on 50% \(1\/2\)/);
   assert.match(md, /cues and gates match in order/);
 });

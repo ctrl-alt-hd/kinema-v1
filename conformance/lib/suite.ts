@@ -27,14 +27,11 @@ function sameDiagnostics(expected: Expected[], actual: Diagnostic[]): boolean {
 }
 const brief = (ds: Diagnostic[]) => JSON.stringify(ds.map(d => ({ code: d.code, severity: d.severity, line: d.line, column: d.column })));
 
-/**
- * Runs every `.kinema` fixture in `dir` through `compileFn`. `adapt` maps the expected IR; the
- * compatibility suite uses it to wrap a v0.1 IR as a 1.0.0 document (SPEC v1.0 §11.3).
- */
-export function runCompilerSuite(label: string, dir: string, compileFn: (source: string, path: string) => CompileResult, adapt: (ir: any) => unknown = ir => ir): Outcome[] {
+/** Runs every `.kinema` fixture in `dir` through `compileFn`. */
+export function runCompilerSuite(dir: string, compileFn: (source: string, path: string) => CompileResult): Outcome[] {
   const outcomes: Outcome[] = [];
   for (const name of readdirSync(dir).filter(f => f.endsWith(".kinema")).sort()) {
-    const fixture = `${label}${name}`;
+    const fixture = name;
     const base = join(dir, name.replace(/\.kinema$/, ""));
     const hasIR = existsSync(`${base}.expected.json`);
     const hasErrors = existsSync(`${base}.expected-errors.json`);
@@ -54,7 +51,7 @@ export function runCompilerSuite(label: string, dir: string, compileFn: (source:
       // A fixture that compiles may also list the warnings it must produce.
       if (!result.ok) fail(`expected success, got ${brief(diagnostics)}`);
       else if (!sameDiagnostics(expectedDiagnostics, diagnostics)) fail(`diagnostics: expected ${JSON.stringify(expectedDiagnostics)}, got ${brief(diagnostics)}`);
-      else if (!isDeepStrictEqual(result.ir, adapt(JSON.parse(readFileSync(`${base}.expected.json`, "utf-8"))))) fail("the IR differs from the expected IR");
+      else if (!isDeepStrictEqual(result.ir, JSON.parse(readFileSync(`${base}.expected.json`, "utf-8")))) fail("the IR differs from the expected IR");
       else outcomes.push({ fixture, pass: true });
     } else if (hasErrors) {
       const errors = diagnostics.filter(d => d.severity === "error");
@@ -67,16 +64,6 @@ export function runCompilerSuite(label: string, dir: string, compileFn: (source:
   }
   return outcomes;
 }
-
-/** Wraps a v0.1 IR as a 1.0.0 document (SPEC v1.0 §11.3). */
-export const wrapV01 = (old: any) => ({
-  language: "kinema", spec: "1.0.0", duration: old.duration,
-  scenes: [{
-    name: old.scene, ...(old.world ? { world: old.world } : {}), start: 0, end: old.duration, duration: old.duration,
-    transition: { type: "cut", duration: 0 }, anchors: old.anchors, camera: old.camera,
-    ...(old.constraints ? { constraints: old.constraints } : {}),
-  }],
-});
 
 // ---------------------------------------------------------------------------
 // Runtime conformance: sampled state against the reference tracks.
@@ -92,15 +79,15 @@ export const TOLERANCE = {
   value: 1e-3,
 };
 
-/** Subject kinds a runtime may leave out, if it says so (SPEC v1.0 §12). */
+/** Subject kinds a runtime may leave out, if it says so (SPEC §12). */
 export type SubjectKind = "objects" | "lights" | "sounds";
 
 /** The scripts the runtime suite samples, and the frame rate it samples them at. */
 export const RUNTIME_FPS = 10;
 export const RUNTIME_SCRIPTS = [
-  "conformance/v1.0/intro.kinema", "conformance/v1.0/showroom.kinema", "conformance/v1.0/timeline.kinema",
-  "conformance/v1.0/warning-levels.kinema", "conformance/gallery.kinema", "conformance/all-statements.kinema",
-  "conformance/v1.0/playtime.kinema",
+  "conformance/intro.kinema", "conformance/showroom.kinema", "conformance/timeline.kinema",
+  "conformance/warning-levels.kinema", "conformance/gallery.kinema", "conformance/all-statements.kinema",
+  "conformance/playtime.kinema",
 ];
 
 /** Compares one file of sampled tracks with the reference. Returns the first few differences. */

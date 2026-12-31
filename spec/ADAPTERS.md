@@ -1,4 +1,4 @@
-# Kinema adapter protocol (beta 1.0)
+# Kinema adapter protocol
 
 An **adapter** makes Kinema scripts play in one engine or file format. This document says what an adapter
 receives, what it must do with it, and how it is checked. It accompanies [SPEC.md](SPEC.md) §12.
@@ -10,7 +10,7 @@ There are two ways in. An adapter picks one.
 
 | | Level 1: baked | Level 2: native |
 |---|---|---|
-| Input | baked tracks (`kinema bake`) | the IR (`kinema compile --v1`) |
+| Input | baked tracks (`kinema bake`) | the IR (`kinema compile`) |
 | The adapter computes | nothing: it applies rows | every value, from the IR's moves and actions |
 | Seeking | between rows, by blending | exact at any time |
 | Suited to | timelines, exporters, engines that do not run JavaScript | interactive runtimes |
@@ -102,9 +102,9 @@ that does not draw fades changes scene with a cut and says so.
 
 ## 5. Checking an adapter
 
-`conformance/v1.0/baked/` holds reference tracks for six scripts at 10 fps. An adapter passes the runtime
+`conformance/baked/` holds reference tracks for six scripts at 10 fps. An adapter passes the runtime
 check when, for every row, the state it shows matches the reference within the tolerances in
-[conformance/README.md](../../conformance/README.md). The adapter, or a small harness around it, writes
+[conformance/README.md](../conformance/README.md). The adapter, or a small harness around it, writes
 what it shows in the baked-tracks form; `conformance/certify.ts runtime` compares.
 
 A level 1 adapter is given the reference tracks as its input. A level 2 adapter is given the IR of the

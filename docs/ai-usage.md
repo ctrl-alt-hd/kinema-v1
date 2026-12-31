@@ -13,15 +13,14 @@ the camera math and reports every mistake with a code, a position and a suggeste
 
 | Tool | Input | Returns |
 | --- | --- | --- |
-| `kinema_describe` | `version?` | authoring rules, grammar (EBNF), presets, diagnostic codes, IR JSON Schema |
-| `kinema_validate` | `script`, `version?` | `ok`, `diagnostics` |
-| `kinema_compile` | `script`, `version?` | `ok`, `ir` (when ok), `diagnostics` |
-| `kinema_examples` | `version?` | complete example scripts |
+| `kinema_describe` | none | authoring rules, grammar (EBNF), presets, diagnostic codes, JSON Schemas, everyday words |
+| `kinema_validate` | `script` | `ok`, `diagnostics` |
+| `kinema_compile` | `script` | `ok`, `ir` (when ok), `diagnostics` |
+| `kinema_examples` | none | complete example scripts |
 | `kinema_format` | `script` | the script as canonical source text |
-| `kinema_sample` | `script`, `version?`, `times?` or `count?` | where the camera and every object, light and sound are at those times |
+| `kinema_sample` | `script`, `times?` or `count?` | where the camera and every object, light and sound are at those times |
 
-`version` is `"0.1"` (the default) or `"1.0"`, the beta that adds objects, lights, audio, `meanwhile`,
-cues, waits and scenes ([spec/v1.0](../spec/v1.0/SPEC.md)). `kinema_sample` lets a model check its own
+`kinema_sample` lets a model check its own
 work: after writing a script it can read back where the camera ends up, instead of assuming.
 
 Run it from a checkout of this repository:
@@ -51,50 +50,7 @@ The tools are pure: no file access, no network, and the same script always produ
 Use this when the model has no tools, or alongside the MCP server.
 
 ```text
-You write Kinema, a language for camera choreography. Output only a Kinema script in one code block.
-
-Rules:
-- One statement per line. # starts a comment.
-- Start with: scene "<name>"
-- Declare every anchor before using it: anchor <name> at <x> <y> <z>
-  Anchor names use letters, digits, _ and -, start with a letter or _, and cannot be keywords
-  (in, at, to, for, fast, ...).
-- Before the first move: camera at <anchor>, then camera look at <anchor>
-  (or: keep <anchor> centered). Optional: camera fov <degrees>.
-- Relative moves need a speed and a duration:
-    push in <speed> for <N>s        pull out <speed> for <N>s
-    orbit around <anchor> <speed> for <N>s
-    pan left|right <speed> for <N>s   tilt up|down <speed> for <N>s
-    zoom in|out <speed> for <N>s
-- Absolute moves take a speed OR a duration, never both:
-    fly to <anchor> <speed>     rise to <anchor> for <N>s     descend to <anchor> <speed>
-- <speed> is slowly, medium or fast. Durations are written like 3s or 2.5s.
-- Optional ease at the end of a move: ease, linear, ease in, ease out, snap.
-- hold for <N>s waits. cut to <anchor> [look at <anchor>] is instant and takes no duration.
-- After the first move, change the look-at target only with: cut to <anchor> look at <anchor>.
-- no cuts forbids cut statements in the script.
-- Never write coordinates, angles or timestamps in a move. Name anchors instead.
-
-Example:
-scene "gallery"
-anchor entrance at 0 2 8
-anchor center at 0 1 0
-anchor balcony at 0 5 0
-camera fov 55
-camera at entrance
-keep center centered
-orbit around center slowly for 6s
-push in fast for 2s
-rise to balcony medium
-hold for 1s
-```
-
-## Drop-in system prompt (beta 1.0)
-
-For the beta 1.0 language: objects, lights, sound, cues and several scenes as well as the camera.
-
-```text
-You write Kinema 1.0, a language for directing a scene: camera, objects, lights and sound.
+You write Kinema, a language for directing a scene: camera, objects, lights and sound.
 Output only a Kinema script in one code block.
 
 Rules:
@@ -107,7 +63,9 @@ Rules:
     sound <name>                  (or: sound <name> at <N>%  for its volume when the scene starts)
   Names use letters, digits, _ and -, start with a letter or _, and cannot be keywords
   (in, at, to, for, fast, move, play, cue, fall, drop, slide, shake, grow, ...). No two declarations in a scene share a name.
-- Then: camera at <anchor>, then camera look at <anchor>. Optional: camera fov <degrees>.
+- Then: camera at <anchor>, then camera look at <anchor> (or: keep <anchor> centered).
+  Optional: camera fov <degrees>, and no cuts, which forbids cut in that scene.
+  After the first move, re-aim only with: cut to <anchor> look at <anchor>.
 - Camera. Relative moves need a speed and a duration:
     push in <speed> for <N>s        pull out <speed> for <N>s
     orbit around <anchor> <speed> for <N>s
@@ -168,8 +126,8 @@ stop theme
 ## Everyday words
 
 Most people do not say "descend" or "orbit". They say "go down", "fall off the balcony", "go around it",
-"boing", or just "nah". [spec/v1.0/everyday-words.json](../spec/v1.0/everyday-words.json) is the list an AI
-tool uses to understand them, and `kinema_describe` with version 1.0 returns it as `everydayWords`:
+"boing", or just "nah". [spec/everyday-words.json](../spec/everyday-words.json) is the list an AI
+tool uses to understand them, and `kinema_describe` returns it as `everydayWords`:
 
 - `moves`: for each of the 30 moves, the statement it writes, a plain label, one plain sentence about what
   it does, and things people say when they mean it. "fall off", "plummet" and "balcony fall" all lead to
@@ -275,10 +233,10 @@ has no nesting, so it suits constrained decoding:
 - **Either way, still validate.** The grammar guarantees syntax only. Unknown anchors, a missing camera
   start, a speed combined with a duration and the other semantic rules are caught by `kinema_validate`.
 
-## Structured output (beta 1.0)
+## Structured output
 
 Models that can be held to a JSON Schema can write a script as JSON instead of text.
-[`spec/v1.0/script.schema.json`](../spec/v1.0/script.schema.json) describes that form: scenes, each with
+[`spec/script.schema.json`](../spec/script.schema.json) describes that form: scenes, each with
 its anchors, declared objects, lights and sounds, a camera, and a timeline of steps. It is written for
 strict structured-output modes: every object lists all of its properties as required and allows no
 others, optional values are `null`, and it uses no numeric limits, patterns or references.
@@ -295,10 +253,10 @@ includes `script`, the rendered source text, and diagnostics refer to its lines.
 `structured` is the plain conversion. From code:
 
 ```ts
-import { renderStructured, compileV1 } from "@kinema/compiler";
+import { renderStructured, compile } from "@kinema/compiler";
 
 const source = renderStructured(json);   // throws StructuredScriptError if the JSON does not fit
-const result = compileV1(source);        // the usual diagnostics, with suggested fixes
+const result = compile(source);        // the usual diagnostics, with suggested fixes
 ```
 
 A schema constrains shape, not meaning: a structured script can still name an anchor that does not

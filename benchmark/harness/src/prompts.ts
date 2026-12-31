@@ -1,12 +1,12 @@
 // Reads the prompt files: the fixed scenes and the shot prompts of one set.
-//   0.1: benchmark/prompts.md     50 camera shots
-//   1.0: benchmark/prompts-v1.md  50 shots over objects, lights, sound, cues and several scenes
+//   camera: benchmark/prompts-camera.md  50 camera shots
+//   scene:  benchmark/prompts-scene.md   50 shots over objects, lights, sound, cues and several scenes
 
 import { readFileSync } from "node:fs";
 
-export type PromptSet = "0.1" | "1.0";
-export const SETS: PromptSet[] = ["0.1", "1.0"];
-const FILES: Record<PromptSet, string> = { "0.1": "../../prompts.md", "1.0": "../../prompts-v1.md" };
+export type PromptSet = "camera" | "scene";
+export const SETS: PromptSet[] = ["camera", "scene"];
+const FILES: Record<PromptSet, string> = { "camera": "../../prompts-camera.md", "scene": "../../prompts-scene.md" };
 
 export interface BenchPrompt {
   id: string;
@@ -18,13 +18,13 @@ export interface BenchPrompt {
   reference: string;
   /** Anchor declarations of the scene, as Kinema statements. */
   anchorLines: string[];
-  /** What the world holds besides anchors, as Kinema declarations (set 1.0 only). */
+  /** What the world holds besides anchors, as Kinema declarations (set scene only). */
   subjectLines: string[];
 }
 
 const fence = /```kinema\n([\s\S]*?)```/;
 
-export function loadPrompts(set: PromptSet = "0.1"): BenchPrompt[] {
+export function loadPrompts(set: PromptSet = "camera"): BenchPrompt[] {
   const file = FILES[set];
   const text = readFileSync(new URL(file, import.meta.url), "utf8");
   const [scenePart, promptPart] = text.split("\n## Prompts\n");
@@ -47,7 +47,7 @@ export function loadPrompts(set: PromptSet = "0.1"): BenchPrompt[] {
     return {
       id, set, scene, text: quote[1], anchorLines,
       subjectLines: lines.filter(l => !l.startsWith("anchor ")),
-      // Set 1.0 references are whole files (they may hold several scenes); set 0.1 gives the body only.
+      // Set scene references are whole files (they may hold several scenes); set camera gives the body only.
       reference: body[1].startsWith("scene ") ? body[1].trim() + "\n" : `scene "${id}"\n\n${anchorLines.join("\n")}\n\n${body[1].trim()}\n`,
     };
   });

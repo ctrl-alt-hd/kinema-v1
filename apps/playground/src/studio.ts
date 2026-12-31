@@ -3,8 +3,8 @@
 // the video's folder.
 // Served by `kinema studio <folder>` (adapters/html/src/studio.ts).
 
-import { compileV1 } from "@kinema/compiler";
-import type { IRV1 } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
+import type { IR } from "@kinema/compiler";
 import { DEPTHS, farPoint, pixelsPerMeter, standardSpots, viewpoint } from "@kinema/adapter-html";
 import type { Attached, DepthName, Layer, Spot, Thing } from "@kinema/adapter-html";
 import { emptyBuild } from "./builder.js";
@@ -22,7 +22,7 @@ interface VideoInfo { host: Element; compositions: string[]; composition: string
 interface TimelineLike { time(t?: number): number; duration(): number; pause(): unknown }
 type VideoWindow = Window & {
   __timelines?: Record<string, TimelineLike>; __kinema?: VideoInfo; __kinemaError?: string;
-  KinemaHtml?: { attach(ir: IRV1, o: { layers: Layer[]; things: Thing[]; time: () => number; host?: Element }): Attached };
+  KinemaHtml?: { attach(ir: IR, o: { layers: Layer[]; things: Thing[]; time: () => number; host?: Element }): Attached };
 };
 
 /** Moves that make sense for a flat picture. Turning the camera needs a 3D scene. */
@@ -125,7 +125,7 @@ async function start(): Promise<void> {
   let cameraLength = 0;
   function useScript(script: string, playFrom: number | null): void {
     $<HTMLTextAreaElement>("source").value = script;
-    const result = compileV1(script);
+    const result = compile(script);
     if (!result.ok) return;
     cameraLength = result.ir!.duration;
     attached?.detach();

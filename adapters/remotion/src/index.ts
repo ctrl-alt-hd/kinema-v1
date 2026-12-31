@@ -11,21 +11,21 @@
 import { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import { createTimeline } from "@kinema/runtime";
-import type { SampleV1, SamplerV1Options, Timeline } from "@kinema/runtime";
-import type { IR, IRV1 } from "@kinema/compiler";
+import type { Sample, SamplerOptions, Timeline } from "@kinema/runtime";
+import type { IR } from "@kinema/compiler";
 
-export type Script = string | IRV1 | IR;
+export type Script = string | IR;
 
 /** Frames a composition needs to show the whole script: `<Composition durationInFrames={kinemaDurationInFrames(script, 30)} fps={30} />`. */
 export function kinemaDurationInFrames(script: Script | Timeline, fps: number): number {
   return asTimeline(script).durationInFrames(fps);
 }
 
-const asTimeline = (script: Script | Timeline, options?: SamplerV1Options): Timeline =>
+const asTimeline = (script: Script | Timeline, options?: SamplerOptions): Timeline =>
   typeof script === "object" && "sampleFrame" in script ? script : createTimeline(script, options);
 
 /** The script's timeline, compiled once per script. Throws KinemaCompileError if the script has errors. */
-export function useKinemaTimeline(script: Script | Timeline, options?: SamplerV1Options): Timeline {
+export function useKinemaTimeline(script: Script | Timeline, options?: SamplerOptions): Timeline {
   return useMemo(() => asTimeline(script, options), [script, options]);
 }
 
@@ -33,7 +33,7 @@ export function useKinemaTimeline(script: Script | Timeline, options?: SamplerV1
  * The state of the camera and of every object, light and sound at the current frame.
  * Waits do not pause a video: a rendered timeline runs straight through them.
  */
-export function useKinema(script: Script | Timeline, options?: SamplerV1Options): SampleV1 {
+export function useKinema(script: Script | Timeline, options?: SamplerOptions): Sample {
   const timeline = useKinemaTimeline(script, options);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();

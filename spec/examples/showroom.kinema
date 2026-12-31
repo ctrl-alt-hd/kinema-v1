@@ -1,4 +1,4 @@
-# showroom: two scenes, every v1.0 verb group.
+# showroom: two scenes, every verb group.
 scene "arrival"
 world "./worlds/showroom.js"
 

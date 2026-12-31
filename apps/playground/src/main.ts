@@ -1,18 +1,18 @@
 // Kinema playground: a small page that exercises the compiler and the
-// Three.js player, using the beta Kinema 1.0 language (every v0.1 script is
-// also a 1.0 script). The world below is the playground's own; the player
+// Three.js player. The world below is the playground's own; the player
 // writes only to the camera and to the subjects a script declares by name.
 
 import * as THREE from "three";
-import { compileV1 } from "@kinema/compiler";
-import type { IR, IRV1, IRScene } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
+import type { IR, IRScene } from "@kinema/compiler";
 import type { Diagnostic } from "@kinema/parser";
-import { KinemaPlayerV1, createSamplerV1 } from "@kinema/runtime-three";
-import type { Clock, PlayerV1, Sampler, SamplerV1 } from "@kinema/runtime-three";
+import { KinemaPlayer, createSampler } from "@kinema/runtime-three";
+import type { Clock, Player, Sampler } from "@kinema/runtime-three";
 import { Synth, setMuted } from "./sounds.js";
 import { PRESETS } from "./presets.js";
 import type { Preset } from "./presets.js";
 import { describeLimits, moveAt, rollOf } from "./limits.js";
+import type { CameraAt } from "./limits.js";
 import { mountBuilder } from "./builder-ui.js";
 
 const FIXED_STEP = 1 / 60;
@@ -133,9 +133,9 @@ function fixedClock(): Clock {
 
 let preset: Preset = PRESETS[0];
 let overrides: Preset["anchors"];
-let ir: IRV1 | null = null;
-let sampler: SamplerV1 | null = null;
-let player: PlayerV1 | null = null;
+let ir: IR | null = null;
+let sampler: Sampler | null = null;
+let player: Player | null = null;
 let disposed = false;
 let shownScene = -1;
 /** For each scene that opens with a fade: a picture of the previous scene's last frame. */
@@ -179,7 +179,7 @@ function createPlayer(): void {
   if (!ir) return;
   const keepTime = player?.time ?? 0;
   disposePlayer();
-  const created = player = KinemaPlayerV1.create({
+  const created = player = KinemaPlayer.create({
     script: ir,
     world: { scene, camera, sounds },
     anchors: overrides,
@@ -206,24 +206,14 @@ function createPlayer(): void {
   ui.scrub.max = String(created.duration);
 }
 
-/** The current scene's camera lane, in the shape the v0.1 read-outs expect. */
-function cameraView(index: number): { ir: IR; sampler: Sampler } {
-  const s = ir!.scenes[index];
-  const last = index === ir!.scenes.length - 1;
-  return {
-    ir: { language: "kinema", spec: "0.1.0", scene: s.name, anchors: s.anchors, camera: s.camera, duration: s.duration },
-    sampler: {
-      duration: s.duration,
-      sampleAt: t => sampler!.sampleAt(last ? s.start + t : Math.min(s.start + t, s.end - 1e-9)).camera,
-    },
-  };
-}
+/** Where the camera is at a time in one scene. */
+const cameraIn = (index: number): CameraAt => t => sampler!.sampleScene(index, t).camera;
 
 function load(source: string, resetTime: boolean): void {
-  const result = compileV1(source);
+  const result = compile(source);
   if (result.ok) {
     ir = result.ir!;
-    sampler = createSamplerV1(ir, { anchors: overrides });
+    sampler = createSampler(ir, { anchors: overrides });
     if (resetTime) disposePlayer();
     createPlayer();
   }
@@ -351,7 +341,7 @@ function readout(): void {
 
   const now = player.current;
   const sample = now.camera;
-  const view = cameraView(now.sceneIndex);
+  const shot = ir.scenes[now.sceneIndex];
   if (now.sceneIndex !== shownScene) {
     shownScene = now.sceneIndex;
     showAnchors(ir.scenes[shownScene].anchors, overrides);
@@ -388,13 +378,13 @@ function readout(): void {
   ui.roll.textContent = roll === null ? "undefined (view is vertical)" : `${roll.toFixed(2)}°`;
   // More than one camera move can run at once in 1.0 (a zoom alongside a move).
   const st = now.sceneTime;
-  const active = view.ir.camera.moves.filter(m => st >= m.start && st < m.end);
-  const shown = active.length ? active : [moveAt(view.ir, st)].filter(m => m !== null);
+  const active = shot.camera.moves.filter(m => st >= m.start && st < m.end);
+  const shown = active.length ? active : [moveAt(shot, st)].filter(m => m !== null);
   ui.move.textContent = shown.length
     ? shown.map(m => `${m.id} ${m.type}${"ease" in m ? ` (${m.ease})` : ""}  ${m.start}s → ${m.end}s`).join("\n")
     : "–";
 
-  const notices = describeLimits(view.ir, view.sampler, st, Object.keys(overrides ?? {}));
+  const notices = describeLimits(shot, cameraIn(now.sceneIndex), st, Object.keys(overrides ?? {}));
   if (player.unbound.length) {
     notices.push({ level: "warn", text: `This world has no ${player.unbound.join(", ")}. Those lines play without effect. The world has ${WORLD_NAMES}.` });
   }

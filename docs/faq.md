@@ -45,7 +45,7 @@ the adapter protocol. They have not been compiled or run, and each says so. They
 that adapter on.
 
 The route is the same for any engine: `kinema bake` writes plain per-frame tracks, and an adapter applies
-them. See [spec/v1.0/ADAPTERS.md](../spec/v1.0/ADAPTERS.md).
+them. See [spec/ADAPTERS.md](../spec/ADAPTERS.md).
 
 ## Can I implement Kinema myself?
 
@@ -55,13 +55,12 @@ implementation conforming. See [conformance/README.md](../conformance/README.md)
 
 ## Is 1.0 finished?
 
-The 1.0 language is specified, implemented and tested here, and it is still marked as beta. It becomes
-final when its open points are settled and the specification is frozen. Until then its fixtures can
-change, and 0.1 remains the stable version.
+Not yet. The language is specified, implemented and tested here, and it is marked as beta. It becomes
+final when its open points are settled and the specification is frozen. Until then details can change.
 
 ## Does Kinema build or change my scene?
 
-No. The world stays in your code. Kinema moves the camera you hand it and, in 1.0, the objects, lights
+No. The world stays in your code. Kinema moves the camera you hand it, and the objects, lights
 and sounds a script declares by name. It creates nothing, and gives everything back when it is removed.
 
 ## Why are there no variables, loops or functions?

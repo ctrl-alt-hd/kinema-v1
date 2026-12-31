@@ -1,4 +1,4 @@
-# Canonical fixture — Kinema v0.1
+# Canonical fixture: camera only.
 scene "gallery"
 world "./worlds/gallery.js"
 

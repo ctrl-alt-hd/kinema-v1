@@ -78,8 +78,8 @@ test("usage and IO errors exit 2; help and version exit 0", () => {
   const help = cli("help");
   assert.equal(help.code, 0);
   assert.match(help.out, /validate <file>/);
-  assert.equal(cli("version").out, "0.1.0\n");
-  assert.equal(cli("--version").out, "0.1.0\n");
+  assert.equal(cli("version").out, "1.0.0-beta.1\n");
+  assert.equal(cli("--version").out, "1.0.0-beta.1\n");
 });
 
 test("formatSource: canonical output, comments and number spellings kept", () => {
@@ -97,7 +97,7 @@ test("formatSource: canonical output, comments and number spellings kept", () =>
 
 test("every example and fixture is canonically formatted, and formatting keeps its meaning", () => {
   let n = 0;
-  for (const dir of ["examples", "conformance"]) {
+  for (const dir of ["examples", "conformance", "spec/examples"]) {
     for (const f of readdirSync(join(root, dir)).filter(f => f.endsWith(".kinema"))) {
       const source = readFileSync(join(root, dir, f), "utf-8");
       const once = formatSource(source);
@@ -108,7 +108,7 @@ test("every example and fixture is canonically formatted, and formatting keeps i
       n++;
     }
   }
-  assert.ok(n >= 20);
+  assert.ok(n >= 38);
 });
 
 test("fmt: stdout, --check, --write", () => {
@@ -126,45 +126,35 @@ test("fmt: stdout, --check, --write", () => {
   assert.equal(cli("fmt").code, 2);
 });
 
-test("--v1: validate and compile the beta 1.0 language", () => {
-  const showroom = join(root, "conformance/v1.0/showroom.kinema");
-  assert.equal(cli("validate", showroom).code, 1); // not valid v0.1
-  assert.equal(cli("validate", "--v1", showroom).code, 0);
-  const out = cli("compile", "--v1", showroom);
+test("validate and compile: objects, lights, sound and several scenes", () => {
+  const showroom = join(root, "conformance/showroom.kinema");
+  assert.equal(cli("validate", showroom).code, 0);
+  const out = cli("compile", showroom);
   assert.equal(out.code, 0);
-  assert.deepEqual(JSON.parse(out.out), JSON.parse(readFileSync(join(root, "conformance/v1.0/showroom.expected.json"), "utf-8")));
-  const bad = cli("validate", "--v1", join(root, "conformance/v1.0/error-overlap.kinema"));
+  assert.deepEqual(JSON.parse(out.out), JSON.parse(readFileSync(join(root, "conformance/showroom.expected.json"), "utf-8")));
+  const bad = cli("validate", join(root, "conformance/error-overlap.kinema"));
   assert.equal(bad.code, 1);
   assert.match(bad.err, /error-overlap\.kinema:11:1: error K016/);
   assert.match(bad.err, /→ Add "hold for 2s" before this line/);
 });
 
-test("fmt: v1.0 files keep percentages and stay canonical", () => {
+test("fmt: keeps percentages", () => {
   assert.equal(formatSource("dim   key to 40%   for 2s\nmeanwhile  fade theme to 0% for 1.5s ease out\n"), "dim key to 40% for 2s\nmeanwhile fade theme to 0% for 1.5s ease out\n");
-  let n = 0;
-  for (const dir of ["conformance/v1.0", "spec/v1.0/examples"]) {
-    for (const f of readdirSync(join(root, dir)).filter(f => f.endsWith(".kinema"))) {
-      const source = readFileSync(join(root, dir, f), "utf-8");
-      assert.equal(formatSource(source), source, `${dir}/${f}: not canonically formatted`);
-      n++;
-    }
-  }
-  assert.ok(n >= 15);
 });
 
 test("bake: per-frame tracks as JSON; errors and bad --fps are refused", () => {
-  const out = cli("bake", join(root, "conformance/v1.0/intro.kinema"), "--fps", "2");
+  const out = cli("bake", join(root, "conformance/intro.kinema"), "--fps", "2");
   assert.equal(out.code, 0);
   const baked = JSON.parse(out.out);
   assert.deepEqual([baked.format, baked.fps, baked.duration], ["kinema-baked", 2, 3]);
   assert.deepEqual(baked.scenes[0].times, [0, 0.5, 1, 1.5, 2, 2.5, 3]);
   assert.deepEqual(baked.scenes[0].lights.key.level, [100, 90.625, 70, 49.375, 40, 40, 40]);
-  // A v0.1 script bakes too.
+  // 30 frames a second unless told otherwise.
   assert.equal(JSON.parse(cli("bake", join(root, "examples/gallery.kinema")).out).fps, 30);
   const file = join(tmp, "baked.json");
-  assert.equal(cli("bake", join(root, "conformance/v1.0/intro.kinema"), "-o", file).code, 0);
+  assert.equal(cli("bake", join(root, "conformance/intro.kinema"), "-o", file).code, 0);
   assert.equal(JSON.parse(readFileSync(file, "utf-8")).scenes[0].name, "intro");
-  assert.equal(cli("bake", join(root, "conformance/v1.0/error-overlap.kinema")).code, 1);
+  assert.equal(cli("bake", join(root, "conformance/error-overlap.kinema")).code, 1);
   assert.equal(cli("bake", join(root, "examples/gallery.kinema"), "--fps", "0").code, 2);
   assert.equal(cli("bake").code, 2);
 });

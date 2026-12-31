@@ -1,17 +1,17 @@
-// Turns a model's answer into a sampled performance, for either condition: the camera, and in set 1.0
+// Turns a model's answer into a sampled performance, for either condition: the camera, and in set scene
 // every object, light and sound of the world, plus cues and gates. Both conditions are sampled at the
 // same times and scored the same way.
 
 import vm from "node:vm";
 import * as THREE from "three";
-import { compile, compileV1 } from "@kinema/compiler";
-import { createSamplerV1, toV1 } from "@kinema/runtime";
+import { compile } from "@kinema/compiler";
+import { createSampler } from "@kinema/runtime";
 import type { Condition } from "./conditions.js";
 import type { BenchPrompt, PromptSet } from "./prompts.js";
 
 type Vec3 = [number, number, number];
 
-/** What a prompt's world holds. Set 0.1 has anchors only. */
+/** What a prompt's world holds. Set camera has anchors only. */
 export interface World {
   anchors: Record<string, Vec3>;
   /** Object name -> where it starts. */
@@ -63,13 +63,13 @@ export function worldOf(prompt: BenchPrompt): World {
   return world;
 }
 
-export function executeKinema(script: string, set: PromptSet, world: World): Execution {
-  const result = set === "1.0" ? compileV1(script) : compile(script);
+export function executeKinema(script: string, world: World): Execution {
+  const result = compile(script);
   if (!result.ok) {
     const errors = result.diagnostics.filter(d => d.severity === "error");
     return { ok: false, stage: "parse", error: errors.map(d => `${d.line}:${d.column} ${d.code} ${d.message} Fix: ${d.suggestedFix ?? ""}`).join("\n") };
   }
-  const sampler = createSamplerV1(toV1(result.ir!), { objectPositions: world.objects });
+  const sampler = createSampler(result.ir!, { objectPositions: world.objects });
   return {
     ok: true,
     trajectory: {
@@ -124,7 +124,7 @@ export function executeThree(code: string, set: PromptSet, world: World, timeout
   };
   try {
     reset();
-    const shot = guarded(() => (create as Function)(THREE, set === "1.0" ? { camera, anchors, objects, lights, sounds } : anchors)) as { duration?: unknown; update?: unknown; events?: unknown };
+    const shot = guarded(() => (create as Function)(THREE, set === "scene" ? { camera, anchors, objects, lights, sounds } : anchors)) as { duration?: unknown; update?: unknown; events?: unknown };
     if (!shot || typeof shot.update !== "function" || typeof shot.duration !== "number" || !(shot.duration > 0) || !Number.isFinite(shot.duration)) {
       return { ok: false, stage: "execute", error: "createShot must return { duration: positive number, update: function }." };
     }
@@ -132,7 +132,7 @@ export function executeThree(code: string, set: PromptSet, world: World, timeout
     const poseAt = (t: number): Pose => {
       const time = Math.min(Math.max(t, 0), duration);
       reset();
-      guarded(() => (set === "1.0" ? (shot.update as Function)(time) : (shot.update as Function)(camera, time)));
+      guarded(() => (set === "scene" ? (shot.update as Function)(time) : (shot.update as Function)(camera, time)));
       camera.updateMatrixWorld(true);
       camera.getWorldDirection(direction);
       return {
@@ -157,5 +157,5 @@ export function executeThree(code: string, set: PromptSet, world: World, timeout
 }
 
 export function execute(condition: Condition, code: string, prompt: BenchPrompt): Execution {
-  return condition === "kinema" ? executeKinema(code, prompt.set, worldOf(prompt)) : executeThree(code, prompt.set, worldOf(prompt));
+  return condition === "kinema" ? executeKinema(code, worldOf(prompt)) : executeThree(code, prompt.set, worldOf(prompt));
 }

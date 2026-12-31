@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
-import { compile, compileV1 } from "@kinema/compiler";
-import { KinemaPlayer, KinemaPlayerV1, createSampler, createSamplerV1 } from "@kinema/runtime-three";
+import { compile } from "@kinema/compiler";
+import { KinemaPlayer, createSampler } from "@kinema/runtime-three";
 import { PRESETS } from "../src/presets.js";
 import { describeLimits, isVertical, moveAt, pitchOf, rollOf } from "../src/limits.js";
 
@@ -12,17 +12,19 @@ const build = (id: string) => {
   const preset = byId(id);
   const result = compile(preset.source);
   assert.equal(result.ok, true, `${id}: ${JSON.stringify(result.diagnostics)}`);
-  return { preset, ir: result.ir!, sampler: createSampler(result.ir!, preset.anchors), diagnostics: result.diagnostics };
+  // The read-outs are per scene; these presets have one scene unless a test says otherwise.
+  const sampler = createSampler(result.ir!, { anchors: preset.anchors });
+  return { preset, shot: result.ir!.scenes[0], cameraAt: (t: number) => sampler.sampleScene(0, t).camera, diagnostics: result.diagnostics };
 };
 const texts = (id: string, t: number) => {
-  const { preset, ir, sampler } = build(id);
-  return describeLimits(ir, sampler, t, Object.keys(preset.anchors ?? {})).map(n => n.text).join("\n");
+  const { preset, shot, cameraAt } = build(id);
+  return describeLimits(shot, cameraAt, t, Object.keys(preset.anchors ?? {})).map(n => n.text).join("\n");
 };
 
 test("every preset compiles; the required presets exist", () => {
   assert.deepEqual(PRESETS.map(p => p.id),
-    ["gallery", "pan", "tilt", "push", "straight-down", "tilt-past-vertical", "anchor-override", "v1-reveal", "v1-wait", "v1-scenes"]);
-  for (const p of PRESETS.filter(p => !p.id.startsWith("v1-"))) {
+    ["gallery", "pan", "tilt", "push", "straight-down", "tilt-past-vertical", "anchor-override", "reveal", "wait", "scenes"]);
+  for (const p of PRESETS) {
     const { diagnostics } = build(p.id);
     assert.deepEqual(diagnostics.map(d => d.code), p.id === "push" ? ["W002"] : [], p.id);
   }
@@ -36,9 +38,9 @@ test("roll is zero for a level look-at camera and undefined when the view is ver
     camera.lookAt(sample.target[0], sample.target[1], sample.target[2]);
     return new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).toArray() as [number, number, number];
   };
-  const { sampler } = build("gallery");
-  for (const t of [0, 2, 5, 7, 10]) assert.ok(Math.abs(rollOf(sampler.sampleAt(t), up(sampler.sampleAt(t)))!) < 1e-6);
-  const end = sampler.sampleAt(sampler.duration);
+  const { shot, cameraAt } = build("gallery");
+  for (const t of [0, 2, 5, 7, 10]) assert.ok(Math.abs(rollOf(cameraAt(t), up(cameraAt(t)))!) < 1e-6);
+  const end = cameraAt(shot.duration);
   assert.equal(isVertical(end), true);
   assert.equal(rollOf(end, up(end)), null);
   // A camera rolled 30° about its view axis reads as 30°.
@@ -66,20 +68,20 @@ test("known limits are surfaced when, and only when, they apply", () => {
 });
 
 test("anchor override preset: positions follow the overrides, timing does not", () => {
-  const { preset, ir, sampler } = build("anchor-override");
-  const plain = createSampler(ir);
-  assert.equal(sampler.duration, plain.duration);
-  assert.deepEqual(sampler.sampleAt(0).target, [3, 1.6, -2]);
-  assert.deepEqual(plain.sampleAt(0).target, [0, 1.6, 0]);
-  sampler.sampleAt(sampler.duration).position.forEach((v, i) => assert.ok(Math.abs(v - preset.anchors!.perch[i]) < 1e-9));
+  const { preset, shot, cameraAt } = build("anchor-override");
+  const plain = createSampler(compile(preset.source).ir!);
+  assert.equal(shot.duration, plain.duration);
+  assert.deepEqual(cameraAt(0).target, [3, 1.6, -2]);
+  assert.deepEqual(plain.sampleAt(0).camera.target, [0, 1.6, 0]);
+  cameraAt(shot.duration).position.forEach((v, i) => assert.ok(Math.abs(v - preset.anchors!.perch[i]) < 1e-9));
 });
 
 test("moveAt reports the move in progress", () => {
-  const { ir } = build("gallery");
-  assert.equal(moveAt(ir, 0)!.id, "m1");
-  assert.equal(moveAt(ir, 6)!.id, "m2");
-  assert.equal(moveAt(ir, 7.99)!.id, "m2");
-  assert.equal(moveAt(ir, ir.duration)!.id, "m4");
+  const { shot } = build("gallery");
+  assert.equal(moveAt(shot, 0)!.id, "m1");
+  assert.equal(moveAt(shot, 6)!.id, "m2");
+  assert.equal(moveAt(shot, 7.99)!.id, "m2");
+  assert.equal(moveAt(shot, shot.duration)!.id, "m4");
 });
 
 test("dispose stops playback and a disposed player schedules nothing further", () => {
@@ -93,29 +95,14 @@ test("dispose stops playback and a disposed player schedules nothing further", (
   assert.equal(player.playing, false);
 });
 
-test("every preset is a valid 1.0 script, and the v0.1 presets direct the camera identically in 1.0", () => {
-  for (const p of PRESETS) {
-    const r = compileV1(p.source);
-    assert.equal(r.ok, true, `${p.id}: ${JSON.stringify(r.diagnostics)}`);
-    if (p.id.startsWith("v1-")) {
-      assert.deepEqual(r.diagnostics, [], p.id);
-      assert.equal(compile(p.source).ok, false, `${p.id} should need 1.0`);
-      continue;
-    }
-    const a = createSampler(compile(p.source).ir!, p.anchors);
-    const b = createSamplerV1(r.ir!, { anchors: p.anchors });
-    for (let i = 0; i <= 100; i++) assert.deepEqual(b.sampleAt((a.duration * i) / 100).camera, a.sampleAt((a.duration * i) / 100), p.id);
-  }
-});
-
-test("1.0 presets only name subjects the playground world has", () => {
+test("presets only name subjects the playground world has", () => {
   const world = { objects: ["statue", "crate", "orb", "door"], lights: ["key", "fill", "spot"], sounds: ["hum", "chime", "theme"] };
-  for (const p of PRESETS.filter(p => p.id.startsWith("v1-"))) {
-    const subjects = createSamplerV1(compileV1(p.source).ir!).subjects;
+  for (const p of PRESETS) {
+    const subjects = createSampler(compile(p.source).ir!).subjects;
     for (const kind of ["objects", "lights", "sounds"] as const) {
       for (const name of subjects[kind]) assert.ok(world[kind].includes(name), `${p.id}: ${kind} ${name}`);
     }
   }
-  const wait = KinemaPlayerV1.create({ script: PRESETS.find(p => p.id === "v1-wait")!.source, world: { camera: new THREE.PerspectiveCamera() } });
+  const wait = KinemaPlayer.create({ script: PRESETS.find(p => p.id === "wait")!.source, world: { camera: new THREE.PerspectiveCamera() } });
   assert.deepEqual(wait.sampleAt(0).lights, { key: { level: 30 }, spot: { level: 0 } });
 });

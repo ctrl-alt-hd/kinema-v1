@@ -24,7 +24,7 @@ The page opens on the builder, for making a scene without typing or knowing any 
 - A step that cannot work says why on the step itself, in plain words.
 - "Show the script this makes" shows the Kinema script; "Write it myself" lets you edit it by hand.
 
-The buttons, labels and descriptions come from `spec/v1.0/everyday-words.json`, the same list AI tools
+The buttons, labels and descriptions come from `spec/everyday-words.json`, the same list AI tools
 use. `src/builder.ts` is the model (steps to script, undo, search), tested in `test/builder.test.ts`;
 `src/builder-ui.ts` is the screen. The design follows W3C's "Making Content Usable for People with
 Cognitive and Learning Disabilities": plain words, labelled controls, consistency, undo. It has been
@@ -40,16 +40,12 @@ checked by automated browser runs, not yet by the people it is for.
 - The stage panel shows the scene, every object, light and sound the scene declares, and a log of
   cues, waits and scene changes. When a script stops at `wait for <event>`, a "Signal" button continues it.
 - `?preset=<id>` opens a preset directly: `gallery`, `pan`, `tilt`, `push`, `straight-down`,
-  `tilt-past-vertical`, `anchor-override`, `v1-reveal`, `v1-wait`, `v1-scenes`.
+  `tilt-past-vertical`, `anchor-override`, `reveal`, `wait`, `scenes`.
 
 `straight-down`, `tilt-past-vertical` and `anchor-override` surface known limits. The playground
 reports them; it does not change them.
 
-## Kinema 1.0 (beta)
-
-The playground compiles with the beta 1.0 compiler, so it runs the full language: objects, lights,
-audio, `meanwhile`, cues, waits and several scenes with fades. Every v0.1 script is also a 1.0 script
-and directs the camera identically.
+## What a script can direct here
 
 A script directs things the world already has, by name. The playground world has:
 

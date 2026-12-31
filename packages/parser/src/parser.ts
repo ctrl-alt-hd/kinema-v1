@@ -1,5 +1,5 @@
 import {
-  Program, ProgramV1, Statement, StatementV1, Speed, Ease, Vec3, Diagnostic,
+  Program, Statement, Speed, Ease, Vec3, Diagnostic,
 } from "./ast.js";
 import { lex, Token, TokenType } from "./lexer.js";
 
@@ -11,7 +11,7 @@ class Parser {
   private pos = 0;
   readonly diagnostics: Diagnostic[] = [];
 
-  constructor(private tokens: Token[], private v1 = false) {}
+  constructor(private tokens: Token[]) {}
 
   parseProgram(): Program {
     const statements: Statement[] = [];
@@ -65,18 +65,6 @@ class Parser {
       case TokenType.Fly: return this.parseAbsolute("fly_to");
       case TokenType.Rise: return this.parseAbsolute("rise_to");
       case TokenType.Descend: return this.parseAbsolute("descend_to");
-      default:
-        if (this.v1) return this.parseV1Statement() as Statement;
-        throw this.fail(t, "K008", `Unknown verb "${t.value}".`,
-          `Valid verbs: scene, world, anchor, camera, keep, hold, cut, no cuts, push, pull, orbit, pan, tilt, zoom, fly, rise, descend.`);
-    }
-  }
-
-  // --- v1.0 statements ---
-
-  private parseV1Statement(): StatementV1 {
-    const t = this.peek();
-    switch (t.type) {
       case TokenType.Meanwhile: {
         this.advance();
         const next = this.peek();
@@ -91,8 +79,8 @@ class Parser {
           throw this.fail(next, "K014", `"meanwhile" must be followed by an action.`,
             `Write "meanwhile" before a move, cut, or an object, light or sound action; "${next.value}" cannot run alongside another statement.`);
         }
-        const action = this.parseStatement() as StatementV1;
-        return { ...action, meanwhile: true, line: t.line, column: t.column } as StatementV1;
+        const action = this.parseStatement();
+        return { ...action, meanwhile: true, line: t.line, column: t.column } as Statement;
       }
       case TokenType.Transition: {
         this.advance();
@@ -534,16 +522,9 @@ class Parser {
   }
 }
 
+/** Parses Kinema source into statements. Problems are reported as diagnostics, never thrown. */
 export function parse(source: string): { program: Program; diagnostics: Diagnostic[] } {
-  const tokens = lex(source);
-  const parser = new Parser(tokens);
+  const parser = new Parser(lex(source));
   const program = parser.parseProgram();
-  return { program, diagnostics: parser.diagnostics };
-}
-
-/** Parses Kinema 1.0 source: every v0.1 statement plus the v1.0 statements. */
-export function parseV1(source: string): { program: ProgramV1; diagnostics: Diagnostic[] } {
-  const parser = new Parser(lex(source, { v1: true }), true);
-  const program = parser.parseProgram() as ProgramV1;
   return { program, diagnostics: parser.diagnostics };
 }

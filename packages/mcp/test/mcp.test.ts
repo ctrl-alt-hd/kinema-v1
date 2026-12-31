@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { compile, compileV1, irSchema, irSchemaV1, scriptSchema, renderStructured } from "@kinema/compiler";
+import { compile, irSchema, scriptSchema, renderStructured } from "@kinema/compiler";
 import Ajv2020 from "ajv/dist/2020.js";
 import { handleMessage, TOOLS } from "../src/index.js";
 // @ts-expect-error plain JS helper without types
@@ -75,10 +75,9 @@ test("kinema_compile returns the conformance IR, deterministically, and no IR on
 
 test("kinema_examples returns scripts that all compile", () => {
   const { examples } = call("kinema_examples").result.structuredContent;
-  assert.deepEqual(examples.map((e: any) => e.name), ["gallery", "orbit-tour", "product-reveal"]);
+  assert.deepEqual(examples.map((e: any) => e.name), ["gallery", "orbit-tour", "product-reveal", "intro", "showroom", "playtime"]);
   for (const e of examples) {
-    assert.equal(e.script, read(`examples/${e.name}.kinema`));
-    assert.deepEqual(call("kinema_validate", { script: e.script }).result.structuredContent.diagnostics.filter((d: any) => d.severity === "error"), []);
+    assert.deepEqual(call("kinema_validate", { script: e.script }).result.structuredContent, { ok: true, diagnostics: [] }, e.name);
   }
 });
 
@@ -111,10 +110,9 @@ test("stdio transport: one JSON response per line, nothing else on stdout", asyn
   assert.equal(messages[2].result.structuredContent.ok, true);
 });
 
-// ---------------------------------------------------------------- beta 1.0
+// ---------------------------------------------------------------- scenes
 
-const showroom = read("conformance/v1.0/showroom.kinema");
-const V1 = { version: "1.0" };
+const showroom = read("conformance/showroom.kinema");
 /** The intro example in structured form. */
 const structuredIntro = {
   scenes: [{
@@ -132,45 +130,35 @@ const structuredIntro = {
   }],
 };
 
-test("1.0: describe returns the beta grammar, errors, IR schema and the structured-script schema", () => {
-  const d = call("kinema_describe", V1).result.structuredContent;
+test("describe says which version this is, and gives the structured-script schema", () => {
+  const d = call("kinema_describe").result.structuredContent;
   assert.deepEqual([d.version, d.status, d.irVersion], ["1.0", "beta", "1.0.0"]);
-  assert.equal(d.grammar, read("spec/v1.0/grammar.ebnf"));
-  assert.equal(d.presets, read("spec/v1.0/presets.md"));
   assert.ok(d.errors.includes("### K001") && d.errors.includes("### K016") && d.errors.includes("### W004"));
-  assert.deepEqual(d.irSchema, irSchemaV1);
   assert.deepEqual(d.scriptSchema, scriptSchema);
-  assert.deepEqual(scriptSchema, JSON.parse(read("spec/v1.0/script.schema.json")));
-  // Every new keyword of the grammar is mentioned in the rules a model reads first.
+  assert.deepEqual(scriptSchema, JSON.parse(read("spec/script.schema.json")));
+  // Every verb of the grammar is mentioned in the rules a model reads first.
   const rules = d.rules.join(" ");
   for (const word of ["meanwhile", "object", "light", "sound", "move", "spin", "show", "hide", "dim", "brighten", "play", "stop", "fade", "cue", "wait", "transition"]) {
     assert.ok(new RegExp(`\\b${word}\\b`).test(rules), word);
   }
-  // Without a version, everything stays 0.1.
-  assert.equal(call("kinema_describe").result.structuredContent.scriptSchema, undefined);
 });
 
-test("1.0: validate, compile and examples follow the version", () => {
-  assert.equal(call("kinema_validate", { script: showroom }).result.structuredContent.ok, false);
-  assert.deepEqual(call("kinema_validate", { script: showroom, ...V1 }).result.structuredContent, { ok: true, diagnostics: [] });
-  const compiled = call("kinema_compile", { script: showroom, ...V1 }).result.structuredContent;
-  assert.deepEqual(compiled.ir, JSON.parse(read("conformance/v1.0/showroom.expected.json")));
-  const bad = call("kinema_validate", { script: read("conformance/v1.0/error-overlap.kinema"), ...V1 }).result.structuredContent;
+test("validate and compile: objects, lights, sound and several scenes", () => {
+  assert.deepEqual(call("kinema_validate", { script: showroom }).result.structuredContent, { ok: true, diagnostics: [] });
+  const compiled = call("kinema_compile", { script: showroom }).result.structuredContent;
+  assert.deepEqual(compiled.ir, JSON.parse(read("conformance/showroom.expected.json")));
+  const bad = call("kinema_validate", { script: read("conformance/error-overlap.kinema") }).result.structuredContent;
   assert.deepEqual(bad.diagnostics.map((d: any) => [d.code, d.line]), [["K016", 11], ["K016", 13], ["K016", 16]]);
   assert.match(bad.diagnostics[1].suggestedFix, /hold for 2s/);
-  const examples = call("kinema_examples", V1).result.structuredContent.examples;
-  assert.deepEqual(examples.map((e: any) => e.name), ["intro", "showroom", "playtime"]);
-  for (const e of examples) assert.deepEqual(compileV1(e.script).diagnostics, [], e.name);
-  assert.equal(call("kinema_validate", { script: showroom, version: "2.0" }).error.code, -32602);
 });
 
-test("1.0: a structured script renders to source that compiles to the same IR as the hand-written example", () => {
+test("a structured script renders to source that compiles to the same IR as the hand-written example", () => {
   const text = renderStructured(structuredIntro);
-  assert.deepEqual(compileV1(text).ir, JSON.parse(read("conformance/v1.0/intro.expected.json")));
+  assert.deepEqual(compile(text).ir, JSON.parse(read("conformance/intro.expected.json")));
   const res = call("kinema_compile", { structured: structuredIntro }).result.structuredContent;
   assert.equal(res.ok, true);
   assert.equal(res.script, text);
-  assert.deepEqual(res.ir, JSON.parse(read("conformance/v1.0/intro.expected.json")));
+  assert.deepEqual(res.ir, JSON.parse(read("conformance/intro.expected.json")));
   // The rendered text is already canonical.
   assert.deepEqual(call("kinema_format", { script: text }).result.structuredContent, { script: text, changed: false });
   assert.equal(call("kinema_format", { structured: structuredIntro }).result.structuredContent.script, text);
@@ -188,10 +176,9 @@ test("1.0: a structured script renders to source that compiles to the same IR as
   inject.scenes[0].anchors[0].name = "door at 0 0 0\nhide statue";
   assert.match(call("kinema_compile", { structured: inject }).error.message, /is not a name/);
   assert.equal(call("kinema_compile", { structured: structuredIntro, script: text }).error.code, -32602);
-  assert.equal(call("kinema_compile", { structured: structuredIntro, version: "0.1" }).error.code, -32602);
 });
 
-test("1.0: the structured-script schema is a valid schema, strict enough for structured-output modes", () => {
+test("the structured-script schema is a valid schema, strict enough for structured-output modes", () => {
   const ajv = new (Ajv2020 as any)({ allErrors: true, strict: false });
   const validate = ajv.compile(scriptSchema);
   assert.equal(validate(structuredIntro), true, JSON.stringify(validate.errors));
@@ -212,7 +199,7 @@ test("1.0: the structured-script schema is a valid schema, strict enough for str
   assert.deepEqual(verbs.sort(), ["bounce", "brighten", "cue", "cut", "descend to", "dim", "drop", "fade", "fall to", "fly to", "grow", "hide", "hold", "move", "orbit", "pan", "play", "pull out", "push in", "rise to", "shake", "show", "shrink", "slide", "spin", "stop", "tilt", "wait", "wobble", "zoom"]);
 });
 
-test("1.0: a structured script covering every statement renders to valid source", () => {
+test("a structured script covering every statement renders to valid source", () => {
   const step = (o: object) => ({ meanwhile: false, ease: null, ...o });
   const doc = { scenes: [
     { name: "one", world: "./w.js", transition: null,
@@ -266,16 +253,17 @@ test("kinema_format: canonical text, never a change of meaning", () => {
   assert.equal(call("kinema_format", {}).error.code, -32602);
 });
 
-test("kinema_sample: where everything is, for v0.1 and 1.0 scripts", () => {
+test("kinema_sample: where everything is", () => {
   const g = call("kinema_sample", { script: gallery, count: 3 }).result.structuredContent;
   assert.equal(g.ok, true);
   const ir = compile(gallery).ir!;
+  const [scene] = ir.scenes;
   assert.equal(g.duration, ir.duration);
   assert.deepEqual(g.samples.map((s: any) => s.time), [0, ir.duration / 2, ir.duration]);
-  assert.deepEqual(g.samples[0], { time: 0, scene: ir.scene, camera: { position: ir.anchors[ir.camera.start.position], target: ir.anchors[ir.camera.start.lookAt!], fov: ir.camera.fov } });
+  assert.deepEqual(g.samples[0], { time: 0, scene: scene.name, camera: { position: scene.anchors[scene.camera.start.position], target: scene.anchors[scene.camera.start.lookAt!], fov: scene.camera.fov } });
   assert.deepEqual(g.events, []);
 
-  const s = call("kinema_sample", { script: showroom, ...V1, times: [0, 6, 13.5, 99] }).result.structuredContent;
+  const s = call("kinema_sample", { script: showroom, times: [0, 6, 13.5, 99] }).result.structuredContent;
   assert.deepEqual(s.scenes, [{ name: "arrival", start: 0, end: 13 }, { name: "detail", start: 13, end: 21 }]);
   assert.deepEqual(s.events, [{ type: "wait", name: "start", time: 0 }, { type: "cue", name: "lights_up", time: 6 }]);
   assert.deepEqual(s.samples[1].objects.door, { position: [3, 1.5, 6], rotation: 0, scale: 100, visible: true });
@@ -296,9 +284,9 @@ test("tool names are accepted by every model API (letters, digits, _ and - only)
   for (const tool of TOOLS) assert.match(tool.name, /^[a-zA-Z0-9_-]{1,64}$/);
 });
 
-test("1.0: everyday words cover every move, and every statement they write is valid Kinema", () => {
-  const words = call("kinema_describe", V1).result.structuredContent.everydayWords;
-  assert.deepEqual(words, JSON.parse(read("spec/v1.0/everyday-words.json")));
+test("everyday words cover every move, and every statement they write is valid Kinema", () => {
+  const words = call("kinema_describe").result.structuredContent.everydayWords;
+  assert.deepEqual(words, JSON.parse(read("spec/everyday-words.json")));
   // One entry per timeline step of the structured form, so nothing a script can do lacks plain words.
   const verbs = scriptSchema.properties.scenes.items.properties.timeline.items.anyOf.flatMap((s: any) => s.properties.do.enum ?? [s.properties.do.const]);
   assert.deepEqual(words.moves.map((m: any) => m.move).sort(), verbs.sort());
@@ -309,7 +297,7 @@ test("1.0: everyday words cover every move, and every statement they write is va
   for (const m of words.moves) {
     const line = fill(m.writes);
     assert.doesNotMatch(line, /[<>]/, m.move);
-    const res = call("kinema_validate", { ...V1, script: head + line + "\n" }).result.structuredContent;
+    const res = call("kinema_validate", { script: head + line + "\n" }).result.structuredContent;
     assert.deepEqual(res.diagnostics.filter((d: any) => d.severity === "error"), [], line);
     // Plain language: a label, a sentence, several things people say, and none of the jargon the talk rules ban.
     assert.ok(m.label.length <= 32 && m.does.endsWith(".") && m.say.length >= 4, m.move);

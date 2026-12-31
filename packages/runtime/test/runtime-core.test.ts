@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import * as THREE from "three";
 import { createPlayback, createTimeline, cssCamera, cssPlace, KinemaCompileError, viewMatrix } from "../src/index.js";
-import type { Clock, SampleV1 } from "../src/index.js";
+import type { Clock, Sample } from "../src/index.js";
 
 const root = new URL("../../../", import.meta.url);
-const showroom = readFileSync(new URL("conformance/v1.0/showroom.kinema", root), "utf8");
+const showroom = readFileSync(new URL("conformance/showroom.kinema", root), "utf8");
 
 test("the runtime depends on no rendering library", () => {
   const pkg = JSON.parse(readFileSync(new URL("packages/runtime/package.json", root), "utf8"));
@@ -18,18 +18,18 @@ test("the runtime depends on no rendering library", () => {
   }
 });
 
-test("createTimeline: source or IR of either version, by time or by frame", () => {
+test("createTimeline: source or compiled IR, by time or by frame", () => {
   const t = createTimeline(showroom);
   assert.deepEqual([t.duration, t.ir.spec, t.scenes.length], [21, "1.0.0", 2]);
   assert.deepEqual(t.sampleFrame(90, 30), t.sampleAt(3));
   assert.deepEqual(t.sampleFrame(72, 24), t.sampleAt(3));
   assert.deepEqual([t.durationInFrames(30), t.durationInFrames(24), t.durationInFrames(29.97), t.frameAt(6, 30)], [630, 504, 630, 180]);
   assert.equal(createTimeline("scene \"x\"\nanchor a at 0 0 5\nanchor b at 0 0 0\nanchor c at 3 0 5\ncamera at a\ncamera look at b\ncut to c\n").durationInFrames(30), 1);
-  // Compiled IR, 1.0 or 0.1, gives the same answers as source.
+  // Compiled IR gives the same answers as source.
   assert.deepEqual(createTimeline(t.ir).sampleAt(7.5), t.sampleAt(7.5));
-  const old = JSON.parse(readFileSync(new URL("conformance/gallery.expected.json", root), "utf8"));
+  const compiled = JSON.parse(readFileSync(new URL("conformance/gallery.expected.json", root), "utf8"));
   const gallery = createTimeline(readFileSync(new URL("conformance/gallery.kinema", root), "utf8"));
-  assert.deepEqual(createTimeline(old).sampleAt(4).camera, gallery.sampleAt(4).camera);
+  assert.deepEqual(createTimeline(compiled).sampleAt(4).camera, gallery.sampleAt(4).camera);
   assert.throws(() => createTimeline("scene \"x\"\nplay nothing\n"), KinemaCompileError);
   assert.throws(() => t.sampleFrame(1, 0), /fps/);
 });
@@ -43,7 +43,7 @@ test("createPlayback drives any apply function: no camera, no engine", () => {
   const step = (ms: number) => { now += ms; pending.splice(0).forEach(cb => cb()); };
 
   const timeline = createTimeline(showroom);
-  const playback = createPlayback(timeline, (s: SampleV1, state) => {
+  const playback = createPlayback(timeline, (s: Sample, state) => {
     shown.push(`${s.scene}@${s.sceneTime.toFixed(1)} key=${s.lights.key.level.toFixed(0)} ${state.playing ? "playing" : "stopped"}${state.jumped ? " jumped" : ""}`);
   }, clock);
   const events: string[] = [];

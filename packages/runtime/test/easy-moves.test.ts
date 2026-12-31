@@ -1,9 +1,9 @@
 // The easy-words moves of Kinema 1.0: fall, slide, shake, drop, bounce, wobble, grow, shrink.
-// Expected values here are worked out by hand from spec/v1.0/SPEC.md §8, not taken from the sampler.
+// Expected values here are worked out by hand from spec/SPEC.md §8, not taken from the sampler.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { compileV1 } from "@kinema/compiler";
+import { compile } from "@kinema/compiler";
 import { bake, createTimeline } from "../src/index.js";
 
 const near = (a: number, b: number, eps = 1e-6, label = "") => assert.ok(Math.abs(a - b) <= eps, `${label} ${a} vs ${b}`);
@@ -100,7 +100,7 @@ test("bounce and wobble: fixed shapes that end as they began", () => {
 });
 
 test("grow and shrink: size in percent, on its own channel", () => {
-  const r = compileV1(head + "grow ball to 300% for 2s linear\nmeanwhile spin ball slowly for 2s\nshrink ball to 150% for 1s linear\n");
+  const r = compile(head + "grow ball to 300% for 2s linear\nmeanwhile spin ball slowly for 2s\nshrink ball to 150% for 1s linear\n");
   assert.deepEqual(r.diagnostics, []);
   const t = createTimeline(r.ir!);
   assert.deepEqual([0, 1, 2, 2.5, 3].map(s => t.sampleAt(s).objects.ball.scale), [100, 200, 300, 225, 150]);
@@ -110,18 +110,18 @@ test("grow and shrink: size in percent, on its own channel", () => {
 });
 
 test("the conformance fixture: checks, diagnostics and reserved words", () => {
-  const read = (f: string) => readFileSync(new URL(`../../../conformance/v1.0/${f}`, import.meta.url), "utf8");
-  const play = compileV1(read("playtime.kinema"));
+  const read = (f: string) => readFileSync(new URL(`../../../conformance/${f}`, import.meta.url), "utf8");
+  const play = compile(read("playtime.kinema"));
   assert.deepEqual(play.diagnostics, []);
   assert.deepEqual(play.ir, JSON.parse(read("playtime.expected.json")));
-  const codes = (f: string) => compileV1(read(f)).diagnostics.map(d => d.code);
+  const codes = (f: string) => compile(read(f)).diagnostics.map(d => d.code);
   assert.deepEqual(codes("error-easy-moves.kinema"), ["K022", "K022", "K022", "K019", "K015", "K016", "K006"]);
   assert.deepEqual(codes("error-easy-syntax.kinema"), ["K014", "K014", "K009", "K009", "K009", "K014", "K014", "K014"]);
   assert.deepEqual(codes("warning-sizes.kinema"), ["W003", "W004", "W004", "W003"]);
   // Every diagnostic says how to fix it.
   for (const f of ["error-easy-moves.kinema", "error-easy-syntax.kinema", "warning-sizes.kinema"]) {
-    for (const d of compileV1(read(f)).diagnostics) assert.ok(d.suggestedFix && d.suggestedFix.length > 10, `${f} ${d.code}`);
+    for (const d of compile(read(f)).diagnostics) assert.ok(d.suggestedFix && d.suggestedFix.length > 10, `${f} ${d.code}`);
   }
-  // The new words are reserved in 1.0 only: a 0.1 script may still name an anchor "drop".
-  assert.equal(compileV1(`scene "x"\nanchor drop at 0 0 5\nanchor b at 0 0 0\ncamera at drop\ncamera look at b\nhold for 1s\n`).ok, false);
+  // The new words are reserved: an anchor cannot be named "drop".
+  assert.equal(compile(`scene "x"\nanchor drop at 0 0 5\nanchor b at 0 0 0\ncamera at drop\ncamera look at b\nhold for 1s\n`).ok, false);
 });

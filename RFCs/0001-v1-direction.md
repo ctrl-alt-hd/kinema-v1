@@ -1,7 +1,10 @@
 # RFC 0001: Direction for v1.0
 
-- **Status:** Draft. Not accepted, not implemented. Every syntax example below is a sketch for discussion.
+- **Status:** Draft. Implemented in the 1.0 beta; the specification in `spec/` is what counts. Every syntax example below is a sketch for discussion.
 - **Affects:** grammar, IR, diagnostics, presets, tooling
+
+> History: "v0.1" below is an early camera-only version of the language. It is now part of 1.0 and is not
+> published on its own.
 
 ## Summary
 

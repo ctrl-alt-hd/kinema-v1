@@ -8,13 +8,13 @@ import { validateSchema } from "@kinema/compiler";
 import { compareBaked, TOLERANCE } from "../lib/suite.js";
 
 const root = new URL("../../", import.meta.url).pathname;
-const reference = () => JSON.parse(readFileSync(join(root, "conformance/v1.0/baked/showroom.baked.json"), "utf-8"));
+const reference = () => JSON.parse(readFileSync(join(root, "conformance/baked/showroom.baked.json"), "utf-8"));
 const certify = (...args: string[]) => spawnSync("npx", ["tsx", "conformance/certify.ts", ...args], { cwd: root, encoding: "utf-8" });
 
 test("reference tracks are valid baked-tracks files", () => {
-  const schema = JSON.parse(readFileSync(join(root, "spec/v1.0/baked.schema.json"), "utf-8"));
+  const schema = JSON.parse(readFileSync(join(root, "spec/baked.schema.json"), "utf-8"));
   for (const name of ["showroom", "timeline", "intro", "warning-levels", "gallery", "all-statements"]) {
-    const baked = JSON.parse(readFileSync(join(root, `conformance/v1.0/baked/${name}.baked.json`), "utf-8"));
+    const baked = JSON.parse(readFileSync(join(root, `conformance/baked/${name}.baked.json`), "utf-8"));
     assert.deepEqual(validateSchema(schema, baked), [], name);
     for (const s of baked.scenes) {
       for (const track of [s.camera.position, s.camera.target, s.camera.fov, ...Object.values<any>(s.objects).flatMap(o => [o.position, o.rotation, o.visible]),
@@ -74,22 +74,18 @@ test("compareBaked: accepts the reference and small differences, names larger on
 test("certify: the reference compiler passes; a wrong compiler and wrong samples do not", () => {
   const dir = mkdtempSync(join(tmpdir(), "kinema-certify-"));
   const report = join(dir, "report.json");
-  const good = certify("compiler", "--cmd", "npx tsx packages/cli/src/bin.ts compile --v1 --result {file}", "-o", report);
+  const good = certify("compiler", "--cmd", "npx tsx packages/cli/src/bin.ts compile --result {file}", "-o", report);
   assert.equal(good.status, 0, good.stdout + good.stderr);
   assert.match(good.stdout, /38 of 38 fixtures passed\.\nResult: passes Kinema 1\.0 compiler conformance\./);
   const saved = JSON.parse(readFileSync(report, "utf-8"));
   assert.deepEqual([saved.kinema, saved.part, saved.passed, saved.total, saved.conforming], ["1.0", "compiler", 38, 38, true]);
 
-  // The v0.1 compiler is not a 1.0 compiler: it must fail the 1.0 suite, and pass its own.
-  const old = certify("compiler", "--cmd", "npx tsx packages/cli/src/bin.ts compile --result {file}");
-  assert.equal(old.status, 1);
-  assert.match(old.stdout, /Result: does not pass Kinema 1\.0 compiler conformance\./);
   // A command that prints nothing useful fails every fixture instead of crashing the checker.
   const broken = certify("compiler", "--cmd", "node -e 0 {file}");
   assert.equal(broken.status, 1);
   assert.match(broken.stdout, /0 of 38 fixtures passed/);
 
-  cpSync(join(root, "conformance/v1.0/baked"), join(dir, "samples"), { recursive: true });
+  cpSync(join(root, "conformance/baked"), join(dir, "samples"), { recursive: true });
   assert.match(certify("runtime", "--samples", join(dir, "samples")).stdout, /7 of 7 fixtures passed\.\nResult: passes Kinema 1\.0 runtime conformance\./);
   const wrong = JSON.parse(readFileSync(join(dir, "samples/intro.baked.json"), "utf-8"));
   wrong.scenes[0].lights.key.level[10] = 99;
@@ -99,9 +95,4 @@ test("certify: the reference compiler passes; a wrong compiler and wrong samples
   assert.match(bad.stdout, /FAIL runtime\/intro\.baked\.json: .*light key/);
   assert.equal(certify("runtime").status, 2);
   assert.equal(certify("compiler", "--cmd", "no placeholder").status, 2);
-});
-
-test("the v0.1 suite through certify", () => {
-  const out = execFileSync("npx", ["tsx", "conformance/certify.ts", "compiler", "--suite", "0.1", "--cmd", "npx tsx packages/cli/src/bin.ts compile --result {file}"], { cwd: root, encoding: "utf-8" });
-  assert.match(out, /19 of 19 fixtures passed\.\nResult: passes Kinema 0\.1 compiler conformance\./);
 });

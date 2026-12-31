@@ -7,7 +7,6 @@ export const PRESETS = {
   tilt:      { slowly: 5,    medium: 10,   fast: 20   } as Record<Speed, number>,
   zoom:      { slowly: 2.5,  medium: 5,    fast: 10   } as Record<Speed, number>,
   fly:       { slowly: 0.5,  medium: 1.0,  fast: 2.0  } as Record<Speed, number>,
-  // Kinema 1.0
   slide:     { slowly: 0.5,  medium: 1.0,  fast: 2.0  } as Record<Speed, number>,
   shake:     { slowly: 0.02, medium: 0.05, fast: 0.12 } as Record<Speed, number>,
 };

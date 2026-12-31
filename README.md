@@ -38,25 +38,18 @@ A script names places, declares the objects, lights and sounds the world already
 happens in order. `meanwhile` starts a step together with the one before it. You never write angles,
 coordinates or timestamps.
 
-`kinema compile --v1` turns it into a deterministic IR: every action with its start, its end and its
+`kinema compile` turns it into a deterministic IR: every action with its start, its end and its
 resolved numbers. The same script always compiles to the same IR, and a mistake is a compile error with a
 code, a position and a suggested fix, not a scene that silently ends up wrong.
 
 ## Kinema 1.0 Beta
 
 Ready to try. Some details may still change before 1.0 is final. The full rules are in
-[spec/v1.0/](spec/v1.0/SPEC.md).
+[spec/](spec/SPEC.md).
 
 It directs the camera, objects, lights and sound, with cues and gates, steps at the same time, and
 several scenes with transitions. Everyday moves too: fall, drop, slide, shake, bounce, wobble, grow,
 shrink.
-
-On the command line, add `--v1` to use 1.0 (in the MCP tools, `version: "1.0"`). The studio and the
-playground always use it.
-
-<sub>The first version, [Kinema 0.1](spec/SPEC.md), covers the camera only. It is stable, and the command
-line uses it when you leave out `--v1`. Every valid 0.1 script is a valid 1.0 script, apart from 24 newly
-reserved words.</sub>
 
 ## Use it on your own video
 
@@ -92,7 +85,7 @@ Kinema is meant for people who say "go around it", "boing" or "nah, slower", not
 - **Build with buttons.** The playground opens on a builder: a picture button for each move, drop-downs
   for what and where, sliders for how long, a checkbox for "at the same time", undo always in reach.
   Nothing needs typing and nothing needs dragging. It writes an ordinary Kinema script.
-- **Say it your way.** [spec/v1.0/everyday-words.json](spec/v1.0/everyday-words.json) lists what people
+- **Say it your way.** [spec/everyday-words.json](spec/everyday-words.json) lists what people
   actually say for each move, and how an assistant should answer: do the closest thing, say what it did
   in plain words, never ask for the "right" word. See [docs/ai-usage.md](docs/ai-usage.md#everyday-words).
 
@@ -103,16 +96,16 @@ Kinema runs from a checkout of this repository (the packages are not on npm yet)
 ```bash
 git clone https://github.com/ctrl-alt-hd/kinema-v1 kinema && cd kinema
 npm install
-npx kinema validate --v1 conformance/v1.0/showroom.kinema --verbose
+npx kinema validate conformance/showroom.kinema --verbose
 npm run playground
 ```
 
 In an existing Three.js scene:
 
 ```ts
-import { KinemaPlayerV1 } from "@kinema/runtime-three";
+import { KinemaPlayer } from "@kinema/runtime-three";
 
-const player = KinemaPlayerV1.create({ script: source, world: { scene, camera } });
+const player = KinemaPlayer.create({ script: source, world: { scene, camera } });
 player.on("cue", cue => console.log("cue", cue.name));
 player.on("wait", () => player.signal("start"));
 player.play();
@@ -153,20 +146,20 @@ Put those numbers wherever your renderer wants them. What is built on it here:
 
 For engines that do not run JavaScript, `kinema bake` writes a script as plain per-frame tracks, so an
 engine can play Kinema without implementing the language. The
-[adapter protocol](spec/v1.0/ADAPTERS.md) says what an adapter must do.
+[adapter protocol](spec/ADAPTERS.md) says what an adapter must do.
 
 ## Use it with AI
 
 `@kinema/mcp` is an MCP server with six tools: `kinema_describe`, `kinema_validate`, `kinema_compile`,
 `kinema_examples`, `kinema_format` and `kinema_sample`. A model writes a script, validates it, and applies
 the suggested fixes. Models that can be held to a JSON Schema can write the
-[structured form](spec/v1.0/script.schema.json) instead. See [docs/ai-usage.md](docs/ai-usage.md) for the
-drop-in system prompts.
+[structured form](spec/script.schema.json) instead. See [docs/ai-usage.md](docs/ai-usage.md) for the
+drop-in system prompt.
 
 ## Benchmark
 
 **No results yet.** The benchmark is built and tested but has not been run against any model. It has two
-sets of 50 prompts, camera shots and the 1.0 verb groups, each run as raw Three.js versus Kinema and
+sets of 50 prompts, camera shots and whole scenes, each run as raw Three.js versus Kinema and
 scored against a reference. Numbers will appear in [benchmark/results.md](benchmark/results.md) once it
 has been run; see [benchmark/harness](benchmark/harness/README.md).
 
@@ -181,11 +174,9 @@ has been run; see [benchmark/harness](benchmark/harness/README.md).
 
 ## Specification and conformance
 
-- **0.1:** [spec/SPEC.md](spec/SPEC.md), with the [grammar](spec/grammar.ebnf),
-  [IR schema](spec/ir.schema.json), [presets](spec/presets.md) and [error catalogue](spec/errors.md).
-- **1.0 (beta):** [spec/v1.0/SPEC.md](spec/v1.0/SPEC.md), with its [grammar](spec/v1.0/grammar.ebnf),
-  [IR schema](spec/v1.0/ir.schema.json), [presets](spec/v1.0/presets.md),
-  [error catalogue](spec/v1.0/errors.md) and [adapter protocol](spec/v1.0/ADAPTERS.md).
+- [spec/SPEC.md](spec/SPEC.md) is the specification, with its [grammar](spec/grammar.ebnf),
+  [IR schema](spec/ir.schema.json), [presets](spec/presets.md),
+  [error catalogue](spec/errors.md) and [adapter protocol](spec/ADAPTERS.md).
 - [conformance/](conformance/README.md) holds the fixtures any implementation must pass, the checker for
   your own compiler or runtime, and what a pass lets you claim: `npm run conformance`.
 - [docs/](docs/): [getting started](docs/getting-started.md), [spec reference](docs/spec-reference.md),

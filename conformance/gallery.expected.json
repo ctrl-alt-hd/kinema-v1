@@ -1,60 +1,48 @@
 {
   "language": "kinema",
-  "spec": "0.1.0",
-  "scene": "gallery",
-  "world": "./worlds/gallery.js",
-  "anchors": {
-    "entrance": [0, 2, 8],
-    "center": [0, 1, 0],
-    "altar": [0, 1.5, -3],
-    "balcony": [0, 5, 0]
-  },
-  "camera": {
-    "fov": 55,
-    "start": { "position": "entrance", "lookAt": "center" },
-    "moves": [
-      {
-        "id": "m1",
-        "type": "orbit",
-        "around": "center",
-        "speed": "slowly",
-        "rate": 10,
-        "unit": "deg/s",
-        "duration": 6,
-        "ease": "smoothstep",
-        "start": 0,
-        "end": 6
+  "spec": "1.0.0",
+  "duration": 12,
+  "scenes": [
+    {
+      "name": "gallery",
+      "world": "./worlds/gallery.js",
+      "start": 0,
+      "end": 12,
+      "duration": 12,
+      "transition": {"type": "cut", "duration": 0},
+      "anchors": {"entrance": [0, 2, 8], "center": [0, 1, 0], "altar": [0, 1.5, -3], "balcony": [0, 5, 0]},
+      "camera": {
+        "fov": 55,
+        "start": {"position": "entrance", "lookAt": "center"},
+        "moves": [
+          {
+            "id": "m1",
+            "type": "orbit",
+            "around": "center",
+            "speed": "slowly",
+            "rate": 10,
+            "unit": "deg/s",
+            "duration": 6,
+            "ease": "smoothstep",
+            "start": 0,
+            "end": 6
+          },
+          {
+            "id": "m2",
+            "type": "push_in",
+            "speed": "fast",
+            "rate": 0.2,
+            "unit": "fraction/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 6,
+            "end": 8
+          },
+          {"id": "m3", "type": "fly_to", "target": "altar", "unit": "m/s", "duration": 3, "ease": "smoothstep", "start": 8, "end": 11},
+          {"id": "m4", "type": "hold", "duration": 1, "start": 11, "end": 12}
+        ]
       },
-      {
-        "id": "m2",
-        "type": "push_in",
-        "speed": "fast",
-        "rate": 0.20,
-        "unit": "fraction/s",
-        "duration": 2,
-        "ease": "smoothstep",
-        "start": 6,
-        "end": 8
-      },
-      {
-        "id": "m3",
-        "type": "fly_to",
-        "target": "altar",
-        "unit": "m/s",
-        "duration": 3,
-        "ease": "smoothstep",
-        "start": 8,
-        "end": 11
-      },
-      {
-        "id": "m4",
-        "type": "hold",
-        "duration": 1,
-        "start": 11,
-        "end": 12
-      }
-    ]
-  },
-  "constraints": { "noCuts": true },
-  "duration": 12
+      "constraints": {"noCuts": true}
+    }
+  ]
 }

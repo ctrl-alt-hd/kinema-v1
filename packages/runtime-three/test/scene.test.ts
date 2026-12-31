@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
-import { compile, compileV1 } from "@kinema/compiler";
-import type { IRV1 } from "@kinema/compiler";
-import { attachToThree, KinemaPlayerV1, KinemaCompileError, createSampler, createSamplerV1 } from "../src/index.js";
+import { compile } from "@kinema/compiler";
+import type { IR } from "@kinema/compiler";
+import { attachToThree, KinemaPlayer, KinemaCompileError, createSampler } from "../src/index.js";
 import type { Clock, SoundLike } from "../src/index.js";
 
 const root = new URL("../../../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8");
-const ir = (src: string): IRV1 => {
-  const r = compileV1(src);
+const ir = (src: string): IR => {
+  const r = compile(src);
   assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
   return r.ir!;
 };
@@ -39,28 +39,11 @@ function fakeSound() {
   return sound;
 }
 
-const showroom = read("conformance/v1.0/showroom.kinema");
-const timeline = read("conformance/v1.0/timeline.kinema");
+const showroom = read("conformance/showroom.kinema");
+const timeline = read("conformance/timeline.kinema");
 
-test("v1 sampler: a v0.1 script samples identically through both samplers", () => {
-  for (const f of readdirSync(new URL("conformance/", root)).filter(x => x.endsWith(".expected.json"))) {
-    const old = JSON.parse(read(`conformance/${f}`));
-    const a = createSampler(old);
-    const b = createSamplerV1(old);
-    assert.equal(b.duration, a.duration);
-    for (let i = 0; i <= 200; i++) {
-      const t = (a.duration * i) / 200;
-      assert.deepEqual(b.sampleAt(t).camera, a.sampleAt(t), `${f} at ${t}`);
-    }
-  }
-  // And the source compiled by either compiler.
-  const src = read("examples/gallery.kinema");
-  const a = createSampler(compile(src).ir!), b = createSamplerV1(compileV1(src).ir!);
-  for (let t = 0; t <= a.duration; t += 0.1) assert.deepEqual(b.sampleAt(t).camera, a.sampleAt(t));
-});
-
-test("v1 sampler: lanes, channels and instants in the timeline fixture", () => {
-  const s = createSamplerV1(ir(timeline));
+test("sampler: lanes, channels and instants in the timeline fixture", () => {
+  const s = createSampler(ir(timeline));
   assert.equal(s.duration, 10.5);
   assert.deepEqual(s.scenes, [{ name: "stage", start: 0, end: 8.5 }, { name: "still", start: 8.5, end: 10.5 }]);
   let x = s.sampleAt(0);
@@ -117,17 +100,17 @@ test("v1 sampler: lanes, channels and instants in the timeline fixture", () => {
   assert.deepEqual(s.subjects, { objects: ["lid", "prop"], lights: ["key"], sounds: ["hum"] });
 });
 
-test("v1 sampler: sampling is a pure function of time", () => {
-  const s = createSamplerV1(ir(showroom));
+test("sampler: sampling is a pure function of time", () => {
+  const s = createSampler(ir(showroom));
   const times = Array.from({ length: 120 }, (_, i) => (s.duration * i) / 119);
   const forward = times.map(t => JSON.stringify(s.sampleAt(t)));
   const backward = [...times].reverse().map(t => JSON.stringify(s.sampleAt(t))).reverse();
   assert.deepEqual(backward, forward);
-  assert.deepEqual(createSamplerV1(ir(showroom)).sampleAt(7.3), s.sampleAt(7.3));
+  assert.deepEqual(createSampler(ir(showroom)).sampleAt(7.3), s.sampleAt(7.3));
 });
 
-test("v1 sampler: fade progress, object world positions and anchor overrides", () => {
-  const s = createSamplerV1(ir(showroom), { anchors: { open: [5, 1.5, 6] }, objectPositions: { cover: [1, 2, 3] } });
+test("sampler: fade progress, object world positions and anchor overrides", () => {
+  const s = createSampler(ir(showroom), { anchors: { open: [5, 1.5, 6] }, objectPositions: { cover: [1, 2, 3] } });
   assert.equal(s.sampleAt(12.9).transition, null);
   assert.deepEqual(s.sampleAt(13).transition, { type: "fade", progress: 0 });
   near(s.sampleAt(13.25).transition!.progress, 0.25);
@@ -135,7 +118,7 @@ test("v1 sampler: fade progress, object world positions and anchor overrides", (
   assert.deepEqual(s.sampleAt(0).objects.cover.position, [1, 2, 3]);
   // The override moves where the door goes, not how long it takes.
   near3(s.sampleAt(6).objects.door.position!, [5, 1.5, 6]);
-  assert.throws(() => createSamplerV1({ ...ir(showroom), language: "x" } as any), /expects compiled Kinema IR/);
+  assert.throws(() => createSampler({ ...ir(showroom), language: "x" } as any), /expects compiled Kinema IR/);
 });
 
 function stage() {
@@ -151,10 +134,10 @@ function stage() {
   return { scene, camera, door, cover, body, key, rim, ambience, theme, world: { scene, camera, sounds: { ambience, theme } } };
 }
 
-test("v1 player: binds by name and applies every lane to real Three.js objects", () => {
+test("player: binds by name and applies every lane to real Three.js objects", () => {
   const st = stage();
   const { clock } = fakeClock();
-  const p = KinemaPlayerV1.create({ script: showroom, world: st.world, clock });
+  const p = KinemaPlayer.create({ script: showroom, world: st.world, clock });
   assert.deepEqual(p.unbound, []);
   assert.equal(p.duration, 21);
   // Attach applies t = 0: door placed at "closed", key at 20 % of its authored intensity, rim off.
@@ -191,10 +174,10 @@ test("v1 player: binds by name and applies every lane to real Three.js objects",
   assert.equal(st.key.intensity, 2);
 });
 
-test("v1 player: waits at a gate, reports cues in order, and plays sounds in step", () => {
+test("player: waits at a gate, reports cues in order, and plays sounds in step", () => {
   const st = stage();
   const { clock, step, scheduled } = fakeClock();
-  const p = KinemaPlayerV1.create({ script: showroom, world: st.world, clock });
+  const p = KinemaPlayer.create({ script: showroom, world: st.world, clock });
   const events: string[] = [];
   p.on("cue", c => events.push(`cue ${c.name}@${c.time}`));
   p.on("wait", w => events.push(`wait ${w.name}@${w.time}`));
@@ -243,10 +226,10 @@ test("v1 player: waits at a gate, reports cues in order, and plays sounds in ste
   p.dispose();
 });
 
-test("v1 player: cues and gates at one instant act in written order; seeking re-arms both", () => {
+test("player: cues and gates at one instant act in written order; seeking re-arms both", () => {
   const { clock, step } = fakeClock();
   const camera = new THREE.PerspectiveCamera();
-  const p = KinemaPlayerV1.create({ script: timeline, world: { camera }, clock });
+  const p = KinemaPlayer.create({ script: timeline, world: { camera }, clock });
   assert.deepEqual(p.unbound, ["object lid", "object prop", "light key", "sound hum"]);
   const events: string[] = [];
   p.on("cue", c => events.push(`cue ${c.name}`));
@@ -278,21 +261,21 @@ test("v1 player: cues and gates at one instant act in written order; seeking re-
   p.dispose();
 });
 
-test("v1 player: strict binding, compile errors, v0.1 IR, and fixed-step determinism", () => {
+test("player: strict binding, compile errors, compiled IR, and fixed-step determinism", () => {
   const camera = new THREE.PerspectiveCamera();
-  assert.throws(() => KinemaPlayerV1.create({ script: timeline, world: { camera }, strict: true }), /no object lid, object prop, light key, sound hum/);
-  assert.throws(() => KinemaPlayerV1.create({ script: "scene \"x\"\nplay nothing\n", world: { camera } }), KinemaCompileError);
-  assert.throws(() => KinemaPlayerV1.create({ script: timeline, world: {} as any }), /needs world.camera/);
+  assert.throws(() => KinemaPlayer.create({ script: timeline, world: { camera }, strict: true }), /no object lid, object prop, light key, sound hum/);
+  assert.throws(() => KinemaPlayer.create({ script: "scene \"x\"\nplay nothing\n", world: { camera } }), KinemaCompileError);
+  assert.throws(() => KinemaPlayer.create({ script: timeline, world: {} as any }), /needs world.camera/);
 
-  const old = JSON.parse(read("conformance/gallery.expected.json"));
-  const p = KinemaPlayerV1.create({ script: old, world: { camera } });
+  const compiled = JSON.parse(read("conformance/gallery.expected.json"));
+  const p = KinemaPlayer.create({ script: compiled, world: { camera } });
   assert.equal(p.ir.spec, "1.0.0");
-  assert.deepEqual(p.sampleAt(3).camera, createSampler(old).sampleAt(3));
+  assert.deepEqual(p.sampleAt(3), createSampler(compiled).sampleAt(3));
 
   const run = () => {
     const { clock, step } = fakeClock();
     const st = stage();
-    const q = KinemaPlayerV1.create({ script: showroom, world: st.world, clock });
+    const q = KinemaPlayer.create({ script: showroom, world: st.world, clock });
     q.play(); q.signal("start");
     const frames: string[] = [];
     for (let i = 0; i < 300; i++) { step(1000 / 60); frames.push(JSON.stringify([q.time, st.camera.position.toArray(), st.door.position.toArray(), st.key.intensity])); }
@@ -301,10 +284,10 @@ test("v1 player: strict binding, compile errors, v0.1 IR, and fixed-step determi
   assert.deepEqual(run(), run());
 });
 
-test("v1 player: a cue written before a gate is reported on arrival, one written after it when the gate opens", () => {
+test("player: a cue written before a gate is reported on arrival, one written after it when the gate opens", () => {
   const { clock, step } = fakeClock();
   const head = `scene "s"\nanchor a at 0 2 8\ncamera at a\nhold for 1s\n`;
-  const q = KinemaPlayerV1.create({ script: `${head}cue before\nwait for go\ncue after\nhold for 1s\n`, world: { camera: new THREE.PerspectiveCamera() }, clock });
+  const q = KinemaPlayer.create({ script: `${head}cue before\nwait for go\ncue after\nhold for 1s\n`, world: { camera: new THREE.PerspectiveCamera() }, clock });
   assert.deepEqual(q.ir.scenes[0].events, [
     { type: "cue", name: "before", time: 1 }, { type: "wait", name: "go", time: 1 }, { type: "cue", name: "after", time: 1 },
   ]);
@@ -342,7 +325,7 @@ test("bake: rows on the file's frame grid, plus each scene's first and last inst
 test("bake: every row equals the sampler at that time; deterministic; fps is checked", () => {
   const source = ir(showroom);
   const b = bake(source, { fps: 30 });
-  const s = createSamplerV1(source);
+  const s = createSampler(source);
   b.scenes.forEach((scene, i) => scene.times.forEach((t, k) => {
     const x = s.sampleScene(i, t);
     near3(scene.camera.position[k], x.camera.position);

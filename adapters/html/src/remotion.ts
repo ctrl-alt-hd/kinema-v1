@@ -5,13 +5,13 @@
 import { createElement, useLayoutEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
-import type { IRV1 } from "@kinema/compiler";
+import type { IR } from "@kinema/compiler";
 import { createShot, prepare } from "./attach.js";
 import type { Layer, Stage, Thing } from "./attach.js";
 import { stageTransform } from "./stage.js";
 
 /** Makes `withKinemaCamera`: wrap a video's component and it is seen through the camera. */
-export function makeWrapper(ir: IRV1, options: { layers: Layer[]; things?: Thing[] }) {
+export function makeWrapper(ir: IR, options: { layers: Layer[]; things?: Thing[] }) {
   const shot = createShot(ir);
   const wrapped = new WeakMap<ComponentType<any>, ComponentType<any>>();
   return function withKinemaCamera<P extends object>(Video: ComponentType<P>): ComponentType<P> {

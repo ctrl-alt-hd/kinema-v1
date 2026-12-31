@@ -1,9 +1,9 @@
 // Read-outs for the diagnostics panel: camera roll, the move in progress, and
-// notices for the known v0.1 limits. Pure functions, no DOM and no Three.js.
+// notices for the known limits of the language. Pure functions, no DOM and no Three.js.
 // Nothing here changes behaviour; it only describes what the player is doing.
 
-import type { IR, IRMove } from "@kinema/compiler";
-import type { CameraSample, Sampler } from "@kinema/runtime-three";
+import type { IRMove, IRScene } from "@kinema/compiler";
+import type { CameraSample } from "@kinema/runtime-three";
 import { EASINGS } from "@kinema/runtime-three";
 
 type V3 = readonly [number, number, number];
@@ -12,6 +12,10 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const deg = (rad: number) => rad * 180 / Math.PI;
+
+/** One scene's camera lane, and where the camera is at a time in that scene. */
+export type Shot = Pick<IRScene, "camera" | "duration">;
+export type CameraAt = (t: number) => CameraSample;
 
 /** The view is treated as vertical within about 0.03 degrees of straight up or down. */
 const VERTICAL = 1 - 1e-7;
@@ -45,10 +49,10 @@ export function rollOf(sample: CameraSample, cameraUp: V3): number | null {
 }
 
 /** The move in effect at time t, or null before the first / after the last. */
-export function moveAt(ir: IR, t: number): IRMove | null {
-  const moves = ir.camera.moves;
+export function moveAt(shot: Shot, t: number): IRMove | null {
+  const moves = shot.camera.moves;
   for (const m of moves) if (t >= m.start && t < m.end) return m;
-  return t >= ir.duration && moves.length > 0 ? moves[moves.length - 1] : null;
+  return t >= shot.duration && moves.length > 0 ? moves[moves.length - 1] : null;
 }
 
 export interface Notice {
@@ -57,9 +61,9 @@ export interface Notice {
 }
 
 /** Notices for the known limits that apply at time t. */
-export function describeLimits(ir: IR, sampler: Sampler, t: number, overrides: string[]): Notice[] {
+export function describeLimits(shot: Shot, cameraAt: CameraAt, t: number, overrides: string[]): Notice[] {
   const notices: Notice[] = [];
-  const sample = sampler.sampleAt(t);
+  const sample = cameraAt(t);
 
   if (isVertical(sample)) {
     notices.push({
@@ -72,18 +76,18 @@ export function describeLimits(ir: IR, sampler: Sampler, t: number, overrides: s
   // Tilt is not clamped: find a tilt, not yet superseded by a cut that re-aims,
   // that has carried the view past vertical by time t.
   let flipped: IRMove | null = null;
-  for (const m of ir.camera.moves) {
+  for (const m of shot.camera.moves) {
     if (m.start > t) break;
     if (m.type === "cut" && m.lookAt) flipped = null;
     if (m.type !== "tilt" || m.duration <= 0) continue;
     const progress = EASINGS[m.ease](Math.min(1, (t - m.start) / m.duration));
     const signed = (m.direction === "up" ? 1 : -1) * m.rate * m.duration * progress;
-    if (Math.abs(pitchOf(sampler.sampleAt(m.start)) + signed) > 90) flipped = m;
+    if (Math.abs(pitchOf(cameraAt(m.start)) + signed) > 90) flipped = m;
   }
   if (flipped) {
     notices.push({
       level: "warn",
-      text: `Tilt ${flipped.id} has passed vertical. Tilt is not clamped in v0.1: the look-at point goes over the top, ` +
+      text: `Tilt ${flipped.id} has passed vertical. Tilt is not clamped: the look-at point goes over the top, ` +
         "and a look-at camera then snaps upright facing the other way instead of going upside-down.",
     });
   }
@@ -92,7 +96,7 @@ export function describeLimits(ir: IR, sampler: Sampler, t: number, overrides: s
     notices.push({
       level: "info",
       text: `Anchor overrides active for ${overrides.join(", ")}. Positions follow the overrides; ` +
-        `timing stays as compiled (${ir.duration}s), so speed-based moves no longer travel at their preset speed.`,
+        `timing stays as compiled (${shot.duration}s), so speed-based moves no longer travel at their preset speed.`,
     });
   }
   return notices;

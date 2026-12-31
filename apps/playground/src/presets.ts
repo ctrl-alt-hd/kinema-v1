@@ -1,7 +1,7 @@
 // Scripts the playground can load. Each one exercises a specific part of the
 // compiler and player. "straight-down", "tilt-past-vertical" and
 // "anchor-override" surface known limits on purpose; the last three use the
-// beta 1.0 statements and the objects, lights and sounds of the playground world.
+// statements and the objects, lights and sounds of the playground world.
 
 export interface Preset {
   id: string;
@@ -137,8 +137,8 @@ hold for 1s
     anchors: { statue: [3, 1.6, -2], perch: [-6, 5, 2] },
   },
   {
-    id: "v1-reveal",
-    label: "1.0: reveal (objects, lights, sound together)",
+    id: "reveal",
+    label: "Reveal (objects, lights, sound together)",
     source: `scene "reveal"
 
 anchor entrance at 0 1.6 8
@@ -173,8 +173,8 @@ stop hum
 `,
   },
   {
-    id: "v1-wait",
-    label: "1.0: wait for a signal, then continue",
+    id: "wait",
+    label: "Wait for a signal, then continue",
     source: `scene "press to continue"
 
 anchor entrance at 0 1.6 8
@@ -198,8 +198,8 @@ meanwhile brighten key to 100% for 3s
 `,
   },
   {
-    id: "v1-scenes",
-    label: "1.0: two scenes with a fade",
+    id: "scenes",
+    label: "Two scenes with a fade",
     source: `scene "wide"
 
 anchor entrance at 0 2 8

@@ -2,7 +2,7 @@
 // anything that takes one (WebGL, WebGPU, canvas), and the CSS transform that
 // puts a DOM "world" behind the same camera.
 
-import type { CameraSample } from "./sampler.js";
+import type { CameraSample } from "./camera.js";
 
 type V3 = [number, number, number];
 const sub = (a: readonly number[], b: readonly number[]): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

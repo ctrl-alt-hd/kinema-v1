@@ -27,14 +27,14 @@ export interface Summary {
 export function summarize(records: TrialRecord[]): Summary[] {
   const groups = new Map<string, TrialRecord[]>();
   for (const r of records) {
-    const key = `${r.set ?? "0.1"}\u0000${r.model}\u0000${r.condition}`;
+    const key = `${r.set}\u0000${r.model}\u0000${r.condition}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   return [...groups.values()].map(rs => {
     // Drift, aim and FOV are averaged over answers that ran and produced finite poses.
     const scored = rs.flatMap(r => (r.score && Number.isFinite(r.score.driftMean) ? [r.score] : []));
     return {
-      set: rs[0].set ?? "0.1", model: rs[0].model, condition: rs[0].condition, trials: rs.length,
+      set: rs[0].set, model: rs[0].model, condition: rs[0].condition, trials: rs.length,
       executed: rs.filter(r => r.executed).length,
       firstTry: rs.filter(r => r.firstTryExecuted).length,
       correct: rs.filter(r => r.score?.correct).length,
@@ -59,10 +59,10 @@ npm run benchmark -- --set all --model anthropic:<model id> --model openai:<mode
 See [harness/README.md](harness/README.md) for what is measured and how.
 `;
 
-const SET_TITLE: Record<PromptSet, string> = { "0.1": "Camera shots (prompts.md)", "1.0": "Objects, lights, sound, cues and scenes (prompts-v1.md)" };
+const SET_TITLE: Record<PromptSet, string> = { "camera": "Camera shots (prompts-camera.md)", "scene": "Objects, lights, sound, cues and scenes (prompts-scene.md)" };
 const CORRECT: Record<PromptSet, string> = {
-  "0.1": `A shot is correct when the answer runs and stays within ${TOLERANCE.driftM} m, ${TOLERANCE.aimDeg}° of aim and ${TOLERANCE.fovDeg}° of FOV of the reference at every sample, with duration within ${TOLERANCE.durationFraction * 100}%.`,
-  "1.0": `A shot is correct when the answer runs, its camera stays within ${TOLERANCE.driftM} m, ${TOLERANCE.aimDeg}° of aim and ${TOLERANCE.fovDeg}° of FOV of the reference at every sample, every object within ${TOLERANCE.objectM} m and ${TOLERANCE.turnDeg}° of turn, every light and audible sound within ${TOLERANCE.levelPoints} percentage points, objects are visible and sounds playing exactly when they should be, cues and gates match in order and within ${TOLERANCE.eventS} s, and duration is within ${TOLERANCE.durationFraction * 100}%.`,
+  "camera": `A shot is correct when the answer runs and stays within ${TOLERANCE.driftM} m, ${TOLERANCE.aimDeg}° of aim and ${TOLERANCE.fovDeg}° of FOV of the reference at every sample, with duration within ${TOLERANCE.durationFraction * 100}%.`,
+  "scene": `A shot is correct when the answer runs, its camera stays within ${TOLERANCE.driftM} m, ${TOLERANCE.aimDeg}° of aim and ${TOLERANCE.fovDeg}° of FOV of the reference at every sample, every object within ${TOLERANCE.objectM} m and ${TOLERANCE.turnDeg}° of turn, every light and audible sound within ${TOLERANCE.levelPoints} percentage points, objects are visible and sounds playing exactly when they should be, cues and gates match in order and within ${TOLERANCE.eventS} s, and duration is within ${TOLERANCE.durationFraction * 100}%.`,
 };
 
 export function renderReport(records: TrialRecord[], rawFiles: string[]): string {
@@ -74,7 +74,7 @@ export function renderReport(records: TrialRecord[], rawFiles: string[]): string
   let out = "# Kinema benchmark results\n\n";
   out += `Generated from raw trial records by \`benchmark/harness\`. Runs dated ${dates[0]} to ${dates[dates.length - 1]}.\n\n`;
   // One section per prompt set: the two sets ask for different things and are never pooled.
-  for (const set of ["0.1", "1.0"] as PromptSet[]) {
+  for (const set of ["camera", "scene"] as PromptSet[]) {
     const summaries = all.filter(s => s.set === set);
     if (summaries.length === 0) continue;
     const total = (c: Condition, f: (s: Summary) => number) => summaries.filter(s => s.condition === c).reduce((a, s) => a + f(s), 0);
@@ -93,6 +93,6 @@ export function renderReport(records: TrialRecord[], rawFiles: string[]): string
   }
   out += "## Not measured\n\n- **Human preference rating:** not collected. It needs human raters and is not produced by the harness.\n- **Fades between scenes:** how a fade is drawn is up to the runtime, so no prompt asks for one.\n\n";
   out += "## Raw data\n\n" + rawFiles.map(f => `- [${f}](${f})`).join("\n") + "\n\n";
-  out += "Each line is one trial: model, prompt, prompt set, condition, the model's answer, whether it ran, and its scores. Prompts and reference scripts are in [prompts.md](prompts.md) and [prompts-v1.md](prompts-v1.md).\n";
+  out += "Each line is one trial: model, prompt, prompt set, condition, the model's answer, whether it ran, and its scores. Prompts and reference scripts are in [prompts-camera.md](prompts-camera.md) and [prompts-scene.md](prompts-scene.md).\n";
   return out;
 }

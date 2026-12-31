@@ -1,19 +1,23 @@
 # Spec reference
 
-A quick reference to Kinema v0.1. The normative text is [spec/SPEC.md](../spec/SPEC.md); where this page
-and the specification disagree, the specification wins.
+A quick reference to Kinema 1.0 (beta). The normative text is [spec/SPEC.md](../spec/SPEC.md); where this
+page and the specification disagree, the specification wins.
 
 ## Shape of a script
 
-One statement per line. `#` starts a comment. Setup comes first, then moves in the order they happen.
+One statement per line. `#` starts a comment. Setup comes first, then actions in the order they happen.
 
 ## Setup statements
 
 | Statement | Meaning |
 |---|---|
-| `scene "<name>"` | Names the script. Required, once. |
+| `scene "<name>"` | Begins a scene. Required, first. A file may hold several; they play in order, and each has its own anchors and declarations. |
+| `transition cut` / `transition fade for <N>s` | Directly after the `scene` line of a second or later scene. |
 | `world "<path>"` | Optional pointer to the world the script was written for. |
 | `anchor <name> at <x> <y> <z>` | Names a point in space, in meters. Y is up. |
+| `object <name> [at <anchor>]` | An object the world has. `at` says where it starts. |
+| `light <name> [at <N>%]` | A light the world has, and its level when the scene starts. Default 100 %. Range 0–400. |
+| `sound <name> [at <N>%]` | A sound the world has, and its volume when the scene starts. Default 100 %. Range 0–100. |
 | `camera fov <degrees>` | Starting field of view. Default 50. Range 10–120. |
 | `camera at <anchor>` | Starting position. Required. |
 | `camera look at <anchor>` | Starting look-at target. |
@@ -22,7 +26,7 @@ One statement per line. `#` starts a comment. Setup comes first, then moves in t
 
 `camera look at` and `keep … centered` must come before the first move.
 
-## Moves
+## Camera
 
 | Statement | What it does |
 |---|---|
@@ -34,14 +38,47 @@ One statement per line. `#` starts a comment. Setup comes first, then moves in t
 | `zoom in\|out <speed> for <N>s` | Narrows or widens the field of view. |
 | `fly to <anchor> <speed>` or `… for <N>s` | Straight line to the anchor. |
 | `rise to <anchor> …`, `descend to <anchor> …` | Same as `fly to`; reads better for vertical moves. |
-| `hold for <N>s` | Nothing changes. |
 | `cut to <anchor> [look at <anchor>]` | Instant jump. Takes no duration. |
+| `fall to <anchor>` or `… for <N>s` | The camera falls to a lower anchor under gravity. No speed, no ease. |
+| `slide left\|right <speed> for <N>s` | The camera moves sideways without turning: 0.5 / 1 / 2 m/s. |
+| `shake <speed> for <N>s` | The camera shakes (2 / 5 / 12 cm) and settles back exactly. May accompany another camera move. |
 
-- `<speed>` is `slowly`, `medium` or `fast`. The numbers are in [spec/presets.md](../spec/presets.md).
+- `<speed>`is `slowly`, `medium` or `fast`. The numbers are in [spec/presets.md](../spec/presets.md).
 - Relative moves (push, pull, orbit, pan, tilt, zoom) need a speed **and** a duration.
 - Absolute moves (fly, rise, descend) take a speed **or** a duration, never both.
 - Any move except `hold` and `cut` may end with an ease: `ease` (default), `linear`, `ease in`,
   `ease out`, `snap`.
+
+## Objects
+
+| Statement | What it does |
+|---|---|
+| `move <object> to <anchor> <speed>` or `… for <N>s` | Straight line to the anchor. |
+| `spin <object> <speed> for <N>s` | Turns about the vertical axis, counter-clockwise seen from above. |
+| `drop <object> to <anchor>` or `… for <N>s` | Falls to a lower anchor, speeding up under gravity (9.81 m/s²). No speed, no ease. |
+| `bounce <object> for <N>s` | Hops on the spot, 0.3 m at first, a little lower each time; ends where it began. |
+| `wobble <object> for <N>s` | Rocks 15° side to side about the vertical axis, then settles. |
+| `grow <object> to <N>% for <N>s`, `shrink …` | Changes the size. 100 % is the size the world gave it. Range 0–1000. |
+| `show <object>`, `hide <object>` | Instant. |
+
+## Lights and sound
+
+| Statement | What it does |
+|---|---|
+| `brighten <light> to <N>% for <N>s`, `dim <light> to <N>% for <N>s` | Changes the level. |
+| `play <sound>`, `stop <sound>` | Instant. |
+| `fade <sound> to <N>% for <N>s` | Changes the volume. Does not stop the sound. |
+
+## Timeline
+
+| Statement | What it does |
+|---|---|
+| `hold for <N>s` | Nothing changes. |
+| `cue <name>` | Marks an instant the application is told about. |
+| `wait for <event>` | Pauses until the application signals the event. Adds no time. |
+| `meanwhile <action>` | Starts the action when the last action without `meanwhile` started. |
+
+Two actions may not drive the same thing at the same time. `zoom` may accompany another camera move.
 
 ## Diagnostics
 
@@ -59,66 +96,8 @@ One statement per line. `#` starts a comment. Setup comes first, then moves in t
 | K010 | `cut` given a duration |
 | K011 | Duplicate anchor |
 | K012 | Absolute move with neither speed nor duration |
-| K013 | Missing or duplicate `scene` |
+| K013 | The file does not begin with `scene` |
 | K014 | Syntax error |
-| W001 | Field of view clamped to 10–120 |
-| W002 | Camera distance clamped to 0.1 m |
-
-Details and examples: [spec/errors.md](../spec/errors.md).
-
-## IR
-
-`kinema compile` emits JSON that validates against [spec/ir.schema.json](../spec/ir.schema.json): the scene
-name, anchors, the camera's start, and a list of moves with `id`, `type`, `start`, `end`, `duration` and,
-where they apply, `speed`, `rate`, `unit` and `ease`. Runtimes read the IR; they never read source.
-
-## Known limits in v0.1
-
-- Roll is not defined when the camera looks straight up or down.
-- Tilt is not clamped at vertical.
-- Diagnostics point at the start of the statement, not at the offending word.
-
-# Kinema 1.0 (beta)
-
-Everything above still holds. The normative text is [spec/v1.0/SPEC.md](../spec/v1.0/SPEC.md).
-
-## More setup statements
-
-| Statement | Meaning |
-|---|---|
-| `scene "<name>"` | May appear more than once. Scenes play in order; each has its own anchors and declarations. |
-| `transition cut` / `transition fade for <N>s` | Directly after the `scene` line of a second or later scene. |
-| `object <name> [at <anchor>]` | An object the world has. `at` says where it starts. |
-| `light <name> [at <N>%]` | A light the world has, and its level when the scene starts. Default 100 %. Range 0–400. |
-| `sound <name> [at <N>%]` | A sound the world has, and its volume when the scene starts. Default 100 %. Range 0–100. |
-
-## More actions
-
-| Statement | What it does |
-|---|---|
-| `move <object> to <anchor> <speed>` or `… for <N>s` | Straight line to the anchor. |
-| `spin <object> <speed> for <N>s` | Turns about the vertical axis, counter-clockwise seen from above. |
-| `drop <object> to <anchor>` or `… for <N>s` | Falls to a lower anchor, speeding up under gravity (9.81 m/s²). No speed, no ease. |
-| `bounce <object> for <N>s` | Hops on the spot, 0.3 m at first, a little lower each time; ends where it began. |
-| `wobble <object> for <N>s` | Rocks 15° side to side about the vertical axis, then settles. |
-| `grow <object> to <N>% for <N>s`, `shrink …` | Changes the size. 100 % is the size the world gave it. Range 0–1000. |
-| `fall to <anchor>` or `… for <N>s` | The camera falls to a lower anchor under gravity. No speed, no ease. |
-| `slide left\|right <speed> for <N>s` | The camera moves sideways without turning: 0.5 / 1 / 2 m/s. |
-| `shake <speed> for <N>s` | The camera shakes (2 / 5 / 12 cm) and settles back exactly. May accompany another camera move. |
-| `show <object>`, `hide <object>` | Instant. |
-| `brighten <light> to <N>% for <N>s`, `dim <light> to <N>% for <N>s` | Changes the level. |
-| `play <sound>`, `stop <sound>` | Instant. |
-| `fade <sound> to <N>% for <N>s` | Changes the volume. Does not stop the sound. |
-| `cue <name>` | Marks an instant the application is told about. |
-| `wait for <event>` | Pauses until the application signals the event. Adds no time. |
-| `meanwhile <action>` | Starts the action when the last action without `meanwhile` started. |
-
-Two actions may not drive the same thing at the same time. `zoom` may accompany another camera move.
-
-## More diagnostics
-
-| Code | Meaning |
-|---|---|
 | K015 | Unknown object, light or sound |
 | K016 | Two actions drive the same thing at the same time |
 | K017 | `meanwhile` with nothing to accompany |
@@ -127,14 +106,24 @@ Two actions may not drive the same thing at the same time. `zoom` may accompany 
 | K020 | `transition` misplaced, or longer than its scene |
 | K021 | Two scenes with the same name |
 | K022 | `fall` or `drop` to an anchor that is not lower |
+| W001 | Field of view clamped to 10–120 |
+| W002 | Camera distance clamped to 0.1 m |
 | W003 | Light level, sound volume or object size clamped |
 | W004 | `dim` used to raise a level, `brighten` to lower one, or `grow` / `shrink` the wrong way |
 
-Details: [spec/v1.0/errors.md](../spec/v1.0/errors.md).
+Details and examples: [spec/errors.md](../spec/errors.md).
 
 ## IR and baked tracks
 
-`kinema compile --v1` emits IR 1.0.0 ([schema](../spec/v1.0/ir.schema.json)): a list of scenes, each with
+`kinema compile` emits IR 1.0.0 ([schema](../spec/ir.schema.json)): a list of scenes, each with
 its camera moves, the actions of every object, light and sound, and its cues and gates.
-`kinema bake` samples that at a frame rate into plain tracks ([schema](../spec/v1.0/baked.schema.json))
+`kinema bake` samples that at a frame rate into plain tracks ([schema](../spec/baked.schema.json))
 for engines that do not implement the language.
+
+Runtimes read the IR or the baked tracks; they never read source.
+
+## Known limits
+
+- Roll is not defined when the camera looks straight up or down.
+- Tilt is not clamped at vertical.
+- Diagnostics point at the start of the statement, not at the offending word.

@@ -1,6 +1,6 @@
 // Kinema for C++: plays a compiled Kinema script. One header, C++17, standard library only.
 //
-// A compiled script (`kinema compile shot.kinema --v1 -o shot.ir.json`) is a function from time to
+// A compiled script (`kinema compile shot.kinema -o shot.ir.json`) is a function from time to
 // state: where the camera is, and how each object, light and sound stands. This header is that
 // function. What you do with the state is up to your program: move a camera in an engine, draw a
 // frame, write keyframes.
@@ -13,7 +13,7 @@
 //     s.camera.fov;                                    // vertical field of view, degrees
 //     s.objects.at("door").rotation;                   // degrees about the vertical axis
 //
-// This is a level 2 adapter (spec/v1.0/ADAPTERS.md): it computes every value itself from the IR, with
+// This is a level 2 adapter (spec/ADAPTERS.md): it computes every value itself from the IR, with
 // the arithmetic of the reference runtime (packages/runtime, packages/compiler/src/geometry.ts).
 
 #ifndef KINEMA_HPP
@@ -477,7 +477,7 @@ inline Json list3(const Vec3& v) { Json j = Json::array(); for (double n : v) j.
  */
 class Sampler {
  public:
-  explicit Sampler(Json ir, const Points& anchors = {}, const Points& objectPositions = {}) : ir_(std::make_shared<Json>(asV1(std::move(ir)))) {
+  explicit Sampler(Json ir, const Points& anchors = {}, const Points& objectPositions = {}) : ir_(std::make_shared<Json>(checked(std::move(ir)))) {
     duration_ = ir_->num("duration");
     for (const Json& s : ir_->at("scenes").items) {
       samplers_.push_back(std::make_shared<detail::SceneSampler>(s, anchors, objectPositions));
@@ -489,7 +489,7 @@ class Sampler {
   static Sampler fromText(const std::string& json, const Points& anchors = {}, const Points& objectPositions = {}) {
     return Sampler(Json::parse(json), anchors, objectPositions);
   }
-  /** Reads a compiled script from a file (`kinema compile file.kinema --v1 -o file.ir.json`). */
+  /** Reads a compiled script from a file (`kinema compile file.kinema -o file.ir.json`). */
   static Sampler fromFile(const std::string& path, const Points& anchors = {}, const Points& objectPositions = {}) {
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("Kinema: cannot open " + path);
@@ -527,7 +527,7 @@ class Sampler {
     return out;
   }
 
-  /** The whole script as rows at a fixed frame rate: the baked-tracks form (spec/v1.0/ADAPTERS.md). */
+  /** The whole script as rows at a fixed frame rate: the baked-tracks form (spec/ADAPTERS.md). */
   Json bake(double fps = 30) const {
     if (!(fps > 0 && fps <= 1000)) throw std::runtime_error("Kinema: fps must be a number from just above 0 to 1000.");
     using detail::r6;
@@ -604,21 +604,10 @@ class Sampler {
   }
 
  private:
-  /** A Kinema 0.1 document is one scene of a 1.0 document. */
-  static Json asV1(Json ir) {
-    if (ir.type != Json::Type::Object || ir.str("language", "") != "kinema")
-      throw std::runtime_error("Kinema: this is not compiled Kinema (run: kinema compile file.kinema --v1).");
-    if (ir.has("scenes")) return ir;
-    Json transition = Json::object();
-    transition.set("type", "cut"); transition.set("duration", 0);
-    Json scene = Json::object();
-    scene.set("name", ir.at("scene")); scene.set("start", 0); scene.set("end", ir.at("duration")); scene.set("duration", ir.at("duration"));
-    scene.set("transition", std::move(transition)); scene.set("anchors", ir.at("anchors")); scene.set("camera", ir.at("camera"));
-    Json scenes = Json::array();
-    scenes.push(std::move(scene));
-    Json out = Json::object();
-    out.set("language", "kinema"); out.set("spec", "1.0.0"); out.set("duration", ir.at("duration")); out.set("scenes", std::move(scenes));
-    return out;
+  static Json checked(Json ir) {
+    if (ir.type != Json::Type::Object || ir.str("language", "") != "kinema" || !ir.has("scenes"))
+      throw std::runtime_error("Kinema: this is not compiled Kinema (run: kinema compile file.kinema).");
+    return ir;
   }
 
   // Shared, so a Sampler can be copied cheaply and the lanes' pointers into the IR stay valid.

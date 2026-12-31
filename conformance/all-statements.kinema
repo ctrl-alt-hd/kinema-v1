@@ -1,4 +1,4 @@
-# Every statement kind in Kinema v0.1.
+# Every camera statement.
 scene "all-statements"
 world "./worlds/studio.js"
 

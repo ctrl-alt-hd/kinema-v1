@@ -3,8 +3,8 @@
 import json, os
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 for src, dst, name in [
-    ("spec/v1.0/ir.schema.json", "packages/compiler/src/ir-schema-v1.ts", "irSchemaV1"),
-    ("spec/v1.0/script.schema.json", "packages/compiler/src/script-schema.ts", "scriptSchema"),
+    ("spec/ir.schema.json", "packages/compiler/src/ir-schema.ts", "irSchema"),
+    ("spec/script.schema.json", "packages/compiler/src/script-schema.ts", "scriptSchema"),
 ]:
     doc = json.load(open(os.path.join(root, src)))
     body = json.dumps(doc, indent=2, ensure_ascii=False)
