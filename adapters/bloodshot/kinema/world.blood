@@ -144,8 +144,11 @@ priv fn World.find_lamps(mut w: World, doc: Doc) {
         let l = all.lights[ref_.light]
         let white = if l.color.len() == 3 { bloodshot.v3(l.color[0], l.color[1], l.color[2]) } else { bloodshot.v3(1.0, 1.0, 1.0) }
         let cone = l.spot ?? DocSpot {}
+        // Light from a lamp thins out with the square of the distance, and `scale` stretches every
+        // distance. Sunlight is the same everywhere.
+        let reach = if l.type == "directional" { 1.0f32 } else { w.scale * w.scale }
         w.lamps.push(Lamp {
-            name: w.parts[i].name.clone(), part: .Some(i), color: white.mul(l.intensity)
+            name: w.parts[i].name.clone(), part: .Some(i), color: white.mul(l.intensity * reach)
             kind: if l.type == "directional" { LampKind.Sun } else if l.type == "spot" { LampKind.Spot } else { LampKind.Point }
             inner_cos: std.f32.cos(cone.innerConeAngle), outer_cos: std.f32.cos(cone.outerConeAngle)
         })

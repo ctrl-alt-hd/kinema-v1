@@ -1,6 +1,7 @@
 // The checks that need Bloodshot itself:  npm run test:bloodshot -- <your copy of Bloodshot>
-// 1. Kinema's runtime check: what the film shows at every row of the reference tracks.
-// 2. Every part of a model, at several moments, stands where Three.js puts it for the same script.
+// 1. A model enlarged with --scale gives the same picture as one built at that size.
+// 2. Kinema's runtime check: what the film shows at every row of the reference tracks.
+// 3. Every part of a model, at several moments, stands where Three.js puts it for the same script.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,9 +22,18 @@ try {
   writeFileSync(at("room.glb"), model);
   writeFileSync(at("room.kinema"), SCRIPT);
   // The command itself: copies the film in, builds it and draws one picture.
-  execFileSync("npx", ["tsx", join(root, "adapters/bloodshot/src/bin.ts"), at("room.kinema"), "--model", at("room.glb"), "--bloodshot", home,
-    "-o", at("room.png"), "--samples", "4", "--", "--size", "320x180", "--scale", "1", "--at", "1s"], { stdio: "inherit" });
-  if (readFileSync(at("room.png")).readUInt32BE(16) !== 320) throw new Error("the picture is not 320 wide");
+  const picture = (name: string, scale: string): Buffer => {
+    execFileSync("npx", ["tsx", join(root, "adapters/bloodshot/src/bin.ts"), at("room.kinema"), "--model", at(`${name}.glb`), "--bloodshot", home,
+      "--scale", scale, "-o", at(`${name}.png`), "--samples", "16", "--", "--size", "320x180", "--scale", "1", "--at", "1s"], { stdio: "inherit" });
+    return execFileSync("ffmpeg", ["-loglevel", "error", "-i", at(`${name}.png`), "-f", "rawvideo", "-pix_fmt", "gray", "-"]);
+  };
+  // The same room built 100 times smaller, and enlarged with --scale, gives the same picture: places and light.
+  writeFileSync(at("small.glb"), litRoom(0.01));
+  const normal = picture("room", "1"), enlarged = picture("small", "100");
+  if (normal.length !== 320 * 180) throw new Error("the picture is not 320 by 180");
+  const apart = normal.reduce((sum, v, i) => sum + Math.abs(v - enlarged[i]), 0) / normal.length;
+  if (apart > 1.5) throw new Error(`the enlarged room looks different: ${apart.toFixed(1)} of 255 per pixel`);
+  console.log(`An enlarged model gives the same picture (${apart.toFixed(2)} of 255 per pixel apart).`);
 
   const references = join(root, "conformance/baked");
   const samples = mkdtempSync(at("samples-"));

@@ -92,5 +92,5 @@ the rest plays.
 npm run test:bloodshot -- ../bloodshot
 ```
 
-It draws a picture, takes Kinema's [runtime check](../../conformance/README.md) (7 of 7 scripts, sound
+It draws a room at two sizes and compares the pictures, takes Kinema's [runtime check](../../conformance/README.md) (7 of 7 scripts, sound
 included), and compares where every part of a test room stands with Three.js at seven moments.

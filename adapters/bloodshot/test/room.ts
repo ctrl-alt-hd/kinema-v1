@@ -2,7 +2,8 @@
 import { writeScene } from "@kinema/adapter-gltf";
 import { demoScene } from "../../gltf/test/fixture.js";
 
-export function litRoom(): Uint8Array {
+/** `size` 0.01 is the same room, lights included, built 100 times smaller. */
+export function litRoom(size = 1): Uint8Array {
   const scene = demoScene();
   const at = scene.json.nodes.length;
   scene.json.nodes.push(
@@ -18,6 +19,14 @@ export function litRoom(): Uint8Array {
     { type: "point", color: [1, 0.85, 0.7], intensity: 40 },
     { type: "spot", color: [0.7, 0.8, 1], intensity: 200, spot: { innerConeAngle: 0.3, outerConeAngle: 0.45 } },
   ] } };
+  if (size !== 1) {
+    for (const root of scene.json.scenes[0].nodes) {
+      const node = scene.json.nodes[root];
+      node.translation = node.translation.map((v: number) => v * size);
+      node.scale = (node.scale ?? [1, 1, 1]).map((v: number) => v * size);
+    }
+    for (const light of scene.json.extensions.KHR_lights_punctual.lights) light.intensity *= size * size;
+  }
   return writeScene(scene);
 }
 
