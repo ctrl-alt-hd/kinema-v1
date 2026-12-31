@@ -14,7 +14,7 @@ There are two ways in. An adapter picks one.
 | The adapter computes | nothing: it applies rows | every value, from the IR's moves and actions |
 | Seeking | between rows, by blending | exact at any time |
 | Suited to | timelines, exporters, engines that do not run JavaScript | interactive runtimes |
-| In this repository | Blender, glTF; Unity, Unreal and After Effects skeletons | `@kinema/runtime`, and on it Three.js and Remotion; Python; C++ |
+| In this repository | Blender, glTF, Bloodshot; Unity, Unreal and After Effects skeletons | `@kinema/runtime`, and on it Three.js and Remotion; Python; C++ |
 
 Both levels have the same duties (§3) and take the same check (§5).
 
@@ -121,6 +121,7 @@ same scripts, so the check also covers its own arithmetic.
 | `packages/runtime-cpp` | 2 | One C++17 header, standard library only. Passes the runtime check (GCC, Clang). Not yet used in a real engine. |
 | `packages/runtime-blender` | 1 | Passes the runtime check in Blender 5.3.1, without sounds. Fades and gates become markers. |
 | `adapters/gltf` | 1 | Exporter. Passes the Khronos glTF validator; camera checked against Three.js. Not put through the runtime check: nothing here plays the file back. |
+| `adapters/bloodshot` | 1 | A film for Bloodshot, written in Blood. Passes the runtime check in Bloodshot 0.1.0, and places a model's parts where Three.js does. Fades are cuts; waits become markers. |
 | `adapters/unity` | 1 | Skeleton. Not compiled or run. |
 | `adapters/unreal` | 1 | Skeleton. Not compiled or run. |
 | `adapters/after-effects` | 1 | Skeleton. Not run. |

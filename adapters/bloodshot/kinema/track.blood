@@ -1,0 +1,159 @@
+/// Kinema baked tracks: what `kinema bake` writes, read and sampled at any time.
+/// The format is in spec/ADAPTERS.md of the Kinema repository. Meters, degrees, seconds, percent.
+namespace bloodshot.kinema
+
+@derive(std.Json)
+pub struct CameraTrack { pub position: Vec<Vec<f64>>, pub target: Vec<Vec<f64>>, pub fov: Vec<f64> }
+/// A null position means the script has not placed the object: it stays where the model has it.
+@derive(std.Json)
+pub struct ObjectTrack {
+    pub position: Vec<Option<Vec<f64>>>, pub rotation: Vec<f64>, pub scale: Vec<f64>, pub visible: Vec<bool>
+}
+@derive(std.Json)
+pub struct LightTrack { pub level: Vec<f64> }
+@derive(std.Json)
+pub struct Play { pub start: f64, pub end: Option<f64> }
+@derive(std.Json)
+pub struct SoundTrack { pub volume: Vec<f64>, pub plays: Vec<Play> }
+@derive(std.Json)
+pub struct Transition { @std.Json(rename: "type") pub kind: str, pub duration: f64 }
+@derive(std.Json)
+pub struct SceneTrack {
+    pub name: str, pub start: f64, pub end: f64, pub transition: Transition, pub times: Vec<f64>
+    pub camera: CameraTrack, pub objects: Map<str, ObjectTrack>
+    pub lights: Map<str, LightTrack>, pub sounds: Map<str, SoundTrack>
+}
+@derive(std.Json)
+pub struct Event { @std.Json(rename: "type") pub kind: str, pub name: str, pub scene: str, pub time: f64 }
+@derive(std.Json)
+pub struct Script {
+    pub format: str, pub version: str, pub fps: f64, pub duration: f64
+    pub scenes: Vec<SceneTrack>, pub events: Vec<Event>
+}
+
+/// A place between two rows of one scene.
+@derive(Copy)
+pub struct Moment { pub scene: u64, pub row: u64, pub next: u64, pub mix: f64 }
+
+@derive(Copy)
+pub struct ObjectState { pub position: Option<bloodshot.V3>, pub rotation: f64, pub scale: f64, pub visible: bool }
+
+// Film time is whole nanoseconds and rows are whole microseconds. A frame that lands
+// this close to a row is on it, so a step (a cut, `show`, `hide`) is never a frame late.
+priv const ON_ROW_S: f64 = 0.000002
+
+priv fn bad(detail: str) -> bloodshot.Error { bloodshot.Error { kind: bloodshot.ErrorKind.Io, detail: "Kinema: $detail" } }
+
+/// Read a baked script, and refuse one whose tracks do not have a value for every row.
+pub fn Script.parse(text: str) -> Script fails { bloodshot.Error } {
+    let script = try { std.json.decode<Script>(text)? } catch {
+        std.json.Bad { at, .. } => fail bad("this is not a baked script (JSON error at byte $at). Make one with: kinema bake shot.kinema")
+    }
+    if script.format != "kinema-baked" || script.version != "1.0.0" || script.scenes.len() == 0 {
+        fail bad("this is not a baked script for Kinema 1.0")
+    }
+    for scene in script.scenes {
+        let n = scene.times.len()
+        let whole = n > 0 && scene.camera.position.len() == n && scene.camera.target.len() == n && scene.camera.fov.len() == n
+        for p in scene.camera.position { whole = whole && p.len() == 3 }
+        for p in scene.camera.target { whole = whole && p.len() == 3 }
+        for (_, o) in scene.objects.entries() {
+            whole = whole && o.position.len() == n && o.rotation.len() == n && o.scale.len() == n && o.visible.len() == n
+            for p in o.position { if p is .Some(at) { whole = whole && at.len() == 3 } }
+        }
+        for (_, l) in scene.lights.entries() { whole = whole && l.level.len() == n }
+        for (_, s) in scene.sounds.entries() { whole = whole && s.volume.len() == n }
+        if !whole { fail bad("scene ${scene.name} has a track with missing rows") }
+    }
+    script
+}
+
+pub fn to_ns(seconds: f64) -> u64 { if seconds <= 0.0 { 0 } else { std.f64.round(seconds * 1.0e9).to_u64() } }
+
+/// Where a file time falls. The last scene also owns the final instant.
+pub fn Script.at(script: Script, t: f64) -> Moment {
+    let scene = 0u64
+    for i in 1..script.scenes.len() { if script.scenes[i].start <= t + ON_ROW_S { scene = i } }
+    script.within(scene, t - script.scenes[scene].start)
+}
+
+/// A time inside one scene, held at its first and last row. Use it for the far end of an
+/// exposure, which must not reach into the next scene.
+pub fn Script.within(script: Script, scene: u64, local: f64) -> Moment {
+    let times = script.scenes[scene].times
+    let lo = 0u64
+    let hi = times.len()
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2
+        if times[mid] <= local + ON_ROW_S { lo = mid } else { hi = mid }
+    }
+    if lo + 1 >= times.len() { return Moment { scene, row: lo, next: lo, mix: 0.0 } }
+    let mix = (local - times[lo]) / (times[lo + 1] - times[lo])
+    Moment { scene, row: lo, next: lo + 1, mix: if mix < 0.0 { 0.0 } else if mix > 1.0 { 1.0 } else { mix } }
+}
+
+priv fn blend(track: Vec<f64>, m: Moment) -> f64 { track[m.row] + (track[m.next] - track[m.row]) * m.mix }
+priv fn blend3(a: Vec<f64>, b: Vec<f64>, u: f64) -> bloodshot.V3 {
+    bloodshot.v3((a[0] + (b[0] - a[0]) * u).to_f32(), (a[1] + (b[1] - a[1]) * u).to_f32(), (a[2] + (b[2] - a[2]) * u).to_f32())
+}
+
+/// The camera, in focus on the point it looks at.
+pub fn Script.camera(script: Script, m: Moment) -> bloodshot.Camera3D {
+    let c = script.scenes[m.scene].camera
+    let eye = blend3(c.position[m.row], c.position[m.next], m.mix)
+    let target = blend3(c.target[m.row], c.target[m.next], m.mix)
+    bloodshot.Camera3D { eye, target, fov_y_deg: blend(c.fov, m).to_f32(), focus_distance: eye.distance(target) }
+}
+
+/// An object's state, or `.None` when this scene does not declare it.
+pub fn Script.object(script: Script, m: Moment, name: str) -> Option<ObjectState> {
+    let .Some(o) = script.scenes[m.scene].objects.get_view(name) else { return .None }
+    let position: Option<bloodshot.V3> = match (o.position[m.row], o.position[m.next]) {
+        (.Some(a), .Some(b)) => .Some(blend3(a, b, m.mix))
+        (.Some(a), .None) => .Some(blend3(a, a, 0.0))
+        _ => .None
+    }
+    .Some(ObjectState { position, rotation: blend(o.rotation, m), scale: blend(o.scale, m), visible: o.visible[m.row] })
+}
+
+/// A light's level as a factor: 1 is the light as the film has it.
+pub fn Script.light(script: Script, m: Moment, name: str) -> f32 {
+    let .Some(l) = script.scenes[m.scene].lights.get_view(name) else { return 1.0 }
+    (blend(l.level, m) / 100.0).to_f32()
+}
+
+priv const SILENT_DB: f32 = -120.0
+priv fn decibels(percent: f64) -> f32 {
+    if percent <= 0.0001 { SILENT_DB } else { (20.0 * std.f64.log10(percent / 100.0)).to_f32() }
+}
+
+/// One clip for each time a sound plays, from `folder/<name>.wav`, following its volume row by row.
+pub fn Script.sounds(script: Script, folder: str) -> Vec<bloodshot.AudioClip> {
+    let clips: Vec<bloodshot.AudioClip> = []
+    for scene in script.scenes {
+        for (name, sound) in scene.sounds.entries() {
+            for play in sound.plays {
+                let end = play.end ?? (scene.end - scene.start)
+                if end <= play.start { continue }
+                let keys: Vec<bloodshot.GainKey> = []
+                let n = scene.times.len()
+                for i in 0..n {
+                    // Rows from the one at or before the start to the one at or after the end.
+                    if i + 1 < n && scene.times[i + 1] <= play.start { continue }
+                    if i > 0 && scene.times[i - 1] >= end { break }
+                    let t = scene.times[i]
+                    let level = if t < play.start && i + 1 < n {
+                        let u = (play.start - t) / (scene.times[i + 1] - t)
+                        sound.volume[i] + (sound.volume[i + 1] - sound.volume[i]) * u
+                    } else { sound.volume[i] }
+                    keys.push(bloodshot.GainKey { at_ns: to_ns(t - play.start), gain_db: decibels(level) })
+                }
+                clips.push(bloodshot.AudioClip {
+                    id: bloodshot.ClipId { raw: clips.len().to_u32() }, path: "$folder/$name.wav"
+                    start_ns: to_ns(scene.start + play.start), src_out_ns: .Some(to_ns(end - play.start)), gain_keys: move keys
+                })
+            }
+        }
+    }
+    clips
+}

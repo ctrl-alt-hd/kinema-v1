@@ -1,0 +1,17 @@
+{
+  "name": "@kinema/adapter-bloodshot",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "description": "Renders a Kinema script in a 3D model with Bloodshot.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kinema/adapter-gltf": "1.0.0-beta.1",
+    "@kinema/compiler": "1.0.0-beta.1",
+    "@kinema/runtime": "1.0.0-beta.1"
+  }
+}

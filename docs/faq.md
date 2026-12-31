@@ -40,6 +40,10 @@ conformance check in Blender 5.3.1. It does not play sound, and fades and waits 
 
 glTF: `adapters/gltf` exports a script as a glTF 2.0 animation that any glTF viewer can play.
 
+Bloodshot, the film studio written in the Blood language: yes. `adapters/bloodshot` renders a script in a
+`.glb` model as a film with sound, and it passes the runtime conformance check in Bloodshot 0.1.0. Kinema
+does not read Blood code: Kinema gives the directions and Bloodshot makes the picture.
+
 Unity, Unreal Engine and After Effects: there is a starting point for each in `adapters/`, written against
 the adapter protocol. They have not been compiled or run, and each says so. They are for whoever takes
 that adapter on.

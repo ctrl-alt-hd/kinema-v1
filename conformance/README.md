@@ -84,6 +84,7 @@ A listing is removed if the check can no longer be reproduced. While 1.0 is a be
 | `packages/compiler` (`compile`) | this repository | Kinema 1.0 (beta) conforming (compiler) | every commit, `npm test` |
 | `packages/runtime-three` | this repository | Kinema 1.0 (beta) conforming (runtime) | every commit, `npm test` |
 | `packages/runtime-blender` | this repository | Kinema 1.0 (beta) conforming (runtime, without sounds) | Blender 5.3.1, `npm run test:blender` |
+| `adapters/bloodshot` | this repository | Kinema 1.0 (beta) conforming (runtime) | Bloodshot 0.1.0 (commit `7a3ff70`), `npm run test:bloodshot` |
 
 There are no independent implementations yet. The first one gets the next row.
 
@@ -92,6 +93,7 @@ There are no independent implementations yet. The first one gets the next row.
 ```bash
 npm run conformance     # reference compiler and sampler against everything above
 npm run test:blender    # needs `pip install bpy`
+npm run test:bloodshot -- ../bloodshot    # needs a copy of Bloodshot that is set up
 ```
 
 `conformance/build-baked.ts` regenerates the runtime reference files from the reference sampler. They

@@ -1,0 +1,98 @@
+/// `kinema sample in.baked.json out.baked.json`: what this film shows at every row, for Kinema's
+/// runtime check. Values are read back from what is given to Bloodshot, not copied from the input:
+/// the camera, the matrix of each object, the audio clips and the film times of the events.
+namespace bloodshot.kinema
+
+@derive(std.Json)
+priv struct Units { length: str = "m", angle: str = "deg", up: str = "+y", handedness: str = "right", level: str = "%" }
+@derive(std.Json)
+priv struct Shown {
+    format: str, version: str, units: Units, fps: f64, duration: f64
+    scenes: Vec<SceneTrack>, events: Vec<Event>
+}
+
+priv fn triple(p: bloodshot.V3) -> Vec<f64> { [p.x.to_f64(), p.y.to_f64(), p.z.to_f64()] }
+
+priv fn show_object(script: Script, m: Moment, name: str, mut into: ObjectTrack) {
+    let state = script.object(m, name) ?? ObjectState { position: .None, rotation: 0.0, scale: 100.0, visible: true }
+    // A stand-in with a turn and a size of its own: the script's state goes on top of both.
+    let own = bloodshot.Transform3D {}.yaw(0.5).scaled(2.0, 2.0, 2.0)
+    let pose = directed_pose(own, state)
+    let turn = (std.f32.atan2(0.0 - pose.x.z, pose.x.x).to_f64() - 0.5) * 180.0 / std.f64.PI
+    into.position.push(if state.position is .Some(_) { .Some(triple(pose.origin)) } else { .None })
+    // A matrix has no whole turns: take those from the state.
+    into.rotation.push(turn + 360.0 * std.f64.round((state.rotation - turn) / 360.0))
+    into.scale.push(pose.y.length().to_f64() * 50.0)
+    into.visible.push(state.visible)
+}
+
+priv fn shown(script: Script) -> Shown {
+    let scenes: Vec<SceneTrack> = []
+    let clips = script.sounds("sounds")
+    for i in 0..script.scenes.len() {
+        let scene = script.scenes[i]
+        let camera = CameraTrack { position: [], target: [], fov: [] }
+        let objects: Map<str, ObjectTrack> = Map.new()
+        let lights: Map<str, LightTrack> = Map.new()
+        let sounds: Map<str, SoundTrack> = Map.new()
+        for (name, _) in scene.objects.entries() {
+            let track = ObjectTrack { position: [], rotation: [], scale: [], visible: [] }
+            for t in scene.times { show_object(script, script.within(i, t), name, mut track) }
+            objects.insert(name.clone(), move track)
+        }
+        for (name, _) in scene.lights.entries() {
+            let level: Vec<f64> = []
+            for t in scene.times { level.push(script.light(script.within(i, t), name).to_f64() * 100.0) }
+            lights.insert(name.clone(), LightTrack { level: move level })
+        }
+        for (name, sound) in scene.sounds.entries() {
+            let plays: Vec<Play> = []
+            // Between plays nothing is heard, and there is no clip to read a volume from.
+            let volume = sound.volume.clone()
+            for clip in clips {
+                let start = clip.start_ns.to_f64() / 1.0e9 - scene.start
+                let end = start + (clip.src_out_ns ?? 0u64).to_f64() / 1.0e9
+                if clip.path != "sounds/$name.wav" || start < -0.000001 || start >= scene.end - scene.start { continue }
+                for k in clip.gain_keys {
+                    for r in 0..scene.times.len() {
+                        if std.f64.abs(scene.times[r] - start - k.at_ns.to_f64() / 1.0e9) < 0.000001 {
+                            volume[r] = if k.gain_db <= SILENT_DB { 0.0 } else { 100.0 * std.f64.pow(10.0, k.gain_db.to_f64() / 20.0) }
+                        }
+                    }
+                }
+                plays.push(Play { start, end: if end >= scene.end - scene.start - 0.000001 { .None } else { .Some(end) } })
+            }
+            sounds.insert(name.clone(), SoundTrack { volume: move volume, plays: move plays })
+        }
+        for t in scene.times {
+            let c = script.camera(script.within(i, t))
+            camera.position.push(triple(c.eye))
+            camera.target.push(triple(c.target))
+            camera.fov.push(c.fov_y_deg.to_f64())
+        }
+        scenes.push(SceneTrack {
+            name: scene.name.clone(), start: scene.start, end: scene.end, times: scene.times.clone()
+            transition: Transition { kind: scene.transition.kind.clone(), duration: scene.transition.duration }
+            camera: move camera, objects: move objects, lights: move lights, sounds: move sounds
+        })
+    }
+    let events: Vec<Event> = []
+    for e in script.events {
+        events.push(Event { kind: e.kind.clone(), name: e.name.clone(), scene: e.scene.clone(), time: to_ns(e.time).to_f64() / 1.0e9 })
+    }
+    Shown {
+        format: script.format.clone(), version: script.version.clone(), units: Units {}, fps: script.fps
+        duration: script.duration, scenes: move scenes, events: move events
+    }
+}
+
+pub fn run_sample(from: str, to: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    try {
+        let script = Script.parse(read_text(from)?)?
+        std.sys.Fs.write_atomic(to, std.json.encode(shown(script)))?
+        0u8
+    } catch {
+        bloodshot.Error { detail, .. } => { std.sys.Stdio.eprintln(detail); 1u8 }
+        std.sys.IoError { .. } => { std.sys.Stdio.eprintln("Kinema: cannot write $to"); 1u8 }
+    }
+}

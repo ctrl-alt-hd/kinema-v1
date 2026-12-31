@@ -1,0 +1,309 @@
+/// The model a script plays in: its parts and lights by name, and where each is at a moment.
+/// Bloodshot's own reader loads the meshes. It keeps neither the tree above a mesh nor the
+/// file's lights, so those are read here from the same file.
+namespace bloodshot.kinema
+
+@derive(std.Json)
+priv struct DocLightRef { light: u64 }
+@derive(std.Json)
+priv struct DocNodeExt { KHR_lights_punctual: Option<DocLightRef> }
+@derive(std.Json)
+priv struct DocNode {
+    name: str = ""
+    children: Vec<u64> = []
+    mesh: Option<u64>
+    matrix: Option<Vec<f32>>, translation: Option<Vec<f32>>, rotation: Option<Vec<f32>>, scale: Option<Vec<f32>>
+    extensions: Option<DocNodeExt>
+}
+@derive(std.Json)
+priv struct DocSpot { innerConeAngle: f32 = 0.0, outerConeAngle: f32 = 0.7853982 }
+@derive(std.Json)
+priv struct DocLight { type: str, color: Vec<f32> = [], intensity: f32 = 1.0, spot: Option<DocSpot> }
+@derive(std.Json)
+priv struct DocLights { lights: Vec<DocLight> = [] }
+@derive(std.Json)
+priv struct DocExt { KHR_lights_punctual: Option<DocLights> }
+@derive(std.Json)
+priv struct DocAttributes { POSITION: Option<u64> }
+@derive(std.Json)
+priv struct DocPrimitive { attributes: DocAttributes }
+@derive(std.Json)
+priv struct DocMesh { primitives: Vec<DocPrimitive> = [] }
+@derive(std.Json)
+priv struct DocAccessor { min: Vec<f32> = [], max: Vec<f32> = [] }
+@derive(std.Json)
+priv struct DocScene { nodes: Vec<u64> = [] }
+@derive(std.Json)
+priv struct Doc {
+    scene: u64 = 0, scenes: Vec<DocScene> = [], nodes: Vec<DocNode> = []
+    meshes: Vec<DocMesh> = [], accessors: Vec<DocAccessor> = [], extensions: Option<DocExt>
+}
+
+@derive(Copy)
+priv enum LampKind { Point, Spot, Sun, Panel }
+/// A light by name. `size` and `aim` are for the studio panels a model without lights gets.
+priv struct Lamp {
+    name: str, kind: LampKind, part: Option<u64>, color: bloodshot.V3
+    inner_cos: f32 = 1.0, outer_cos: f32 = -1.0
+    at: bloodshot.V3 = bloodshot.V3 { x: 0.0, y: 0.0, z: 0.0 }
+    aim: bloodshot.V3 = bloodshot.V3 { x: 0.0, y: 0.0, z: 0.0 }
+    size: f32 = 0.0
+}
+/// Parts are in tree order: a part comes after the part it hangs from.
+priv struct Part { name: str, node: u64, parent: Option<u64>, local: bloodshot.Transform3D, directed: bool = false }
+
+/// Where a part is, and whether it shows.
+@derive(Copy)
+pub struct Placed { pub pose: bloodshot.Transform3D, pub visible: bool }
+
+pub struct World {
+    priv parts: Vec<Part>
+    priv part_of: Vec<u64>
+    priv meshes: Vec<bloodshot.GlbInstance3D>
+    priv lamps: Vec<Lamp>
+    priv scale: f32
+    priv panel: bloodshot.MeshId
+    /// Names the script declares and the model does not have.
+    pub missing: Vec<str>
+}
+
+/// A name as a Kinema script can write it: "my cup" is `my_cup`.
+priv fn script_name(name: str) -> str {
+    let out = ""
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        let letter = (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8)
+        let digit = b >= 48u8 && b <= 57u8
+        if letter || digit || b == 95u8 || b == 45u8 { out = "$out${name[i..i + 1]}" } else { out = "${out}_" }
+    }
+    out
+}
+
+priv fn local_pose(n: DocNode) -> bloodshot.Transform3D {
+    if n.matrix is .Some(m) {
+        return bloodshot.Transform3D {
+            x: bloodshot.v3(m[0], m[1], m[2]), y: bloodshot.v3(m[4], m[5], m[6])
+            z: bloodshot.v3(m[8], m[9], m[10]), origin: bloodshot.v3(m[12], m[13], m[14])
+        }
+    }
+    let pose = bloodshot.Transform3D {}
+    if n.rotation is .Some(q) { pose = bloodshot.Transform3D.quaternion(bloodshot.v3(q[0], q[1], q[2]), q[3]) }
+    if n.scale is .Some(s) { pose = pose.scaled(s[0], s[1], s[2]) }
+    if n.translation is .Some(t) { pose.origin = bloodshot.v3(t[0], t[1], t[2]) }
+    pose
+}
+
+/// The JSON of a `.gltf`, or the first chunk of a `.glb`. Bloodshot's reader has already accepted the file.
+priv fn read_doc(data: [u8]) -> Doc fails { bloodshot.Error } {
+    let glb = data.len >= 20 && std.bytes.load_u32_le(data, 0) == 0x46546C67u32
+    let json = if glb { data[20..20 + std.bytes.load_u32_le(data, 12).to_u64()] } else { data }
+    try { std.json.decode_bytes<Doc>(json)? } catch {
+        std.json.Bad { at, .. } => fail bloodshot.Error { kind: bloodshot.ErrorKind.Io, detail: "Kinema: cannot read the model's parts (JSON error at byte $at)" }
+    }
+}
+
+/// Load a `.glb` or `.gltf` and find in it what the script declares. `scale` is meters per unit of the model.
+pub fn World.load(mut g: bloodshot.Geometry3D, path: str, scale: f32, script: Script) -> World
+    needs { std.sys.Fs } fails { bloodshot.Error } {
+    let meshes = bloodshot.load_gltf_file(mut g, path)?
+    let data = try { std.sys.Fs.read(path)? } catch {
+        std.sys.IoError { .. } => fail bloodshot.Error { kind: bloodshot.ErrorKind.Io, detail: "Kinema: cannot read $path" }
+    }
+    let doc = read_doc(data.view_of())?
+    let parts: Vec<Part> = []
+    let part_of: Vec<u64> = Vec.filled(doc.nodes.len(), 0u64)
+    let open: Vec<(u64, Option<u64>)> = []
+    let roots = doc.scenes[doc.scene].nodes
+    for i in 0..roots.len() { open.push((roots[roots.len() - 1 - i], .None)) }
+    while open.len() > 0 {
+        let (node, parent) = open[open.len() - 1]
+        open.truncate(open.len() - 1)
+        let n = doc.nodes[node]
+        part_of[node] = parts.len()
+        for i in 0..n.children.len() { open.push((n.children[n.children.len() - 1 - i], .Some(parts.len()))) }
+        parts.push(Part { name: script_name(n.name), node, parent, local: local_pose(n) })
+    }
+    let world = World {
+        parts: move parts, part_of: move part_of, meshes: move meshes, lamps: [], scale
+        panel: g.add(bloodshot.Mesh3D.panel()), missing: []
+    }
+    world.find_lamps(doc)
+    if world.lamps.len() == 0 { world.add_studio(doc) }
+    world.bind(script)
+    world
+}
+
+priv fn World.find_lamps(mut w: World, doc: Doc) {
+    let .Some(ext) = doc.extensions else { return }
+    let .Some(all) = ext.KHR_lights_punctual else { return }
+    for i in 0..w.parts.len() {
+        let n = doc.nodes[w.parts[i].node]
+        let .Some(e) = n.extensions else { continue }
+        let .Some(ref_) = e.KHR_lights_punctual else { continue }
+        if ref_.light >= all.lights.len() { continue }
+        let l = all.lights[ref_.light]
+        let white = if l.color.len() == 3 { bloodshot.v3(l.color[0], l.color[1], l.color[2]) } else { bloodshot.v3(1.0, 1.0, 1.0) }
+        let cone = l.spot ?? DocSpot {}
+        w.lamps.push(Lamp {
+            name: w.parts[i].name.clone(), part: .Some(i), color: white.mul(l.intensity)
+            kind: if l.type == "directional" { LampKind.Sun } else if l.type == "spot" { LampKind.Spot } else { LampKind.Point }
+            inner_cos: std.f32.cos(cone.innerConeAngle), outer_cos: std.f32.cos(cone.outerConeAngle)
+        })
+    }
+}
+
+@derive(Copy)
+priv struct Box { lo: bloodshot.V3, hi: bloodshot.V3 }
+priv fn Box.size(b: Box) -> f32 { b.hi.sub(b.lo).length() }
+
+/// The box around the parts that are the subject. A floor or backdrop more than four times as
+/// large as the next part is not: lights placed around it would be nowhere near the rest.
+priv fn subject(boxes: Vec<Box>) -> Option<Box> {
+    if boxes.len() == 0 { return .None }
+    let limit = 1.0e30f32
+    loop {
+        let largest = 0.0f32
+        let next = 0.0f32
+        for b in boxes {
+            let size = b.size()
+            if size > limit { continue }
+            if size > largest { next = largest; largest = size } else if size > next { next = size }
+        }
+        if next <= 0.0 || largest <= 4.0 * next { break }
+        limit = next
+    }
+    let all: Option<Box> = .None
+    for b in boxes {
+        if b.size() > limit { continue }
+        all = .Some(if all is .Some(a) { Box { lo: a.lo.min(b.lo), hi: a.hi.max(b.hi) } } else { b })
+    }
+    all
+}
+
+/// Three panels around the model, for a file that has no lights: `key`, `fill` and `rim`.
+priv fn World.add_studio(mut w: World, doc: Doc) {
+    let poses = w.rest()
+    let boxes: Vec<Box> = []
+    for i in 0..w.parts.len() {
+        let .Some(mesh) = doc.nodes[w.parts[i].node].mesh else { continue }
+        for p in doc.meshes[mesh].primitives {
+            let .Some(id) = p.attributes.POSITION else { continue }
+            let a = doc.accessors[id]
+            if a.min.len() != 3 || a.max.len() != 3 { continue }
+            let lo = bloodshot.v3(1.0e30, 1.0e30, 1.0e30)
+            let hi = lo.mul(-1.0)
+            for corner in 0..8u64 {
+                let at = poses[i].point(bloodshot.v3(
+                    if corner % 2 == 0 { a.min[0] } else { a.max[0] }
+                    if corner / 2 % 2 == 0 { a.min[1] } else { a.max[1] }
+                    if corner / 4 == 0 { a.min[2] } else { a.max[2] }
+                ))
+                lo = lo.min(at)
+                hi = hi.max(at)
+            }
+            boxes.push(Box { lo, hi })
+        }
+    }
+    let .Some(Box { lo, hi }) = subject(boxes) else { return }
+    let aim = lo.add(hi).mul(0.5)
+    let r = std.num.max<f32>(hi.sub(lo).length() * 0.5, 0.01)
+    w.lamps.push(studio_panel(aim, r, "key", bloodshot.v3(2.8, 2.6, 2.6), bloodshot.v3(160.0, 154.0, 144.0)))
+    w.lamps.push(studio_panel(aim, r, "fill", bloodshot.v3(-3.2, 1.5, 2.0), bloodshot.v3(58.0, 63.0, 72.0)))
+    w.lamps.push(studio_panel(aim, r, "rim", bloodshot.v3(-1.5, 3.1, -2.8), bloodshot.v3(103.0, 107.0, 110.0)))
+}
+
+priv fn studio_panel(aim: bloodshot.V3, r: f32, name: str, from: bloodshot.V3, tint: bloodshot.V3) -> Lamp {
+    Lamp {
+        name: name.clone(), kind: LampKind.Panel, part: .None, color: tint.mul(r * r)
+        at: aim.add(from.mul(r)), aim, size: 2.4 * r
+    }
+}
+
+priv fn World.bind(mut w: World, script: Script) {
+    let absent: Vec<str> = []
+    for scene in script.scenes {
+        for (name, _) in scene.objects.entries() {
+            let found = false
+            for i in 0..w.parts.len() {
+                if !found && w.parts[i].name == name { w.parts[i].directed = true; found = true }
+            }
+            // The studio names a part by its place in the file: `thing4` is node 4.
+            for i in 0..w.parts.len() {
+                if !found && name == "thing${w.parts[i].node}" { w.parts[i].name = name.clone(); w.parts[i].directed = true; found = true }
+            }
+            if !found { absent.push("object $name") }
+        }
+        for (name, _) in scene.lights.entries() {
+            let found = false
+            for lamp in w.lamps { found = found || lamp.name == name }
+            if !found { absent.push("light $name") }
+        }
+    }
+    for name in absent {
+        let known = false
+        for m in w.missing { known = known || m == name }
+        if !known { w.missing.push(name.clone()) }
+    }
+}
+
+priv fn World.root(w: World) -> bloodshot.Transform3D { bloodshot.Transform3D {}.scaled(w.scale, w.scale, w.scale) }
+
+priv fn World.rest(w: World) -> Vec<bloodshot.Transform3D> {
+    let poses: Vec<bloodshot.Transform3D> = []
+    for p in w.parts {
+        let above = if p.parent is .Some(up) { poses[up] } else { w.root() }
+        poses.push(above.compose(p.local))
+    }
+    poses
+}
+
+/// A part with the script's state on top of its own: moved, turned about the vertical, resized.
+pub fn directed_pose(own: bloodshot.Transform3D, state: ObjectState) -> bloodshot.Transform3D {
+    let turned = own.rotated_about(bloodshot.v3(0.0, 1.0, 0.0), ((state.rotation % 360.0) * std.f64.PI / 180.0).to_f32())
+    let k = (state.scale / 100.0).to_f32()
+    let sized = turned.scaled(k, k, k)
+    if state.position is .Some(at) { sized.origin = at }
+    sized
+}
+
+/// Every part at a moment. What hangs from a directed part goes with it.
+pub fn World.poses(w: World, script: Script, m: Moment) -> Vec<Placed> {
+    let out: Vec<Placed> = []
+    for p in w.parts {
+        let above = if p.parent is .Some(up) { out[up] } else { Placed { pose: w.root(), visible: true } }
+        let here = Placed { pose: above.pose.compose(p.local), visible: above.visible }
+        if p.directed && script.object(m, p.name) is .Some(state) {
+            here = Placed { pose: directed_pose(here.pose, state), visible: above.visible && state.visible }
+        }
+        out.push(here)
+    }
+    out
+}
+
+/// Put the model and its lights into Bloodshot's scene for one exposure, from `open` to `close`.
+pub fn World.draw(w: World, mut s: bloodshot.Scene3D, script: Script, open: Moment, close: Moment) {
+    let from = w.poses(script, open)
+    let to = w.poses(script, close)
+    for inst in w.meshes {
+        let part = w.part_of[inst.node]
+        // At size 0 there is nothing to draw, and a flat matrix has no inverse.
+        if !from[part].visible || from[part].pose.x.length() < 1.0e-6 || to[part].pose.x.length() < 1.0e-6 { continue }
+        s.moving_instance(inst.part.mesh, from[part].pose, to[part].pose, inst.part.material)
+        s.set_instance_name(inst.name)
+    }
+    for lamp in w.lamps {
+        let color = lamp.color.mul(script.light(open, lamp.name))
+        if color.x + color.y + color.z <= 0.0 { continue }
+        let pose = if lamp.part is .Some(i) { from[i].pose } else { bloodshot.Transform3D.at(lamp.at) }
+        let direction = pose.z.unit().mul(-1.0)
+        match lamp.kind {
+            .Panel => s.area_light(w.panel, lamp.at, lamp.aim, bloodshot.v3(0.0, 1.0, 0.0), lamp.size, lamp.size, color)
+            .Sun => s.directional(w.panel, direction, 0.27, color)
+            .Point | .Spot => s.point_light(w.panel, bloodshot.PointLight3D {
+                position: pose.origin, intensity: color, softening2: 0.0001, direction
+                inner_cos: if lamp.kind is .Spot { lamp.inner_cos } else { 1.0 }
+                outer_cos: if lamp.kind is .Spot { lamp.outer_cos } else { -1.0 }
+            })
+        }
+    }
+}

@@ -1,0 +1,82 @@
+/// Kinema. Plays a baked Kinema script in a 3D model: camera, objects, lights and sound.
+/// Set script=shot.baked.json and model=scene.glb. The guide is in Kinema's adapters/bloodshot.
+namespace bloodshot.kinema
+
+priv struct Setup { script: str, model: str, sounds: str, scale: f32, exposure: f32, samples: u32 }
+
+priv fn setup(mut p: bloodshot.FilmParams) -> Setup fails { bloodshot.Error } {
+    let script = p.text(bloodshot.TextParam { name: "script", initial: "", max_bytes: 4096, help: "Baked script, from: kinema bake" })?
+    let model = p.text(bloodshot.TextParam { name: "model", initial: "", max_bytes: 4096, help: "The .glb or .gltf the script plays in" })?
+    let sounds = p.text(bloodshot.TextParam { name: "sounds", initial: "", max_bytes: 4096, help: "Folder with a <name>.wav for each sound" })?
+    let scale = p.float(bloodshot.FloatParam { name: "scale", initial: 1.0, min: 0.000001, max: 1000000.0, help: "Meters per unit of the model" })?
+    let exposure = p.float(bloodshot.FloatParam { name: "exposure", initial: 1.0, min: 0.000001, max: 1000.0, help: "Brightness of the picture" })?
+    let samples = p.integer(bloodshot.IntParam { name: "samples", initial: 48, min: 1, max: 4096, help: "Light paths per pixel: more is cleaner and slower" })?
+    Setup { script, model, sounds, scale: scale.to_f32(), exposure: exposure.to_f32(), samples: samples.to_u32() }
+}
+
+pub struct Film { priv script: Script, priv world: World, priv exposure: f32, priv samples: u32 }
+
+impl bloodshot.Painter for Film {
+    fn draw(f: Film, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("kinema", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let t = sample.t_ns.to_f64() / 1.0e9
+            let open = f.script.at(t)
+            let close = f.script.within(open.scene, t - f.script.scenes[open.scene].start + stage.shutter_s.to_f64())
+            stage.scene3d.begin_shutter(f.script.camera(open), f.script.camera(close), bloodshot.Trace3D {
+                spp: f.samples, bounces: 6u32, denoise_passes: 3u32, coverage_filter: 0.6, exposure: f.exposure
+                environment: bloodshot.v3(0.03, 0.032, 0.04), zenith: bloodshot.v3(0.06, 0.068, 0.088)
+            })
+            f.world.draw(mut stage.scene3d, f.script, open, close)
+        }
+    }
+}
+
+priv fn build(s: Setup, audio: bool) -> bloodshot.Scene<Film> needs { std.sys.Fs, std.sys.Stdio } fails { bloodshot.Error } {
+    if s.script.is_empty() || s.model.is_empty() {
+        fail bloodshot.Error { kind: bloodshot.ErrorKind.Cli, detail: "Kinema: say what to play, with --set script=shot.baked.json --set model=scene.glb" }
+    }
+    let script = Script.parse(read_text(s.script)?)?
+    let g = bloodshot.Geometry3D {}
+    let world = World.load(mut g, s.model, s.scale, script)?
+    for name in world.missing { std.sys.Stdio.eprintln("Kinema: the model has no $name. The rest still plays.") }
+    let clips = if audio && !s.sounds.is_empty() { script.sounds(s.sounds) } else { [] }
+    // Cues and waits are beats, so --beat, --strip and the scrubber know them. A film cannot stop at a wait.
+    let seq = bloodshot.Seq.new()
+    for e in script.events {
+        seq.seek(to_ns(e.time))
+        let _ = seq.beat("${e.kind}:${e.name}")
+    }
+    let duration = to_ns(script.duration)
+    seq.seek(duration)
+    let cuts: Vec<u64> = []
+    for i in 1..script.scenes.len() { cuts.push(to_ns(script.scenes[i].start)) }
+    let fps = std.f64.round(script.fps).to_u32()
+    bloodshot.Scene<Film> {
+        title: script.scenes[0].name.clone(), duration_ns: duration, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(fps), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: Film { script: move script, world: move world, exposure: s.exposure, samples: s.samples }
+        geometry: move g, audio: move clips, cuts: move cuts
+    }
+}
+
+priv fn read_text(path: str) -> str needs { std.sys.Fs } fails { bloodshot.Error } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        _ => fail bloodshot.Error { kind: bloodshot.ErrorKind.Io, detail: "Kinema: cannot read $path" }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let args = std.os.args()
+        if args.len() == 3 && args[0] == "sample" { return run_sample(args[1], args[2]) }
+        let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+        try {
+            params.apply_cli_overrides()?
+            let s = setup(mut params)?
+            let .Some(opts) = params.finish()? else { return 0u8 }
+            bloodshot.run_scene_cli(build(s, opts.uses_audio())?, opts)
+        } catch {
+            e => { std.sys.Stdio.eprintln(e.detail); 1u8 }
+        }
+    }
+}

@@ -75,7 +75,8 @@ npm run studio -- path/to/my-scene.glb
 You see your scene through the camera, add camera moves with the same buttons, and can also
 move, spin, drop, bounce or resize the parts of the scene. Save writes a copy next to your
 file, `my-scene.with-camera.glb`, and never changes the original. Open the copy in Blender or
-load it in Three.js: see [adapters/gltf](adapters/gltf/README.md#your-own-3d-scene).
+load it in Three.js: see [adapters/gltf](adapters/gltf/README.md#your-own-3d-scene). Or render it as
+a film with Bloodshot: see [adapters/bloodshot](adapters/bloodshot/README.md).
 
 ## No big words needed
 
@@ -140,6 +141,7 @@ Put those numbers wherever your renderer wants them. What is built on it here:
 | Anything in C++ | [packages/runtime-cpp](packages/runtime-cpp): one C++17 header, standard library only | Passes the runtime conformance check (GCC, Clang). Not yet used in a real engine. |
 | Blender | [packages/runtime-blender](packages/runtime-blender) | Passes the runtime conformance check in Blender 5.3.1, without sound. |
 | glTF 2.0 | [adapters/gltf](adapters/gltf) | Exporter. Output passes the Khronos validator. |
+| Bloodshot | [adapters/bloodshot](adapters/bloodshot): one command renders a script in a `.glb` as a finished film | Passes the runtime conformance check in Bloodshot 0.1.0 on Linux. Scene fades are drawn as cuts. |
 | Unity | [adapters/unity](adapters/unity) | Skeleton. Not compiled or run. |
 | Unreal Engine | [adapters/unreal](adapters/unreal) | Skeleton. Not compiled or run. |
 | After Effects | [adapters/after-effects](adapters/after-effects) | Skeleton. Not run. |
