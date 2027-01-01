@@ -8,7 +8,7 @@
 import { compile } from "@kinema/compiler";
 import wordsJson from "../../../spec/everyday-words.json";
 import {
-  History, WORLD, aim, blanksOf, canBeTogether, directionsOf, emptyBuild, isSpot, newStep, reorder, search, sentenceOf, toScript as writeScript,
+  History, WORLD, aim, blanksOf, canBeTogether, degreesOf, directionsOf, emptyBuild, isSpot, newStep, reorder, search, sentenceOf, toScript as writeScript, turnTo, turnsOf,
 } from "./builder.js";
 import type { Build, Choice, Move, Step, Words, World } from "./builder.js";
 
@@ -32,6 +32,7 @@ const PERCENT: Record<string, { min: number; max: number; step: number; what: st
 const PLAIN: Record<string, string> = {
   K016: "This step cannot work yet. Two moves of the same thing cannot happen at the same time. Untick “At the same time” on this step, or make the step before shorter.",
   K022: "This step cannot work yet. A fall has to go down. Pick a place that is lower than where it starts.",
+  W005: "Heads up: the camera reaches the very top or bottom before the end, and gets no higher or lower than that.",
   W002: "Heads up: this gets so close that it stops just before touching. Try fewer seconds or a slower speed.",
 };
 
@@ -160,14 +161,25 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
       group.setAttribute("role", "group");
       for (const d of directions) {
         const b = el("button", { type: "button" }, d[0].toUpperCase() + d.slice(1));
-        b.setAttribute("aria-pressed", String(step.direction === d));
-        b.addEventListener("click", () => set(`Now ${d}.`, s => { s.direction = d; }));
+        b.setAttribute("aria-pressed", String((step.direction || directions[0]) === d));
+        b.addEventListener("click", () => set(`Now ${d}.`, s => { if (move.move === "orbit") turnTo(s, d, world); else s.direction = d; }));
         group.append(b);
       }
       fields.push(el("div", { class: "b-field" }, el("span", {}, "Which way"), group));
     }
     if (blanks.includes("place")) {
       fields.push(select(isSpot(move) ? world.places.filter(p => !p.turned) : world.places, step.place, move.move === "orbit" ? "Around" : "To", id => set("Changed the place.", s => { s.place = id; })));
+    }
+    if (blanks.includes("degrees")) {
+      const group = el("div", { class: "b-choice" });
+      group.setAttribute("role", "group");
+      for (const turn of turnsOf(step.direction, world)) {
+        const b = el("button", { type: "button" }, turn.label);
+        b.setAttribute("aria-pressed", String(degreesOf(step) === turn.degrees));
+        b.addEventListener("click", () => set(`Now: ${turn.label.toLowerCase()}.`, s => { s.degrees = turn.degrees; }));
+        group.append(b);
+      }
+      fields.push(el("div", { class: "b-field" }, el("span", {}, "How far around"), group));
     }
     if (blanks.includes("speed")) {
       const group = el("div", { class: "b-choice" });
@@ -191,6 +203,11 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     if (blanks.includes("percent")) {
       const p = PERCENT[move.move];
       fields.push(slider(p.what, p.min, p.max, p.step, step.percent, v => `${v}%`, v => set(`Now ${v}%.`, s => { s.percent = v; })));
+    }
+    if (blanks.includes("degrees") && step.direction !== "up" && step.direction !== "down") {
+      const most = world.flat ? 30 : 60;
+      fields.push(slider("Go higher or lower on the way", -most, most, 5, step.rise ?? 0, v => v === 0 ? "stays level" : `${Math.abs(v)}° ${v > 0 ? "higher" : "lower"}`,
+        v => set(v === 0 ? "Now it stays level." : `Now it ends ${v > 0 ? "higher" : "lower"}.`, s => { s.rise = v; s.degrees = degreesOf(s); })));
     }
     if (blanks.includes("seconds")) {
       fields.push(slider("How long", 0.5, Math.max(12, Math.ceil(step.seconds)), 0.5, step.seconds, v => `${v} second${v === 1 ? "" : "s"}`, v => set(`Now ${v} seconds.`, s => { s.seconds = v; })));
@@ -244,6 +261,8 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     for (const d of compile(written.script).diagnostics) {
       const index = written.lines.indexOf(d.line);
       if (index < 0) continue;
+      // "Right to the top" is meant to stop at the top.
+      if (d.code === "W005" && /^(up|down)$/.test(build.steps[index].direction)) continue;
       const text = PLAIN[d.code] ?? (d.severity === "error" ? `This step cannot work yet. ${d.message}` : `Heads up: ${d.message}`);
       problems.set(index, [...(problems.get(index) ?? []), text]);
     }

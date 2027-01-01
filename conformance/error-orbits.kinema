@@ -1,0 +1,10 @@
+# K012 / K014 on orbits
+scene "s"
+anchor a at 0 1 8
+anchor c at 0 1 0
+camera at a
+camera look at c
+orbit around c by 90 degrees
+orbit up around c rising 5 degrees slowly for 2s
+orbit around c by 90 slowly
+orbit in around c slowly for 2s

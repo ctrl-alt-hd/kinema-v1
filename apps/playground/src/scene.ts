@@ -91,7 +91,7 @@ async function start(): Promise<void> {
     moves: SCENE_MOVES.filter(m => things.length > 0 || !["move", "drop", "bounce", "wobble", "spin", "grow", "shrink"].includes(m)),
     start: { cameraAt: "front", lookAt: "middle" },
     defaults: { "fly to": { place: "rightside" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" },
-      orbit: { place: "middle", seconds: 6 }, move: { place: characters ? "floorfront" : "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
+      orbit: { place: "middle" }, move: { place: characters ? "floorfront" : "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
   };
 
   // ---- drawing one moment --------------------------------------------------------

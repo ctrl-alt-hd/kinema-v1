@@ -363,7 +363,10 @@ export const scriptSchema: Record<string, any> = {
                   "required": [
                     "do",
                     "meanwhile",
+                    "direction",
                     "around",
+                    "degrees",
+                    "rising",
                     "speed",
                     "seconds",
                     "ease"
@@ -376,18 +379,63 @@ export const scriptSchema: Record<string, any> = {
                       "type": "boolean",
                       "description": "true: start together with the most recent step that has meanwhile false, instead of after it."
                     },
+                    "direction": {
+                      "enum": [
+                        "right",
+                        "left",
+                        "up",
+                        "down"
+                      ],
+                      "description": "Which way the camera goes: to its right or left, or up over the top or down below."
+                    },
                     "around": {
                       "type": "string"
                     },
+                    "degrees": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "How far around: 90 is a quarter circle, 360 a full one. With degrees, give either speed or seconds and null for the other. null: speed and seconds decide."
+                    },
+                    "rising": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Degrees gained in height on the way round, for a spiral; negative goes down. null for up and down, and for a level circle."
+                    },
                     "speed": {
-                      "enum": [
-                        "slowly",
-                        "medium",
-                        "fast"
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "slowly",
+                            "medium",
+                            "fast"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "seconds": {
-                      "type": "number"
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "ease": {
                       "anyOf": [
@@ -407,7 +455,7 @@ export const scriptSchema: Record<string, any> = {
                       "description": "null means the default, ease."
                     }
                   },
-                  "description": "Camera: circle an anchor."
+                  "description": "Camera: circle an anchor, sideways, over the top, or in a spiral."
                 },
                 {
                   "type": "object",

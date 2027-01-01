@@ -94,10 +94,10 @@ async function start(): Promise<void> {
     places: [...standardSpots(size), ...turnedSpots(size), ...spots],
     things: parts.map((el, i) => ({ id: things[i].name, label: partName(el, i), home: homes[i].id })), lights: [], sounds: [],
     moves: parts.length > 0 ? [...FLAT_MOVES, ...PART_MOVES] : FLAT_MOVES, lookAts, start: { cameraAt: "whole", lookAt: far.id },
-    hidden: homes,
+    hidden: homes, flat: true,
     thingPlace: onPicture,
     defaults: { "fly to": { place: "middle" }, cut: { place: "middle" }, "fall to": { place: "bottom" }, "descend to": { place: "bottom" }, "rise to": { place: "top" },
-      orbit: { place: "middle", speed: "slowly", seconds: 3 }, pan: { speed: "slowly", seconds: 2 }, tilt: { speed: "slowly", seconds: 2 },
+      orbit: { place: "middle", speed: "slowly" }, pan: { speed: "slowly", seconds: 2 }, tilt: { speed: "slowly", seconds: 2 },
       move: { place: "middle" }, drop: { place: "bottom" }, grow: { percent: 150 }, shrink: { percent: 50 } },
   };
   // A layer as large as the picture is its backdrop: when the camera turns, it is what has to fill the frame.
@@ -137,7 +137,7 @@ async function start(): Promise<void> {
     shot = createShot(result.ir!, layers);
     let edge = 0;
     while (edge <= cameraLength && shot.at(edge, size).filled) edge += 0.05;
-    say("turned", edge > cameraLength ? "" : `From ${edge.toFixed(1)} seconds the camera is turned so far that the edges of your video show. Your layers are flat, so they look best from the front. Make the turning step shorter or slower, or start closer.`);
+    say("turned", edge > cameraLength ? "" : `From ${edge.toFixed(1)} seconds the camera is turned so far that the edges of your video show. Your layers are flat, so they look best from the front. Pick “A little” on the step that goes around, make other turning steps shorter, or start closer.`);
     attached?.detach();
     attached = win.KinemaHtml!.attach(result.ir!, { layers, things, time: () => clock.now, host });
     if (playFrom !== null) clock.play(playFrom); else clock.show(clock.now);

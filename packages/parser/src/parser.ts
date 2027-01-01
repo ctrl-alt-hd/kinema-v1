@@ -350,12 +350,47 @@ class Parser {
 
   private parseOrbit(): Statement {
     const t = this.advance();
-    this.expect(TokenType.Around, 'Expected "around" after "orbit".');
-    const around = this.expectIdent('Expected anchor name after "orbit around".');
-    const speed = this.parseSpeed('Expected speed: slowly, medium, or fast.');
-    const duration = this.parseForDuration();
+    const directions = { [TokenType.Left]: "left", [TokenType.Right]: "right", [TokenType.Up]: "up", [TokenType.Down]: "down" } as const;
+    const direction = directions[this.peek().type as keyof typeof directions];
+    if (direction) this.advance();
+    this.expect(TokenType.Around, direction ? `Expected "around" after "orbit ${direction}".` : 'Expected "around", "left", "right", "up" or "down" after "orbit".');
+    const around = this.expectIdent('Expected anchor name after "around".');
+
+    let angle: number | undefined;
+    if (this.check(TokenType.By)) {
+      this.advance();
+      angle = this.parseDegrees('Expected a number of degrees after "by".');
+    }
+    let climb: { way: "rising" | "lowering"; degrees: number } | undefined;
+    if (direction !== "up" && direction !== "down" && (this.check(TokenType.Rising) || this.check(TokenType.Lowering))) {
+      const word = this.advance();
+      climb = { way: word.type === TokenType.Rising ? "rising" : "lowering", degrees: this.parseDegrees(`Expected a number of degrees after "${word.value}".`) };
+    }
+
+    let speed: Speed | undefined;
+    let duration: number | undefined;
+    if (angle === undefined) {
+      speed = this.parseSpeed('Expected speed: slowly, medium, or fast.');
+      duration = this.parseForDuration();
+    } else {
+      // The angle is known, so a speed or a duration settles the rest, as for an absolute move.
+      if (!this.check(TokenType.For)) {
+        if (![TokenType.Slowly, TokenType.Medium, TokenType.Fast].includes(this.peek().type)) {
+          throw this.fail(t, "K012",
+            `An orbit "by <N> degrees" must specify either a speed or "for <duration>".`,
+            `Add a speed ("slowly", "medium", "fast") or a duration ("for 3s").`);
+        }
+        speed = this.parseSpeed('Expected speed.');
+      }
+      if (this.check(TokenType.For)) duration = this.parseForDuration();
+    }
     const ease = this.tryParseEase() ?? "smoothstep";
-    return { kind: "orbit", around: around.value, speed, duration, ease, line: t.line, column: t.column };
+    return {
+      kind: "orbit", around: around.value,
+      ...(direction ? { direction } : {}), ...(angle !== undefined ? { angle } : {}), ...(climb !== undefined ? { climb } : {}),
+      ...(speed ? { speed } : {}), ...(duration !== undefined ? { duration } : {}),
+      ease, line: t.line, column: t.column,
+    };
   }
 
   private parsePan(): Statement {
@@ -430,6 +465,14 @@ class Parser {
       case TokenType.Fast: this.advance(); return "fast";
       default: throw this.fail(t, "K014", msg);
     }
+  }
+
+  /** `<number> degrees` */
+  private parseDegrees(msg: string): number {
+    const t = this.peek();
+    const value = this.expectNumber(msg);
+    this.expect(TokenType.Degrees, `Expected "degrees" after ${t.value}.`);
+    return value;
   }
 
   private parseForDuration(): number {

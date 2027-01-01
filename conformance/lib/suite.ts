@@ -87,7 +87,7 @@ export const RUNTIME_FPS = 10;
 export const RUNTIME_SCRIPTS = [
   "conformance/intro.kinema", "conformance/showroom.kinema", "conformance/timeline.kinema",
   "conformance/warning-levels.kinema", "conformance/gallery.kinema", "conformance/all-statements.kinema",
-  "conformance/playtime.kinema",
+  "conformance/playtime.kinema", "conformance/orbits.kinema",
 ];
 
 /** Compares one file of sampled tracks with the reference. Returns the first few differences. */

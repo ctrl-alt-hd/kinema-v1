@@ -11,6 +11,7 @@ export enum TokenType {
   Object, Light, Sound, Move, Spin, Show, Hide, Dim, Brighten, Play, Stop, Fade,
   Meanwhile, Cue, Wait, Transition,
   Fall, Slide, Shake, Drop, Bounce, Wobble, Grow, Shrink,
+  By, Degrees, Rising, Lowering,
 }
 
 export interface Token {
@@ -43,6 +44,7 @@ const KEYWORDS: Record<string, TokenType> = {
   fall: TokenType.Fall, slide: TokenType.Slide, shake: TokenType.Shake,
   drop: TokenType.Drop, bounce: TokenType.Bounce, wobble: TokenType.Wobble,
   grow: TokenType.Grow, shrink: TokenType.Shrink,
+  by: TokenType.By, degrees: TokenType.Degrees, rising: TokenType.Rising, lowering: TokenType.Lowering,
 };
 
 const isIdentStart = (c: string) => /[a-zA-Z_]/.test(c);

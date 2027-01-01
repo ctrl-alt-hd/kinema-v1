@@ -87,7 +87,7 @@ test("parser accepts exactly the language of spec/grammar.ebnf", () => {
   const parserAccepts = (line: string) => {
     const { program, diagnostics } = parse(line);
     return diagnostics.length === 0
-      && !program.statements.some((s: any) => "target" in s && s.speed !== undefined && s.duration !== undefined);
+      && !program.statements.some((s: any) => ("target" in s || s.angle !== undefined) && s.speed !== undefined && s.duration !== undefined);
   };
   const corpus = new Set<string>();
   for (const dir of ["examples/", "conformance/", "spec/examples/"]) {
@@ -96,7 +96,7 @@ test("parser accepts exactly the language of spec/grammar.ebnf", () => {
     }
   }
   // Mutations of every known line: drop, duplicate, swap and substitute tokens.
-  const subs = ["in", "for", "fast", "ease", "snap", "2s", "3", "to", "at", "x", "@", '"q', "-", "1.", "2sx"];
+  const subs = ["in", "for", "fast", "ease", "snap", "2s", "3", "to", "at", "x", "@", '"q', "-", "1.", "2sx", "by", "rising", "up"];
   for (const line of [...corpus]) {
     const words = line.trim().split(/\s+/).filter(Boolean);
     for (let i = 0; i < words.length; i++) {

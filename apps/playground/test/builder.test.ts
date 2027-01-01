@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compile } from "@kinema/compiler";
-import { History, WORLD, aim, blanksOf, canBeTogether, emptyBuild, lineOf, newStep, reorder, search, sentenceOf, toScript } from "../src/builder.js";
+import { History, WORLD, aim, blanksOf, canBeTogether, emptyBuild, lineOf, newStep, reorder, search, sentenceOf, toScript, turnTo, turnsOf } from "../src/builder.js";
 import type { Words } from "../src/builder.js";
 
 const words: Words = JSON.parse(readFileSync(new URL("../../../spec/everyday-words.json", import.meta.url), "utf8"));
@@ -26,7 +26,7 @@ test("every move the builder offers writes a valid script with its default setti
     assert.deepEqual(result.diagnostics.filter(d => d.severity === "error"), [], `${m.move}:\n${script}`);
     // The step is on the line the builder says it is on.
     assert.equal(script.split("\n")[lines[lines.length - 1] - 1], lineOf(build.steps[build.steps.length - 1], m));
-    for (const blank of blanksOf(m.writes)) assert.match(blank, /^(place|thing|light|sound|speed|seconds|percent|event|name|left\|right|up\|down|in\|out)$/, m.move);
+    for (const blank of blanksOf(m.writes)) assert.match(blank, /^(place|thing|light|sound|speed|seconds|percent|event|name|degrees|right\|left\|up\|down|left\|right|up\|down|in\|out)$/, m.move);
   }
 });
 
@@ -65,10 +65,10 @@ test("at the same time: kept for moves, ignored on the first step and for waitin
   const build = emptyBuild();
   build.steps.push({ ...newStep(move("orbit"), 1), together: true }, { ...newStep(move("brighten"), 2), together: true }, { ...newStep(move("hold"), 3), together: true });
   const { script } = toScript(build, words);
-  assert.match(script, /^orbit around middle medium for 6s\nmeanwhile brighten key to 200% for 2s\nhold for 2s$/m);
+  assert.match(script, /^orbit right around middle by 360 degrees medium\nmeanwhile brighten key to 200% for 2s\nhold for 2s$/m);
   assert.deepEqual(compile(script).diagnostics, []);
   assert.equal(canBeTogether(move("hold")), false);
-  assert.equal(sentenceOf(build.steps[0], move("orbit"), words), "Go around the statue, normal, for 6 seconds");
+  assert.equal(sentenceOf(build.steps[0], move("orbit"), words), "Go around the statue, to the right, all the way around, normal (18 seconds)");
   assert.equal(sentenceOf(newStep(move("fly to"), 9), move("fly to"), words), "Go to the right side, normal");
   assert.equal(sentenceOf(newStep(move("cut"), 9), move("cut"), words), "Jump to the left side");
   // Moving the second step to the top clears its "at the same time".
@@ -127,7 +127,7 @@ test("a 3D scene's world: room-sized whatever its units, and every camera move w
     places: [...places, { id: "home1", label: "where it stands", at: [1, 1, 1] as [number, number, number] }], things: [{ id: "thing1", label: "a thing", home: "home1" }], lights: [], sounds: [],
     moves: ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut", "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"],
     start: { cameraAt: "front", lookAt: "middle" },
-    defaults: { "fly to": { place: "rightside" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" }, orbit: { place: "middle", seconds: 6 }, move: { place: "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
+    defaults: { "fly to": { place: "rightside" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" }, orbit: { place: "middle" }, move: { place: "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
   };
   for (const name of world.moves) {
     const build = emptyBuild(world);
@@ -165,7 +165,7 @@ test("a flat picture: the camera looks straight ahead until a step needs it to t
   const flat = (p: { id: string; label: string; at: [number, number, number] }) => ({ id: `${p.id}flat`, label: p.label, at: [p.at[0], p.at[1], 0] as [number, number, number] });
   const middle = { id: "middle", label: "the middle", at: [1.7, -1, 1] as [number, number, number] };
   const world = {
-    ...WORLD, things: [], thingPlace: flat, defaults: {}, start: { cameraAt: "middle", lookAt: "faraway" },
+    ...WORLD, things: [], flat: true as const, thingPlace: flat, defaults: {}, start: { cameraAt: "middle", lookAt: "faraway" },
     places: [middle, { id: "top", label: "the top", at: [1.7, -0.5, 1] as [number, number, number] }, { id: "fromabove", label: "up high", at: [1.7, 0, 1.8] as [number, number, number], turned: true as const }],
     lookAts: [{ id: "faraway", label: "straight ahead", at: [1.7, -1, -1e6] as [number, number, number] }, flat(middle)],
   };
@@ -177,7 +177,7 @@ test("a flat picture: the camera looks straight ahead until a step needs it to t
   assert.equal(aim(around, words, world)!.id, "topflat");
   const script = toScript(around, words, { ...world, lookAts: [...world.lookAts, flat(world.places[1])] }).script;
   assert.match(script, /^camera look at topflat$/m);
-  assert.match(script, /^orbit around topflat /m);
+  assert.match(script, /^orbit right around topflat by 30 degrees /m);
   assert.equal(script.match(/anchor topflat/g)!.length, 1);
   assert.deepEqual(compile(script).diagnostics.filter(d => d.severity === "error"), []);
   for (const build of [{ ...emptyBuild(world), cameraAt: "fromabove" }, { ...emptyBuild(world), steps: [{ ...newStep(move("fly to"), 1, world), place: "fromabove" }] }]) {
@@ -185,4 +185,25 @@ test("a flat picture: the camera looks straight ahead until a step needs it to t
     assert.equal(build.lookAt, "middleflat");
     assert.equal(aim(build, words, world), null);
   }
+});
+
+test("going around: every way and distance on the buttons writes a script that runs, and old saved steps still do", () => {
+  for (const world of [WORLD, { ...WORLD, flat: true as const }]) for (const direction of ["right", "left", "up", "down"]) for (const turn of turnsOf(direction, world)) for (const rise of [0, 25, -25]) {
+    const build = emptyBuild(world);
+    const step = newStep(move("orbit"), 1, world);
+    turnTo(step, direction, world);
+    Object.assign(step, { degrees: turn.degrees, rise });
+    build.steps.push(step);
+    const { script } = toScript(build, words, world);
+    const spiral = rise && !["up", "down"].includes(direction) ? ` ${rise > 0 ? "rising" : "lowering"} 25 degrees` : "";
+    assert.ok(script.includes(`\norbit ${direction} around middle by ${turn.degrees} degrees${spiral} medium\n`), script);
+    assert.deepEqual(compile(script).diagnostics.filter(d => d.severity === "error"), []);
+  }
+  // Turning a full circle upwards makes no sense, so the distance changes with the direction.
+  const step = { ...newStep(move("orbit"), 1), rise: 20 };
+  turnTo(step, "up");
+  assert.deepEqual([step.degrees, step.rise], [60, 0]);
+  const old = { ...newStep(move("orbit"), 1), direction: "", seconds: 6 };
+  delete old.degrees; delete old.rise;
+  assert.equal(lineOf(old, move("orbit")), "orbit right around middle by 120 degrees medium");
 });

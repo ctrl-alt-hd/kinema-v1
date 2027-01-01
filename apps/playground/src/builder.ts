@@ -4,6 +4,8 @@
 // The moves, their labels and the statement each one writes come from spec/everyday-words.json:
 // the same list AI tools use to understand people. A step fills in the blanks of a statement.
 
+import { PRESETS } from "@kinema/compiler";
+
 export type Speed = "slowly" | "medium" | "fast";
 
 export interface Move {
@@ -37,6 +39,8 @@ export interface World {
   thingPlace?: (place: Place) => Place;
   /** Where the camera starts in a new build, and what it looks at. */
   start: { cameraAt: string; lookAt: string };
+  /** A flat picture: the camera can only go part of the way around it. */
+  flat?: true;
   /** Settings a new step of a given move starts with. */
   defaults: Record<string, Partial<Step>>;
 }
@@ -70,7 +74,7 @@ export const WORLD: World = {
   start: { cameraAt: "front", lookAt: "middle" },
   defaults: {
     "fall to": { place: "street" }, "descend to": { place: "street" }, "rise to": { place: "sky" }, "fly to": { place: "rightside" },
-    cut: { place: "leftside" }, orbit: { place: "middle", seconds: 6 },
+    cut: { place: "leftside" }, orbit: { place: "middle" },
     move: { place: "shelf" }, drop: { place: "cratespot" },
     grow: { percent: 200 }, shrink: { percent: 50 }, brighten: { percent: 200 }, dim: { percent: 20 }, fade: { percent: 0 },
   },
@@ -90,15 +94,34 @@ export interface Step {
   percent: number;
   /** left | right | up | down | in | out, for moves that have a direction. */
   direction: string;
+  /** How far to go around. Missing on steps saved before there was a choice: then speed and seconds decide. */
+  degrees?: number;
+  /** Degrees gained in height while going around sideways; negative goes down. */
+  rise?: number;
 }
 export interface Build { cameraAt: string; lookAt: string; steps: Step[] }
 
 export const blanksOf = (writes: string): string[] => [...writes.matchAll(/<([^>]+)>/g)].map(m => m[1]);
-/** The two directions a move chooses between, or null. */
-export const directionsOf = (writes: string): [string, string] | null => {
-  const blank = blanksOf(writes).find(b => b.includes("|"));
-  return blank ? (blank.split("|") as [string, string]) : null;
-};
+/** The directions a move chooses between, or null. */
+export const directionsOf = (writes: string): string[] | null => blanksOf(writes).find(b => b.includes("|"))?.split("|") ?? null;
+
+export interface Turn { degrees: number; label: string }
+const upright = (direction: string) => direction === "up" || direction === "down";
+/** How far around the camera can be sent, in plain words. */
+export function turnsOf(direction: string, world: World = WORLD): Turn[] {
+  if (world.flat) return [{ degrees: 15, label: "A little" }, { degrees: 30, label: "Some" }, { degrees: 45, label: "As far as a flat video goes" }];
+  return upright(direction)
+    ? [{ degrees: 30, label: "A little" }, { degrees: 60, label: "A lot" }, { degrees: 90, label: direction === "up" ? "Right to the top" : "Right underneath" }]
+    : [{ degrees: 90, label: "A quarter" }, { degrees: 180, label: "Half way" }, { degrees: 360, label: "All the way around" }];
+}
+export const degreesOf = (step: Step): number => step.degrees ?? PRESETS.orbit[step.speed] * step.seconds;
+/** Sends an orbit another way. Sideways and up have different distances to choose from, so the distance follows. */
+export function turnTo(step: Step, direction: string, world: World = WORLD): void {
+  step.direction = direction;
+  const turns = turnsOf(direction, world);
+  if (!turns.some(t => t.degrees === step.degrees)) step.degrees = turns[1].degrees;
+  if (upright(direction)) step.rise = 0;
+}
 /** Steps that only mark or pause time cannot run "at the same time". */
 export const canBeTogether = (move: Move) => move.kind !== "timing";
 
@@ -109,6 +132,7 @@ export function newStep(move: Move, id: number, world: World = WORLD): Step {
     place: "middle", thing: world.things[0]?.id ?? "", light: world.lights[0]?.id ?? "", sound: world.sounds[0]?.id ?? "",
     speed: "medium", seconds: 2, percent: 100,
     direction: directions ? directions[0] : "",
+    ...(move.move === "orbit" ? { degrees: turnsOf("right", world)[world.flat ? 1 : 2].degrees, rise: 0 } : {}),
     ...world.defaults[move.move],
   };
 }
@@ -119,7 +143,7 @@ export const emptyBuild = (world: World = WORLD): Build => ({ ...world.start, st
 export function lineOf(step: Step, move: Move, world: World = WORLD): string {
   return move.writes
     .replace(/<([^>]+)>/g, (_whole, blank: string) => {
-      if (blank.includes("|")) return step.direction;
+      if (blank.includes("|")) return step.direction || blank.split("|")[0];
       switch (blank) {
         case "place": return thingPlaceOf(step, move, world)?.id ?? step.place;
         case "thing": return step.thing;
@@ -128,11 +152,14 @@ export function lineOf(step: Step, move: Move, world: World = WORLD): string {
         case "speed": return step.speed;
         case "seconds": return String(step.seconds);
         case "percent": return String(step.percent);
+        case "degrees": return String(degreesOf(step));
         case "event": return "click";
         case "name": return `moment${step.id}`;
         default: throw new Error(`Kinema builder: no control for the blank <${blank}> of "${move.move}".`);
       }
-    });
+    })
+    // A spiral: height gained or lost on the way around.
+    .replace(/(?<= degrees)(?= )/, step.rise && !upright(step.direction) ? ` ${step.rise > 0 ? "rising" : "lowering"} ${Math.abs(step.rise)} degrees` : "");
 }
 
 /** Whether a step's place is a point in the picture or scene itself, and not somewhere for the camera to be. */
@@ -208,6 +235,14 @@ export function toScript(build: Build, words: Words, world: World = WORLD): Writ
 export function sentenceOf(step: Step, move: Move, words: Words, world: World = WORLD): string {
   const label = (list: Choice[], id: string) => list.find(x => x.id === id)?.label ?? id;
   const blanks = blanksOf(move.writes);
+  if (move.move === "orbit") {
+    const degrees = degreesOf(step), direction = step.direction || "right";
+    const far = turnsOf(direction, world).find(t => t.degrees === degrees)?.label.toLowerCase() ?? `${degrees}°`;
+    const way = direction === "up" ? "up and over" : direction === "down" ? "down and under" : `to the ${direction}`;
+    const spiral = step.rise && !upright(direction) ? `, ending ${step.rise > 0 ? "higher" : "lower"}` : "";
+    const seconds = Number((degrees / PRESETS.orbit[step.speed]).toFixed(1));
+    return `${move.label} ${label(world.places, step.place)}, ${way}, ${far}${spiral}, ${words.speeds.find(s => s.word === step.speed)!.label.toLowerCase()} (${seconds} seconds)`;
+  }
   // "Go to a place" with a place chosen reads "Go to the middle".
   const names = blanks.includes("place") && / a place$/.test(move.label);
   const parts: string[] = [names ? move.label.replace(/ a place$/, "") : move.label];
@@ -215,7 +250,7 @@ export function sentenceOf(step: Step, move: Move, words: Words, world: World = 
   if (blanks.includes("light")) parts.push(`: ${label(world.lights, step.light)}`);
   if (blanks.includes("sound")) parts.push(`: ${label(world.sounds, step.sound)}`);
   if (directionsOf(move.writes)) parts.push(` ${step.direction}`);
-  if (blanks.includes("place")) parts.push(`${move.move === "orbit" || names ? "" : " to"} ${label(world.places, step.place)}`);
+  if (blanks.includes("place")) parts.push(`${names ? "" : " to"} ${label(world.places, step.place)}`);
   if (blanks.includes("percent")) parts.push(` to ${step.percent}%`);
   if (blanks.includes("speed")) parts.push(`, ${words.speeds.find(s => s.word === step.speed)!.label.toLowerCase()}`);
   if (blanks.includes("seconds")) parts.push(`, for ${step.seconds} second${step.seconds === 1 ? "" : "s"}`);

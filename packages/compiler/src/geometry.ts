@@ -28,9 +28,38 @@ export function rotateY(v: Vec3, angleDeg: number): Vec3 {
   return [v[0]*c + v[2]*s, v[1], -v[0]*s + v[2]*c];
 }
 
-export function orbitPosition(p: Vec3, center: Vec3, angleDeg: number): Vec3 {
+export interface OrbitAngles {
+  /** Degrees around the vertical axis: positive is counter-clockwise seen from above, the camera's right. */
+  turn: number;
+  /** Degrees over the top: positive is up. */
+  climb: number;
+}
+
+/** The angles an orbit covers, from its IR move or from the same fields of a statement. */
+export function orbitAngles(m: { direction?: string; angle?: number; climb?: number; rate?: number; duration: number }): OrbitAngles {
+  const angle = m.angle ?? (m.rate ?? 0) * m.duration;
+  if (m.direction === "up") return { turn: 0, climb: angle };
+  if (m.direction === "down") return { turn: 0, climb: -angle };
+  return { turn: m.direction === "left" ? -angle : angle, climb: m.climb ?? 0 };
+}
+
+/** Degrees above (or below, when negative) the level of `center` at which `p` stands. */
+export const elevationOf = (p: Vec3, center: Vec3) => {
   const v = sub(p, center);
-  return add(center, rotateY(v, angleDeg));
+  return (Math.atan2(v[1], Math.hypot(v[0], v[2])) * 180) / Math.PI;
+};
+
+/** `u` of the way through an orbit that began at `p`. The distance to `center` never changes. */
+export function orbitPosition(p: Vec3, center: Vec3, { turn, climb }: OrbitAngles, u = 1): Vec3 {
+  const v = sub(p, center);
+  if (climb === 0) return add(center, rotateY(v, turn * u));
+  const from = elevationOf(p, center);
+  const limit = DEFAULTS.ORBIT_MAX_ELEVATION;
+  const to = Math.max(-limit, Math.min(limit, from + climb));
+  const elevation = ((from + (to - from) * u) * Math.PI) / 180;
+  const heading = Math.atan2(v[0], v[2]) + (turn * u * Math.PI) / 180;
+  const r = length(v), level = r * Math.cos(elevation);
+  return add(center, [level * Math.sin(heading), r * Math.sin(elevation), level * Math.cos(heading)]);
 }
 
 export function panLookAt(p: Vec3, l: Vec3, angleDeg: number): Vec3 {

@@ -29,8 +29,14 @@ export interface IRPullOut extends IRCommon {
 export interface IROrbit extends IRCommon {
   type: "orbit";
   around: string;
-  speed: Speed;
-  rate: number;
+  /** Omitted: right, which is counter-clockwise seen from above. */
+  direction?: "left" | "right" | "up" | "down";
+  /** Degrees covered. Omitted: rate x duration. */
+  angle?: number;
+  /** Degrees gained in height while going left or right; negative is down. */
+  climb?: number;
+  speed?: Speed;
+  rate?: number;
   unit: "deg/s";
   ease: Ease;
 }

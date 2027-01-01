@@ -26,6 +26,7 @@ import sys
 __all__ = ["load", "Sampler"]
 
 MIN_DISTANCE = 0.1
+ORBIT_MAX_ELEVATION = 89.9  # degrees: an orbit stops this close to straight above or below
 FOV_MIN, FOV_MAX = 10.0, 120.0
 FORWARD = (0.0, 0.0, -1.0)  # with nothing to look at, the camera faces -Z
 
@@ -60,6 +61,24 @@ def _rotate_y(v, degrees):
     r = math.radians(degrees)
     c, s = math.cos(r), math.sin(r)
     return (v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c)
+
+
+def _orbit(move, position, center, u):
+    """Around the vertical axis through center, and over the top; the distance to center never changes."""
+    angle = move["angle"] if "angle" in move else move["rate"] * move["duration"]
+    direction = move.get("direction", "right")
+    climb = {"up": angle, "down": -angle}.get(direction, move.get("climb", 0))
+    turn = {"up": 0, "down": 0, "left": -angle}.get(direction, angle)
+    v = _sub(position, center)
+    if climb == 0:
+        return _add(center, _rotate_y(v, turn * u))
+    start = math.degrees(math.atan2(v[1], math.hypot(v[0], v[2])))
+    end = max(-ORBIT_MAX_ELEVATION, min(ORBIT_MAX_ELEVATION, start + climb))
+    elevation = math.radians(_lerp(start, end, u))
+    heading = math.atan2(v[0], v[2]) + math.radians(turn * u)
+    r = _length(v)
+    level = r * math.cos(elevation)
+    return _add(center, (level * math.sin(heading), r * math.sin(elevation), level * math.cos(heading)))
 
 
 def _tilt(position, look_at, degrees):
@@ -101,8 +120,7 @@ def _advance(move, state, points, u):
             return state
         return (points[move["target"]], points[move["lookAt"]] if move.get("lookAt") else look_at, fov)
     if kind == "orbit":
-        center = points[move["around"]]
-        return (_add(center, _rotate_y(_sub(position, center), amount)), look_at, fov)
+        return (_orbit(move, position, points[move["around"]], u), look_at, fov)
     if kind in ("push_in", "pull_out"):
         if look_at is None:
             return state

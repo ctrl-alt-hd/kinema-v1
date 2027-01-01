@@ -54,6 +54,7 @@ for (const verb of ['object', 'light', 'sound', 'transition', 'cue', 'wait', 'mo
 }
 
 const valid = [
+  'orbit left around center by 360 degrees for 20s linear', 'orbit up around center slowly for 3s', 'orbit down around center by 45 degrees fast', 'orbit around center by 90 degrees rising 30 degrees slowly ease out', 'orbit right around center lowering 20 degrees medium for 4s',
   'pan left medium for 2s ease in',
   'tilt down fast for 0.5s ease out',
   'zoom out slowly for 3s snap',
@@ -75,7 +76,8 @@ const invalid = [
   'dolly in fast for 2s',         // K008
   'hold for 2',                   // duration needs the s suffix
   'anchor a at 1 2',              // three coordinates required
-  'orbit around center for 6s slowly',
+  'orbit around center for 6s slowly', 'orbit around center for 6s', 'orbit around center by 90 degrees', 'orbit around center by 90 slowly', 'orbit around center by 90 degrees slowly for 3s', 'orbit up around center rising 10 degrees slowly for 3s',
+  'orbit in around center slowly for 3s', 'orbit around center rising 10 degrees by 90 degrees slowly', 'anchor rising at 0 0 0',
   'fall to floor slowly', 'fall floor', 'drop ball to floor fast', 'drop to floor', 'slide up slowly for 1s', 'slide left for 1s', 'shake for 1s', 'shake slowly',
   'bounce ball', 'bounce ball slowly for 1s', 'wobble for 1s', 'grow ball to 200 for 1s', 'grow ball for 1s', 'shrink ball to 50%', 'fall to floor ease in', 'anchor drop at 0 0 0', 'object shake',
   'meanwhile hold for 1s', 'meanwhile cue x', 'meanwhile wait for x', 'dim key to 40 for 2s', 'dim key for 2s', 'brighten key to 40%',
@@ -138,8 +140,10 @@ function invariants(ir, label) {
       check(m.id === `m${i + 1}`, `${label}: camera move ${i} should have id m${i + 1}, has ${m.id}`);
       for (const k of ['around', 'target', 'lookAt']) named(m[k], m.id);
       if (m.type === 'cut') check(!scene.constraints?.noCuts, `${label}: ${m.id} is a cut in a scene with no cuts`);
-      if (['fly_to', 'rise_to', 'descend_to'].includes(m.type)) check((m.speed === undefined) === (m.rate === undefined), `${label}: ${m.id} carries speed and rate together`);
+      if (m.type === 'orbit') check(m.angle !== undefined || m.rate !== undefined, `${label}: ${m.id} has an angle or a rate`);
+      if (['fly_to', 'rise_to', 'descend_to', 'orbit'].includes(m.type)) check((m.speed === undefined) === (m.rate === undefined), `${label}: ${m.id} carries speed and rate together`);
       // Every rate is one of the published presets.
+      if (m.type === 'orbit' && m.angle !== undefined && m.rate !== undefined) check(Math.abs(m.angle / m.rate - m.duration) < 1.5e-6, `${label}: ${m.id} takes angle / rate seconds`);
       if (m.speed !== undefined && presetRow[m.type]) check((m.rate ?? m.amplitude) === presetRates.get(presetRow[m.type])[speedIndex[m.speed]], `${label}: ${m.id} does not use the "${m.speed}" preset for ${m.type}`);
     });
     let previous = 0;
@@ -190,7 +194,7 @@ for (const m of spec.matchAll(/\b([KW])(\d{3})(?:–\1(\d{3}))?/g)) {
 for (const code of mentioned) check(documented.has(code), `SPEC.md mentions ${code}, which errors.md does not document`);
 for (const code of documented) check(mentioned.has(code), `errors.md documents ${code}, which SPEC.md never mentions`);
 const range = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}${String(i + 1).padStart(3, '0')}`);
-for (const code of [...range('K', 22), ...range('W', 4)]) check(documented.has(code), `errors.md is missing ${code}`);
+for (const code of [...range('K', 23), ...range('W', 5)]) check(documented.has(code), `errors.md is missing ${code}`);
 // Ease names: the same in SPEC.md, presets.md and the schema.
 const eases = (text) => JSON.stringify([...text.matchAll(/^\| `[a-z ]+`[^|]* \| `"([a-z-]+)"` \|/gm)].map((m) => m[1]).sort());
 const schemaEases = JSON.stringify([...schema.$defs.ease.enum].sort());

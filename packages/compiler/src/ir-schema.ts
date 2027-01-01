@@ -206,8 +206,6 @@ export const irSchema: Record<string, any> = {
           "required": [
             "type",
             "around",
-            "speed",
-            "rate",
             "unit",
             "ease"
           ],
@@ -217,6 +215,24 @@ export const irSchema: Record<string, any> = {
             },
             "around": {
               "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "left",
+                "right",
+                "up",
+                "down"
+              ],
+              "description": "Omitted: right, which is counter-clockwise seen from above."
+            },
+            "angle": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Degrees covered. Omitted: rate x duration."
+            },
+            "climb": {
+              "type": "number",
+              "description": "Degrees gained in height on the way round; negative is down. Only with left and right."
             },
             "speed": {
               "$ref": "#/$defs/speed"

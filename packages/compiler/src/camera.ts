@@ -4,7 +4,7 @@ import type { Statement, Vec3, Speed, Diagnostic } from "@kinema/parser";
 import type { IRMove, IRAbsolute } from "./types.js";
 import { PRESETS, DEFAULTS } from "./presets.js";
 import {
-  sub, add, scale, normalize, dist, orbitPosition, panLookAt, tiltLookAt, pushPullDistances,
+  sub, add, scale, normalize, dist, orbitPosition, orbitAngles, elevationOf, panLookAt, tiltLookAt, pushPullDistances,
   rightOf, fallDuration, GRAVITY,
 } from "./geometry.js";
 
@@ -127,9 +127,35 @@ export function resolveCamera(
         `Add "camera look at <anchor>" or "keep <anchor> centered" before the orbit.`));
       return null;
     }
-    const rate = PRESETS.orbit[s.speed];
-    st.position = orbitPosition(st.position, anchors[s.around], rate * s.duration);
-    return timed({ type: "orbit", around: s.around, speed: s.speed, rate, unit: "deg/s", duration: s.duration, ease: s.ease }, s.duration);
+    if ((s.angle ?? 1) <= 0 || (s.climb?.degrees ?? 1) <= 0) {
+      diagnostics.push(err("K023", s.line, s.column,
+        `An angle must be greater than zero.`,
+        `Use a positive number, and "left", "right", "up", "down", "rising" or "lowering" to say which way.`));
+      return null;
+    }
+    if (s.angle !== undefined && s.speed !== undefined && s.duration !== undefined) {
+      diagnostics.push(err("K007", s.line, s.column,
+        `An orbit "by <N> degrees" takes either a speed or "for <duration>", not both.`,
+        `Remove one of the speed or duration.`));
+      return null;
+    }
+    const center = anchors[s.around];
+    const rate = s.speed && PRESETS.orbit[s.speed];
+    const duration = s.duration ?? s.angle! / rate!;
+    const climb = s.climb && (s.climb.way === "rising" ? 1 : -1) * s.climb.degrees;
+    const angles = orbitAngles({ direction: s.direction, angle: s.angle, climb, rate, duration });
+    const climbed = elevationOf(st.position, center) + angles.climb;
+    if (angles.climb !== 0 && Math.abs(climbed) > DEFAULTS.ORBIT_MAX_ELEVATION) diagnostics.push({
+      code: "W005", severity: "warning", line: s.line, column: s.column,
+      message: `The orbit would pass straight ${climbed > 0 ? "above" : "below"} "${s.around}"; it stops there.`,
+      suggestedFix: `Use fewer degrees or less time, or go around with "orbit left" or "orbit right".`,
+    });
+    st.position = orbitPosition(st.position, center, angles);
+    return timed({
+      type: "orbit", around: s.around,
+      ...(s.direction ? { direction: s.direction } : {}), ...(s.angle !== undefined ? { angle: s.angle } : {}), ...(climb !== undefined ? { climb } : {}),
+      ...(s.speed ? { speed: s.speed, rate } : {}), unit: "deg/s", duration, ease: s.ease,
+    }, duration);
   }
 
   if (s.kind === "pan" || s.kind === "tilt") {

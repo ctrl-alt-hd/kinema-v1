@@ -70,7 +70,13 @@ export function renderStructured(doc: unknown): string {
         case "wait": lines.push(`wait for ${id(s.event, `${w}/event`)}`); break;
         case "cut": lines.push(`${lead}cut to ${id(s.to, `${w}/to`)}${s.lookAt !== null ? ` look at ${id(s.lookAt, `${w}/lookAt`)}` : ""}`); break;
         case "push in": case "pull out": lines.push(`${lead}${s.do}${pace(s, w)}${tail(s, w)}`); break;
-        case "orbit": lines.push(`${lead}orbit around ${id(s.around, `${w}/around`)}${pace(s, w)}${tail(s, w)}`); break;
+        case "orbit": {
+          const degrees = s.degrees !== null ? ` by ${num(s.degrees, `${w}/degrees`)} degrees` : "";
+          const rising = s.rising ? ` ${s.rising > 0 ? "rising" : "lowering"} ${num(Math.abs(s.rising), `${w}/rising`)} degrees` : "";
+          // "right" is what "orbit around" means, so it goes without saying.
+          lines.push(`${lead}orbit ${s.direction === "right" ? "" : `${s.direction} `}around ${id(s.around, `${w}/around`)}${degrees}${rising}${pace(s, w)}${tail(s, w)}`);
+          break;
+        }
         case "pan": case "tilt": case "zoom": lines.push(`${lead}${s.do} ${s.direction}${pace(s, w)}${tail(s, w)}`); break;
         case "fly to": case "rise to": case "descend to": lines.push(`${lead}${s.do} ${id(s.to, `${w}/to`)}${pace(s, w)}${tail(s, w)}`); break;
         case "move": lines.push(`${lead}move ${id(s.object, `${w}/object`)} to ${id(s.to, `${w}/to`)}${pace(s, w)}${tail(s, w)}`); break;

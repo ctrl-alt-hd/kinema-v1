@@ -32,7 +32,9 @@ One statement per line. `#` starts a comment. Setup comes first, then actions in
 |---|---|
 | `push in <speed> for <N>s` | Moves toward the look-at target by a fraction of the distance. |
 | `pull out <speed> for <N>s` | Moves away from the look-at target. |
-| `orbit around <anchor> <speed> for <N>s` | Circles the anchor counter-clockwise seen from above, at constant height. |
+| `orbit [left\|right\|up\|down] around <anchor> <speed> for <N>s` | Circles the anchor at the same distance. No direction word means right. |
+| `orbit … around <anchor> by <N> degrees (<speed> \| for <N>s)` | The same, covering an angle: 90 is a quarter circle, 360 a full one. |
+| `orbit around <anchor> [by <N> degrees] rising <N> degrees …` | A spiral: gains height on the way round. `lowering` goes down. |
 | `pan left\|right <speed> for <N>s` | Turns the view sideways; the camera stays in place. |
 | `tilt up\|down <speed> for <N>s` | Turns the view up or down; the camera stays in place. |
 | `zoom in\|out <speed> for <N>s` | Narrows or widens the field of view. |
@@ -44,7 +46,7 @@ One statement per line. `#` starts a comment. Setup comes first, then actions in
 | `shake <speed> for <N>s` | The camera shakes (2 / 5 / 12 cm) and settles back exactly. May accompany another camera move. |
 
 - `<speed>`is `slowly`, `medium` or `fast`. The numbers are in [spec/presets.md](../spec/presets.md).
-- Relative moves (push, pull, orbit, pan, tilt, zoom) need a speed **and** a duration.
+- Relative moves (push, pull, orbit, pan, tilt, zoom) need a speed **and** a duration. An orbit `by <N> degrees` needs one of the two.
 - Absolute moves (fly, rise, descend) take a speed **or** a duration, never both.
 - Any move except `hold` and `cut` may end with an ease: `ease` (default), `linear`, `ease in`,
   `ease out`, `snap`.
@@ -106,10 +108,12 @@ Two actions may not drive the same thing at the same time. `zoom` may accompany 
 | K020 | `transition` misplaced, or longer than its scene |
 | K021 | Two scenes with the same name |
 | K022 | `fall` or `drop` to an anchor that is not lower |
+| K023 | An angle that is not greater than zero |
 | W001 | Field of view clamped to 10–120 |
 | W002 | Camera distance clamped to 0.1 m |
 | W003 | Light level, sound volume or object size clamped |
 | W004 | `dim` used to raise a level, `brighten` to lower one, or `grow` / `shrink` the wrong way |
+| W005 | An orbit that would pass straight above or below its anchor; it stops there |
 
 Details and examples: [spec/errors.md](../spec/errors.md).
 

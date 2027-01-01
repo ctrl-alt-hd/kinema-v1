@@ -5,7 +5,7 @@ import { geometry } from "@kinema/compiler";
 import type { IRMove } from "@kinema/compiler";
 import type { Vec3, Ease } from "@kinema/parser";
 
-const { sub, add, scale, normalize, dist, orbitPosition, panLookAt, tiltLookAt, pushPullDistances, zoomFov, rightOf } = geometry;
+const { sub, add, scale, normalize, dist, orbitPosition, orbitAngles, panLookAt, tiltLookAt, pushPullDistances, zoomFov, rightOf } = geometry;
 
 export interface CameraSample {
   /** Camera position in meters. */
@@ -59,8 +59,7 @@ export function advance(move: IRMove, from: State, anchors: Record<string, Vec3>
       };
 
     case "orbit":
-      // Counter-clockwise seen from above, about the vertical axis through the anchor.
-      return { ...from, position: orbitPosition(from.position, anchors[move.around], move.rate * move.duration * u) };
+      return { ...from, position: orbitPosition(from.position, anchors[move.around], orbitAngles(move), u) };
 
     case "push_in":
     case "pull_out": {

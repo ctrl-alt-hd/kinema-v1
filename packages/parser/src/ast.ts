@@ -29,7 +29,7 @@ export type Statement =
   | { kind: "cut"; target: string; lookAt?: string; meanwhile?: boolean; line: number; column: number }
   | { kind: "push_in"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "pull_out"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
-  | { kind: "orbit"; around: string; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
+  | { kind: "orbit"; around: string; /** Omitted when the script names no direction: the camera goes to its right. */ direction?: "left" | "right" | "up" | "down"; /** Degrees, from "by <N> degrees". */ angle?: number; /** Height gained or lost on the way round. */ climb?: { way: "rising" | "lowering"; degrees: number }; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "pan"; direction: "left" | "right"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "tilt"; direction: "up" | "down"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "zoom"; direction: "in" | "out"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }

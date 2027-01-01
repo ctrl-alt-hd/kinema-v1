@@ -15,5 +15,7 @@ export const DEFAULTS = {
   FOV: 50,
   FOV_MIN: 10,
   FOV_MAX: 120,
+  /** Degrees. An orbit stops this close to straight above or below: past it the picture would flip over. */
+  ORBIT_MAX_ELEVATION: 89.9,
   MIN_DISTANCE: 0.1,
 };

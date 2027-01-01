@@ -35,16 +35,25 @@
     {
       "kind": "camera",
       "move": "orbit",
-      "writes": "orbit around <place> <speed> for <seconds>s",
+      "writes": "orbit <right|left|up|down> around <place> by <degrees> degrees <speed>",
       "label": "Go around",
-      "does": "The camera circles around a place while looking at it.",
+      "does": "The camera circles around a place while looking at it: to the side, over the top, or in a spiral that rises or sinks.",
       "say": [
         "go around",
         "circle it",
         "spin around it",
         "walk around it",
         "show all sides",
-        "360"
+        "360",
+        "all the way around",
+        "full circle",
+        "half way around",
+        "go over the top",
+        "go underneath",
+        "spiral",
+        "spiral up",
+        "corkscrew",
+        "orbit"
       ]
     },
     {

@@ -36,6 +36,7 @@ Lights and sounds have no speed presets: `dim`, `brighten` and `fade` always sta
 ## Ranges and clamps
 
 - Minimum distance from camera to target before a relative move: 0.1 m (below → W002, clamped).
+- Height angle of a camera during an orbit, seen from the anchor: −89.9 to 89.9 degrees (outside → W005, clamped).
 - FOV: 10–120 degrees (outside → W001, clamped).
 - Light level: 0–400 % of the light's authored intensity (outside → W003, clamped).
 - Sound volume: 0–100 % (outside → W003, clamped).

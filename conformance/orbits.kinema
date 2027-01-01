@@ -1,0 +1,26 @@
+# Orbits in every direction, by time and by angle, and in spirals.
+scene "orbits"
+
+anchor tower at 1 2 -1
+anchor front at 1 3 9
+anchor side at 9 1 1
+anchor above at 1 12 -1
+anchor below at 3 -4 2
+
+camera at front
+camera look at tower
+
+orbit left around tower medium for 2s
+orbit right around tower by 90 degrees fast linear
+orbit up around tower slowly for 3s
+orbit down around tower by 70 degrees for 2s ease out
+orbit around tower by 360 degrees rising 50 degrees for 6s
+orbit left around tower lowering 30 degrees medium for 3s ease in
+cut to side look at tower
+orbit up around tower by 200 degrees for 3s
+orbit left around tower by 45 degrees slowly
+cut to above look at tower
+orbit down around tower by 40 degrees medium
+cut to below look at tower
+orbit down around tower by 90 degrees fast
+orbit up around side by 30 degrees for 2s

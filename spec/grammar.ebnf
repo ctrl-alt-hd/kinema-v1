@@ -75,7 +75,12 @@ relative       = push
 push           = "push" "in" speed "for" duration [ ease ] ;
 pull           = "pull" "out" speed "for" duration [ ease ] ;
 
-orbit          = "orbit" "around" ident speed "for" duration [ ease ] ;
+orbit          = "orbit" [ "left" | "right" ] "around" ident [ climb ] speed "for" duration [ ease ]
+               | "orbit" [ "left" | "right" ] "around" ident by [ climb ] ( speed | "for" duration ) [ ease ]
+               | "orbit" ( "up" | "down" ) "around" ident speed "for" duration [ ease ]
+               | "orbit" ( "up" | "down" ) "around" ident by ( speed | "for" duration ) [ ease ] ;
+by             = "by" number "degrees" ;
+climb          = ( "rising" | "lowering" ) number "degrees" ;
 
 pan            = "pan" ( "left" | "right" ) speed "for" duration [ ease ] ;
 tilt           = "tilt" ( "up" | "down" ) speed "for" duration [ ease ] ;

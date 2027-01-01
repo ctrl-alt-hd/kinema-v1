@@ -53,7 +53,8 @@ already is.
 
 **Message:** `An absolute move takes either a speed or "for <duration>", not both.`  
 **Cause:** `fly to altar fast for 3s`.  
-**Fix:** `Remove one of "fast" or "for 3s".`
+**Fix:** `Remove one of "fast" or "for 3s".`  
+Also raised for `orbit around car by 90 degrees fast for 3s`.
 
 ### K008 — Unknown verb
 
@@ -85,7 +86,7 @@ play, stop, fade, fall, slide, shake, drop, bounce, wobble, grow, shrink.`
 ### K012 — Absolute move missing target rate or duration
 
 **Message:** `Absolute move must specify either a speed or "for <duration>".`  
-**Cause:** `fly to altar`.  
+**Cause:** `fly to altar`, or `orbit around altar by 90 degrees`.  
 **Fix:** `Add a speed ("slowly", "medium", "fast") or a duration ("for 3s").`
 
 ### K013 — File does not begin with a scene
@@ -165,6 +166,12 @@ Fix: rename one of them.
 
 Fix: pick a lower anchor, or use `fly to` (camera) or `move` (object) for a move that is not a fall.
 
+### K023 — Angle not greater than zero
+
+**Message:** `An angle must be greater than zero.`  
+**Cause:** `orbit around car by 0 degrees slowly`, or a negative angle.  
+**Fix:** `Use a positive number, and "left", "right", "up", "down", "rising" or "lowering" to say which way.`
+
 ## Warnings (compilation succeeds)
 
 ### W001 — FOV clamped
@@ -186,3 +193,10 @@ A light level outside 0–400 %, a sound volume outside 0–100 % or an object s
 `dim` raises a light's level or `brighten` lowers it, or `grow` makes an object smaller or `shrink` makes it bigger. The statement is compiled as written.
 
 Fix: use the other verb.
+
+### W005 — Orbit stopped at the top or bottom
+
+**Message:** `The orbit would pass straight above "<anchor>"; it stops there.`  
+**Effect:** The camera's height angle is held at 89.9 degrees, above or below.
+
+Fix: use fewer degrees or less time, or go around with `orbit left` or `orbit right`.

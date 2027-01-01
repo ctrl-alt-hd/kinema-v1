@@ -240,6 +240,7 @@ namespace detail {
 
 constexpr double PI = 3.14159265358979323846;
 constexpr double MIN_DISTANCE = 0.1, FOV_MIN = 10, FOV_MAX = 120;
+constexpr double ORBIT_MAX_ELEVATION = 89.9;  // degrees: an orbit stops this close to straight above or below
 constexpr Vec3 FORWARD{0, 0, -1};  // with nothing to look at, the camera faces -Z
 
 inline Vec3 sub(const Vec3& a, const Vec3& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
@@ -256,6 +257,22 @@ inline Vec3 lerp3(const Vec3& a, const Vec3& b, double u) { return {lerp(a[0], b
 inline Vec3 rotateY(const Vec3& v, double degrees) {
   double r = degrees * PI / 180, c = std::cos(r), s = std::sin(r);
   return {v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c};
+}
+/** Around the vertical axis through center, and over the top; the distance to center never changes. */
+inline Vec3 orbit(const Json& move, const Vec3& position, const Vec3& center, double u) {
+  double angle = move.has("angle") ? move.num("angle") : move.num("rate") * move.num("duration");
+  std::string direction = move.has("direction") ? move.str("direction") : "right";
+  double turn = angle, climb = move.num("climb", 0);
+  if (direction == "up") { turn = 0; climb = angle; }
+  else if (direction == "down") { turn = 0; climb = -angle; }
+  else if (direction == "left") turn = -angle;
+  Vec3 v = sub(position, center);
+  if (climb == 0) return add(center, rotateY(v, turn * u));
+  double start = std::atan2(v[1], std::hypot(v[0], v[2])) * 180 / PI;
+  double end = std::max(-ORBIT_MAX_ELEVATION, std::min(ORBIT_MAX_ELEVATION, start + climb));
+  double elevation = lerp(start, end, u) * PI / 180, heading = std::atan2(v[0], v[2]) + turn * u * PI / 180;
+  double r = length(v), level = r * std::cos(elevation);
+  return add(center, {level * std::sin(heading), r * std::sin(elevation), level * std::cos(heading)});
 }
 inline Vec3 tilt(const Vec3& position, const Vec3& lookAt, double degrees) {
   double distance = length(sub(lookAt, position));
@@ -297,8 +314,7 @@ inline Pose advance(const Json& move, const Pose& from, const Points& points, do
     out.position = points.at(move.str("target"));
     if (move.has("lookAt") && move.at("lookAt").type == Json::Type::String) out.lookAt = points.at(move.str("lookAt"));
   } else if (kind == "orbit") {
-    const Vec3& center = points.at(move.str("around"));
-    out.position = add(center, rotateY(sub(from.position, center), amount));
+    out.position = orbit(move, from.position, points.at(move.str("around")), u);
   } else if (kind == "push_in" || kind == "pull_out") {
     if (!from.lookAt) return from;
     double d = length(sub(from.position, *from.lookAt));

@@ -76,17 +76,17 @@ test("certify: the reference compiler passes; a wrong compiler and wrong samples
   const report = join(dir, "report.json");
   const good = certify("compiler", "--cmd", "npx tsx packages/cli/src/bin.ts compile --result {file}", "-o", report);
   assert.equal(good.status, 0, good.stdout + good.stderr);
-  assert.match(good.stdout, /38 of 38 fixtures passed\.\nResult: passes Kinema 1\.0 compiler conformance\./);
+  assert.match(good.stdout, /41 of 41 fixtures passed\.\nResult: passes Kinema 1\.0 compiler conformance\./);
   const saved = JSON.parse(readFileSync(report, "utf-8"));
-  assert.deepEqual([saved.kinema, saved.part, saved.passed, saved.total, saved.conforming], ["1.0", "compiler", 38, 38, true]);
+  assert.deepEqual([saved.kinema, saved.part, saved.passed, saved.total, saved.conforming], ["1.0", "compiler", 41, 41, true]);
 
   // A command that prints nothing useful fails every fixture instead of crashing the checker.
   const broken = certify("compiler", "--cmd", "node -e 0 {file}");
   assert.equal(broken.status, 1);
-  assert.match(broken.stdout, /0 of 38 fixtures passed/);
+  assert.match(broken.stdout, /0 of 41 fixtures passed/);
 
   cpSync(join(root, "conformance/baked"), join(dir, "samples"), { recursive: true });
-  assert.match(certify("runtime", "--samples", join(dir, "samples")).stdout, /7 of 7 fixtures passed\.\nResult: passes Kinema 1\.0 runtime conformance\./);
+  assert.match(certify("runtime", "--samples", join(dir, "samples")).stdout, /8 of 8 fixtures passed\.\nResult: passes Kinema 1\.0 runtime conformance\./);
   const wrong = JSON.parse(readFileSync(join(dir, "samples/intro.baked.json"), "utf-8"));
   wrong.scenes[0].lights.key.level[10] = 99;
   writeFileSync(join(dir, "samples/intro.baked.json"), JSON.stringify(wrong));

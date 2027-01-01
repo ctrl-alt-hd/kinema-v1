@@ -208,7 +208,9 @@ test("a structured script covering every statement renders to valid source", () 
       camera: { fov: 60, at: "a", lookAt: "b" }, noCuts: false,
       timeline: [
         { do: "wait", event: "start" },
-        step({ do: "orbit", around: "b", speed: "slowly", seconds: 2 }),
+        step({ do: "orbit", direction: "right", around: "b", degrees: null, rising: null, speed: "slowly", seconds: 2 }),
+        step({ do: "orbit", direction: "left", around: "b", degrees: 360, rising: -20, speed: null, seconds: 4 }),
+        step({ do: "orbit", direction: "up", around: "b", degrees: 30, rising: null, speed: "fast", seconds: null }),
         { do: "play", meanwhile: true, sound: "hum" },
         step({ do: "zoom", meanwhile: true, direction: "in", speed: "fast", seconds: 1, ease: "ease out" }),
         step({ do: "move", meanwhile: true, object: "lid", to: "c", speed: "medium", seconds: null }),
@@ -293,7 +295,7 @@ test("everyday words cover every move, and every statement they write is valid K
   const head = 'scene "s"\nanchor here at 0 5 8\nanchor there at 0 1 0\nobject ball at here\nlight lamp\nsound song\ncamera at here\ncamera look at there\n';
   const fill = (t: string) => t.replace("<speed>", "slowly").replace("<seconds>", "2").replace("<percent>", "50").replace("<place>", "there")
     .replace("<thing>", "ball").replace("<light>", "lamp").replace("<sound>", "song").replace("<event>", "click").replace("<name>", "now")
-    .replace("<left|right>", "left").replace("<up|down>", "down").replace("<in|out>", "in");
+    .replace("<right|left|up|down>", "up").replace("<degrees>", "60").replace("<left|right>", "left").replace("<up|down>", "down").replace("<in|out>", "in");
   for (const m of words.moves) {
     const line = fill(m.writes);
     assert.doesNotMatch(line, /[<>]/, m.move);

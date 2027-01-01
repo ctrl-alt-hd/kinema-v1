@@ -69,6 +69,8 @@ Rules:
 - Camera. Relative moves need a speed and a duration:
     push in <speed> for <N>s        pull out <speed> for <N>s
     orbit around <anchor> <speed> for <N>s
+    orbit left|right|up|down around <anchor> by <N> degrees <speed>
+    orbit around <anchor> by <N> degrees rising <N> degrees for <N>s
     pan left|right <speed> for <N>s   tilt up|down <speed> for <N>s
     zoom in|out <speed> for <N>s
   Absolute moves take a speed OR a duration, never both:

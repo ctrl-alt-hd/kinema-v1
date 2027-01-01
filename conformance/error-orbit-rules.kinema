@@ -1,0 +1,11 @@
+# K007 / K001 / K006 / K023 on orbits
+scene "s"
+anchor a at 0 1 8
+anchor c at 0 1 0
+camera at a
+camera look at c
+orbit around c by 90 degrees slowly for 3s
+orbit up around nowhere by 90 degrees slowly
+orbit around c by 90 degrees for 0s
+orbit around c by 0 degrees slowly
+orbit left around c by 90 degrees rising -5 degrees slowly
