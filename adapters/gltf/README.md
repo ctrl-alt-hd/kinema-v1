@@ -74,9 +74,12 @@ mixer.clipAction(gltf.animations.find(a => a.name === "Kinema")).play();
 
 What can be moved: parts at the top level of the scene, and characters, each together with its
 skeleton. A character, a part that is animated already, or one placed with a matrix is put under a new
-node that moves it, so it keeps walking while it travels. Where a file has several animations of the
-same part (look around, walk, run), the first one plays, once. A part's own tilt and shape are kept: a spin turns a part about the vertical axis on top of the rotation it
+node that moves it, so it keeps walking while it travels. A part's own tilt and shape are kept: a spin turns a part about the vertical axis on top of the rotation it
 has, and a size change multiplies the size it has.
+
+A scene that has animations of its own gets a section for them in the studio: which one plays (look
+around, walk, run), or none, and whether it repeats. A file with characters starts with repeating on.
+The repeats are written out in the `Kinema` animation, up to the end of the script.
 
 Scenes come in every size, and Kinema's speeds are in meters. The studio measures a scene that is
 far from room-sized as if it were about eight meters across, and writes the camera's path back in

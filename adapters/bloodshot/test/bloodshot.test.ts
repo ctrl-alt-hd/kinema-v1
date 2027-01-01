@@ -4,7 +4,8 @@ import { spawnSync } from "node:child_process";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { readScene } from "@kinema/adapter-gltf";
-import { bakeForModel, enlargeTiny, partPositions } from "../src/index.js";
+import { bakeForModel, enlargeTiny, partPositions, prepare } from "../src/index.js";
+import { character } from "../../gltf/test/fixture.js";
 import { litRoom, SCRIPT } from "./room.js";
 
 // Three.js reports loading progress with a browser class that Node does not have.
@@ -42,6 +43,27 @@ test("a model too small for Bloodshot is enlarged, and nothing in it moves or ch
   assert.ok(factor > 1);
   const before = partPositions(readScene(small).json, 20000), after = partPositions(readScene(model).json, 20000 / factor);
   for (const [name, at] of Object.entries(before)) near(after[name], at, name);
+});
+
+test("a character is handed over as shapes without a skeleton, under a node the script can move", async () => {
+  const scene = character(true), before = JSON.stringify(scene.json);
+  const { model, motion } = await prepare(scene, { objects: ["thing2"], duration: 5, motion: { play: "all", repeat: true } });
+  assert.equal(JSON.stringify(scene.json), before);
+  const { json } = readScene(model);
+  assert.ok(!json.skins && !json.animations && json.nodes.every((n: any) => n.skin === undefined));
+  near(partPositions(json).thing2, [0, 0, 0], "where the character stands");
+  const length = new DataView(motion!.buffer, motion!.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(motion!.subarray(4, 4 + length)));
+  assert.deepEqual([head.length, head.samples, head.repeat, head.shapes.length, head.shapes[0].count], [1, 61, true, 1, 6]);
+  const numbers = [...new Float32Array(new Uint8Array(motion!.subarray(4 + length)).buffer)], last = head.shapes[0].offset + 60 * 36;
+  near(numbers.slice(5 * 6, 5 * 6 + 3), [0, 2, 0], "the top at the start");
+  near(numbers.slice(last + 5 * 6, last + 5 * 6 + 3), [-1, 1, 0], "the top after a quarter turn to the side");
+});
+
+test("a model in which nothing moves by itself is left as it is", async () => {
+  const scene = readScene(litRoom());
+  const { model, motion } = await prepare(scene, { objects: ["Robot"], duration: 5, motion: { play: "none", repeat: false } });
+  assert.deepEqual(readScene(model).json, scene.json);
+  assert.equal(motion, undefined);
 });
 
 test("mistakes are reported before Bloodshot is started", () => {

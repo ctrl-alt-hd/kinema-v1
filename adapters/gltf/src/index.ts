@@ -213,6 +213,6 @@ function changes<T>(frames: { time: number; scene: number; index: number }[], _b
   return out;
 }
 
-export type { Movable } from "./scene.js";
-export { addKinema, movables, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "./scene.js";
+export type { Movable, OwnMotion, ReadFile } from "./scene.js";
+export { addKinema, hold, movables, ownAnimation, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "./scene.js";
 export type { AddOptions, Pose, SceneFile } from "./scene.js";

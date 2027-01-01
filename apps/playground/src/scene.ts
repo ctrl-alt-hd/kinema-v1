@@ -7,8 +7,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { compile } from "@kinema/compiler";
 import { createSampler } from "@kinema/runtime-three";
 import type { Sampler } from "@kinema/runtime-three";
-import { movables, thingPose } from "@kinema/adapter-gltf";
-import type { Pose } from "@kinema/adapter-gltf";
+import { movables, ownAnimation, thingPose } from "@kinema/adapter-gltf";
+import type { OwnMotion, Pose } from "@kinema/adapter-gltf";
 import { emptyBuild } from "./builder.js";
 import type { Build, Place, Thing, World } from "./builder.js";
 import { mountBuilder } from "./builder-ui.js";
@@ -22,7 +22,7 @@ const ASPECT = 16 / 9;
 const SCENE_MOVES = ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
   "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"];
 
-interface Saved { build: Build; spots: Place[]; scale: number }
+interface Saved { build: Build; spots: Place[]; scale: number; motion?: OwnMotion }
 
 async function start(): Promise<void> {
   const project: { name: string; saved: Saved | null; copy: string } = await (await fetch("/api/project")).json();
@@ -81,32 +81,42 @@ async function start(): Promise<void> {
   }
   const spots: Place[] = project.saved?.spots ?? [];
   places.push(...spots);
+  // A character walks on the floor; the middle of the scene is up in the air.
+  const characters = gltf.parser.json.skins?.length > 0;
   const world: World = {
     places, things, lights: [], sounds: [],
     moves: SCENE_MOVES.filter(m => things.length > 0 || !["move", "drop", "bounce", "wobble", "spin", "grow", "shrink"].includes(m)),
     start: { cameraAt: "front", lookAt: "middle" },
     defaults: { "fly to": { place: "rightside" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" },
-      orbit: { place: "middle", seconds: 6 }, move: { place: "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
+      orbit: { place: "middle", seconds: 6 }, move: { place: characters ? "floorfront" : "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
   };
 
   // ---- drawing one moment --------------------------------------------------------
   const camera = new THREE.PerspectiveCamera(50, ASPECT, 0.05 / scale, 100000 / scale);
   const mixer = new THREE.AnimationMixer(gltf.scene);
-  // The scene's own animations all run, once, and then hold: that is how the saved copy plays them.
-  // Where two of them move the same part, the first one counts.
-  const taken = new Set<string>();
-  for (const clip of gltf.animations) {
-    clip.tracks = clip.tracks.filter(t => !taken.has(t.name) && taken.add(t.name));
-    const action = mixer.clipAction(clip);
-    action.setLoop(THREE.LoopOnce, 1);
-    action.clampWhenFinished = true;
-    action.play();
+  // The scene's own animations, as the saved copy plays them: once or over and over, and the first one
+  // counts where two of them move the same part. A walk repeats unless told otherwise.
+  const motion: OwnMotion = project.saved?.motion ?? { play: "all", repeat: characters };
+  let actions: THREE.AnimationAction[] = [], ownLength = 0;
+  function useMotion(): void {
+    mixer.stopAllAction();
+    const taken = new Set<string>();
+    ownLength = ownAnimation(gltf.parser.json, motion).length;
+    actions = gltf.animations.flatMap((clip, i) => {
+      if (motion.play !== "all" && motion.play !== i) return [];
+      const action = mixer.clipAction(new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter(t => !taken.has(t.name) && taken.add(t.name))));
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      return [action.play()];
+    });
   }
-  const ownLength = Math.max(0, ...gltf.animations.map(c => c.duration));
+  useMotion();
   let sampler: Sampler | null = null, cameraLength = 0;
   const still = { position: null, rotation: 0, scale: 100 };
   const clock = createTransport(Math.max(10, ownLength), now => {
-    mixer.setTime(now);
+    // An action that has finished is paused, and would stay so when the slider goes back.
+    for (const action of actions) action.paused = false;
+    mixer.setTime(motion.repeat && ownLength > 0 ? now % ownLength : Math.min(now, ownLength));
     if (sampler) {
       const s = sampler.sampleAt(Math.min(now, cameraLength));
       camera.position.set(s.camera.position[0] / scale, s.camera.position[1] / scale, s.camera.position[2] / scale);
@@ -166,10 +176,36 @@ async function start(): Promise<void> {
     say("hint", `Added a wait of ${gap} seconds, so the next move starts at this moment.`);
   });
 
+  const clips = gltf.animations, chooser = $<HTMLSelectElement>("clip"), again = $<HTMLInputElement>("again");
+  if (clips.length > 0) {
+    $("motion").hidden = false;
+    $("keep").textContent = "6. Keep it";
+    const label = (i: number) => clips[i].name.trim() && !/^animation_\d+$/.test(clips[i].name) ? clips[i].name : `movement ${i + 1}`;
+    // Everything at once only makes sense when the movements are of different parts.
+    const apart = new Set(clips.flatMap(c => c.tracks.map(t => t.name))).size === clips.reduce((n, c) => n + c.tracks.length, 0);
+    if (!apart && motion.play === "all") { motion.play = 0; useMotion(); }
+    if (clips.length > 1 && apart) chooser.add(new Option("everything at once", "all"));
+    clips.forEach((_, i) => chooser.add(new Option(label(i), String(i))));
+    chooser.add(new Option("nothing, stand still", "none"));
+    if (clips.length === 1 && motion.play === "all") motion.play = 0;
+    chooser.value = String(motion.play);
+    again.checked = motion.repeat;
+    const changed = () => {
+      motion.play = chooser.value === "all" || chooser.value === "none" ? chooser.value : Number(chooser.value);
+      motion.repeat = again.checked;
+      useMotion();
+      clock.setLength(Math.max(10, ownLength, Math.ceil(cameraLength)));
+      clock.play(0);
+      say("saved", "");
+    };
+    chooser.addEventListener("change", changed);
+    again.addEventListener("change", changed);
+  }
+
   // ---- save ---------------------------------------------------------------------------
   $("save").addEventListener("click", async () => {
     const result = await (await fetch("/api/save", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ build: builder.build(), spots, script: builder.script(), scale, things: nodes, aspectRatio: ASPECT }) })).json();
+      body: JSON.stringify({ build: builder.build(), spots, script: builder.script(), scale, things: nodes, aspectRatio: ASPECT, motion }) })).json();
     say("saved", result.ok
       ? `Saved. The copy with the camera in it is ${project.copy}, next to your file. Open that copy in Blender (File, Import, glTF) or load it in your Three.js code. The camera is called KinemaCamera, and the animation called Kinema plays what you see here.`
       : result.message ? `Not saved. ${result.message}` : "Not saved yet. One of the steps cannot work. Look for the message on that step.");

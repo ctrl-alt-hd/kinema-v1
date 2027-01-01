@@ -29,6 +29,8 @@ Nothing else there is changed. Start with a quick, small version:
 | `--sounds <folder>` | A `<name>.wav` for each `sound` in the script |
 | `--fps <n>` | Frames per second, a whole number. Default 30 |
 | `--scale <n>` | Meters per unit of the model. A model made in units of 10 cm needs `0.1` |
+| `--motion <name>` | Which of the model's own animations plays: its name, `all` or `none`. Default `all`: where two move the same part, the first counts |
+| `--repeat yes` or `no` | Play it over and over. Default `yes` for a model with characters |
 | `--exposure <n>` | Brightness of the picture |
 | `--samples <n>` | More is cleaner and slower. Default 48 |
 | `-- <options>` | Everything after `--` goes to Bloodshot (`--size`, `--at`, `--from`, `--to`, ...) |
@@ -36,12 +38,25 @@ Nothing else there is changed. Start with a quick, small version:
 ## With buttons instead of a script
 
 Make the moves in the [studio](../../README.md), press Save, then render the script it saved. The part
-names and the scale it used are picked up by themselves.
+names, the scale it used and the animation you chose are picked up by themselves.
 
 ```bash
 npm run studio -- my-scene.glb
 npx tsx adapters/bloodshot/src/bin.ts kinema/my-scene.kinema --model my-scene.glb --bloodshot ../bloodshot -o film.mp4
 ```
+
+## Characters and other movement in the model
+
+Bloodshot itself refuses models with a skeleton and plays no animations. This adapter works the movement
+out beforehand, 60 times a second: where every moving part is, and the shape of every character. So a
+character walks while the script moves it:
+
+```bash
+... fox.kinema --model Fox.glb -o fox.mp4 --motion Walk
+```
+
+`object fox` is the whole character, by the name of its shape. This needs memory: a character of 50,000
+points takes about 70 MB for each second of its animation.
 
 ## Models made in Bloodshot
 
@@ -73,7 +88,8 @@ the rest plays.
 
 - A `fade` between scenes is a cut.
 - A film cannot stop at a `wait`; it leaves a marker and goes on.
-- Animation the model already has does not play, and models with a skeleton are refused by Bloodshot.
+- Shapes that change without a skeleton (morph targets, as in many faces) stay as they are, and a character's
+  vertex colours are left out. Its textures are kept. Its separate bones cannot be directed.
 - Some materials are refused by Bloodshot, such as textures that are each shifted or repeated differently.
 - Frame rates such as 23.976 are not possible in Bloodshot.
 - Bloodshot's check before a render is off, because it refuses films that are not at broadcast loudness.
@@ -93,5 +109,6 @@ the rest plays.
 npm run test:bloodshot -- ../bloodshot
 ```
 
-It draws a room at two sizes and compares the pictures, checks the added lights, takes Kinema's
-[runtime check](../../conformance/README.md) (7 of 7 scripts, sound included), and compares where every part of a test room stands with Three.js at seven moments.
+It draws a room at two sizes and compares the pictures, checks the added lights, and takes Kinema's
+[runtime check](../../conformance/README.md) (7 of 7 scripts, sound included). It compares where every
+part of a test room stands with Three.js at seven moments, and the outline of a walking character at ten.

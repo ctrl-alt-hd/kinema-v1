@@ -1,6 +1,8 @@
 // Kinema → Bloodshot. The film in ../kinema is written in Blood and does the playing. This side
 // prepares what it plays: the script, baked with the model's own parts as the objects' places.
 
+export { prepare } from "./motion.js";
+export type { Prepared } from "./motion.js";
 import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import type { Baked } from "@kinema/runtime";

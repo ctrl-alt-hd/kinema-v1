@@ -37,5 +37,8 @@ export function scenePlaces(min: V3, max: V3): Place[] {
     { id: "highfront", label: "high up, in front", at: at(0, d * 0.6, d * 0.7) },
     { id: "lowfront", label: "low down, in front", at: at(0, low, d * 0.8) },
     { id: "floor", label: "the floor, in the middle", at: at(0, min[1] - c[1], 0) },
+    { id: "floorfront", label: "the floor, at the front", at: at(0, min[1] - c[1], d * 0.35) },
+    { id: "floorleft", label: "the floor, on the left", at: at(-d * 0.35, min[1] - c[1], 0) },
+    { id: "floorright", label: "the floor, on the right", at: at(d * 0.35, min[1] - c[1], 0) },
   ];
 }

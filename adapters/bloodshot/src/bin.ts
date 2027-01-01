@@ -3,9 +3,12 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bakeForModel, enlargeTiny } from "./index.js";
+import { compile } from "@kinema/compiler";
+import { readScene } from "@kinema/adapter-gltf";
+import type { OwnMotion } from "@kinema/adapter-gltf";
+import { bakeForModel, enlargeTiny, prepare } from "./index.js";
 
 const USAGE = `Usage: tsx adapters/bloodshot/src/bin.ts <script.kinema> --model <scene.glb> --bloodshot <folder> -o <film.mp4>
 
@@ -15,6 +18,8 @@ const USAGE = `Usage: tsx adapters/bloodshot/src/bin.ts <script.kinema> --model 
   --sounds <dir>      Folder with a <name>.wav for each sound in the script
   --fps <n>           Frames per second, a whole number (default 30)
   --scale <n>         Meters per unit of the model (default 1, or what the studio saved with the script)
+  --motion <name>     The animation in the model to play: its name, all, or none (default all, or what the studio saved)
+  --repeat <yes|no>   Play it over and over (default yes for a model with characters, or what the studio saved)
   --exposure <n>      Brightness of the picture (default 1)
   --samples <n>       Light paths per pixel: more is cleaner and slower (default 48)
   -- <options>        Everything after this goes to Bloodshot, such as --size 1280x720`;
@@ -24,7 +29,7 @@ function fail(message: string, code = 1): never { console.error(message); proces
 const argv = process.argv.slice(2);
 const split = argv.indexOf("--");
 const own = split === -1 ? argv : argv.slice(0, split), extra = split === -1 ? [] : argv.slice(split + 1);
-const NAMES = ["--model", "--bloodshot", "-o", "--sounds", "--fps", "--scale", "--exposure", "--samples"];
+const NAMES = ["--model", "--bloodshot", "-o", "--sounds", "--fps", "--scale", "--motion", "--repeat", "--exposure", "--samples"];
 const given = new Map<string, string>(), files: string[] = [];
 for (let i = 0; i < own.length; i++) {
   if (NAMES.includes(own[i]) && own[i + 1] !== undefined) given.set(own[i], own[++i]);
@@ -37,21 +42,36 @@ const number = (name: string, fallback: number) => {
   const value = Number(given.get(name) ?? fallback);
   return Number.isFinite(value) && value > 0 ? value : fail(`${name} needs a number above 0.`, 2);
 };
-// The studio saves a script as <name>.kinema, and beside it <name>.json with the scale it was made at.
+// The studio saves a script as <name>.kinema, and beside it <name>.json with the scale it was made at and the movement it plays.
 const notes = files[0].replace(/\.kinema$/, ".json");
-const saved = notes !== files[0] && existsSync(notes) ? JSON.parse(readFileSync(notes, "utf8")).scale : undefined;
-const fps = number("--fps", 30), scale = number("--scale", typeof saved === "number" ? saved : 1);
+const saved = notes !== files[0] && existsSync(notes) ? JSON.parse(readFileSync(notes, "utf8")) : undefined;
+const fps = number("--fps", 30), scale = number("--scale", typeof saved?.scale === "number" ? saved.scale : 1);
 if (!Number.isInteger(fps) || fps > 240) fail("--fps needs a whole number up to 240: Bloodshot has no fractional frame rates.", 2);
 const launcher = join(resolve(home), "scripts/bloodshot");
 if (!existsSync(launcher)) fail(`${home} is not a copy of Bloodshot: it has no scripts/bloodshot.`);
 
+/** Which of the model's own animations play. */
+function motionOf(json: Record<string, any>): OwnMotion {
+  const names: string[] = (json.animations ?? []).map((a: any, i: number) => a.name ?? `movement ${i + 1}`), name = given.get("--motion"), again = given.get("--repeat");
+  if (again !== undefined && again !== "yes" && again !== "no") throw new Error("--repeat needs yes or no.");
+  const play = name === undefined ? saved?.motion?.play ?? "all" : name === "all" || name === "none" ? name : names.findIndex(n => n.toLowerCase() === name.toLowerCase());
+  if (play === -1) throw new Error(`The model has no animation called ${name}. It has: ${names.join(", ") || "none"}.`);
+  return { play, repeat: again ? again === "yes" : saved?.motion?.repeat ?? (json.skins?.length ?? 0) > 0 };
+}
+
 const work = mkdtempSync(join(tmpdir(), "kinema-bloodshot-"));
 try {
   const baked = join(work, "script.baked.json");
-  const original = readFileSync(model), tiny = enlargeTiny(original);
-  writeFileSync(baked, JSON.stringify(bakeForModel(readFileSync(files[0], "utf8"), original, { fps, scale })));
+  const source = readFileSync(files[0], "utf8"), original = readFileSync(model), scene = readScene(original), { ir } = compile(source);
+  const ready = await prepare(scene, {
+    objects: ir?.scenes.flatMap(s => Object.keys(s.objects ?? {})) ?? [], duration: ir?.duration ?? 0, motion: motionOf(scene.json),
+    read: uri => readFileSync(join(dirname(model), decodeURIComponent(uri))),
+  });
+  writeFileSync(baked, JSON.stringify(bakeForModel(source, ready.model, { fps, scale })));
+  const tiny = enlargeTiny(ready.model), movement = join(work, "movement");
   let shown = resolve(model);
-  if (tiny.factor !== 1) writeFileSync(shown = join(work, "model.glb"), tiny.model);
+  if (tiny.factor !== 1 || ready.motion) writeFileSync(shown = join(work, scene.glb ? "model.glb" : "model.gltf"), tiny.model);
+  if (ready.motion) writeFileSync(movement, ready.motion);
 
   // Bloodshot builds the films in its own folders, so the film is copied into one of them.
   const film = join(resolve(home), "src/examples/studies/kinema");
@@ -60,6 +80,7 @@ try {
   if (spawnSync(launcher, ["build", "kinema"], { stdio: "inherit" }).status !== 0) throw new Error("Bloodshot could not build the film.");
 
   const set = [`script=${baked}`, `model=${shown}`, `scale=${scale / tiny.factor}`, `exposure=${number("--exposure", 1)}`, `samples=${number("--samples", 48)}`];
+  if (ready.motion) set.push(`motion=${movement}`);
   if (given.has("--sounds")) set.push(`sounds=${resolve(given.get("--sounds")!)}`);
   // Bloodshot's check before a render refuses a film that is not at broadcast loudness. Here the script sets the volume.
   const run = spawnSync(join(resolve(home), "target/kinema"), [

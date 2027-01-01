@@ -7,7 +7,7 @@ import validator from "gltf-validator";
 import { compile } from "@kinema/compiler";
 import { bake, createSampler } from "@kinema/runtime";
 import { addKinema, movables, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "../src/index.js";
-import { demoScene } from "./fixture.js";
+import { character, demoScene } from "./fixture.js";
 
 const SCRIPT = `scene "room"
 anchor front at 0 1.5 9
@@ -107,34 +107,6 @@ for (const glb of [true, false]) {
   });
 }
 
-/** Two boxes on a skeleton of two joints that swings by itself. `beside`: the skeleton stands beside the shape in the file, not above it. */
-function character(beside: boolean): any {
-  const points = [-0.2, 0, 0, 0.2, 0, 0, 0, 1, 0, -0.2, 1, 0, 0.2, 1, 0, 0, 2, 0];
-  const floats = new Float32Array([...points, ...Array.from({ length: 6 }, () => [1, 0, 0, 0]).flat(),
-    ...[0, 1].flatMap(j => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -j, 0, 1]), 0, 1, 0, 0, 0, 1, 0, 0, Math.SQRT1_2, Math.SQRT1_2]);
-  const joints = new Uint8Array([0, 0, 0, 1, 1, 1].flatMap(j => [j, 0, 0, 0]));
-  const bin = new Uint8Array(floats.byteLength + joints.length);
-  bin.set(new Uint8Array(floats.buffer)); bin.set(joints, floats.byteLength);
-  const sizes = [72, 96, 128, 8, 32, 24];
-  return { glb: true, bin, json: {
-    asset: { version: "2.0" }, scene: 0,
-    scenes: [{ nodes: beside ? [0, 2] : [3] }],
-    nodes: [{ name: "hip", children: [1] }, { name: "chest", translation: [0, 1, 0] }, { name: "body", mesh: 0, skin: 0 },
-      ...(beside ? [] : [{ name: "Z_UP", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 0, 1], children: [0, 2] }])],
-    skins: [{ joints: [0, 1], inverseBindMatrices: 2 }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0, WEIGHTS_0: 1, JOINTS_0: 5 } }] }],
-    animations: [{ name: "swing", channels: [{ sampler: 0, target: { node: 1, path: "rotation" } }], samplers: [{ input: 3, output: 4 }] }],
-    buffers: [{ byteLength: bin.length }],
-    bufferViews: sizes.map((byteLength, i) => ({ buffer: 0, byteOffset: sizes.slice(0, i).reduce((a, b) => a + b, 0), byteLength })),
-    accessors: [
-      { bufferView: 0, componentType: 5126, count: 6, type: "VEC3", min: [-0.2, 0, 0], max: [0.2, 2, 0] },
-      { bufferView: 1, componentType: 5126, count: 6, type: "VEC4" }, { bufferView: 2, componentType: 5126, count: 2, type: "MAT4" },
-      { bufferView: 3, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
-      { bufferView: 4, componentType: 5126, count: 2, type: "VEC4" }, { bufferView: 5, componentType: 5121, count: 6, type: "VEC4" },
-    ],
-  } };
-}
-
 for (const beside of [true, false]) {
   test(`a character walks on while it is moved and turned (skeleton ${beside ? "beside" : "around"} its shape)`, async () => {
     const scene = character(beside), [thing, ...others] = movables(scene.json);
@@ -163,6 +135,32 @@ for (const beside of [true, false]) {
     }
   });
 }
+
+test("the scene's own movement: chosen by number, repeated to the end, or left out", async () => {
+  const scene = character(true), { json } = scene;
+  // A second movement of the same part, the other way round.
+  json.animations.push({ name: "back", channels: json.animations[0].channels, samplers: [{ input: 3, output: 4, interpolation: "STEP" }] });
+  const { ir } = compile(`scene "s"\nanchor front at 0 1 9\nanchor home at 0 0 0\ncamera at front\ncamera look at home\nhold for 3.5s\n`);
+  const chest = async (motion?: any) => {
+    const bytes = writeScene(addKinema(scene, bake(ir!, { fps: 30 }), { scale: 1, motion }));
+    const report = await validator.validateBytes(bytes);
+    assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues.messages));
+    const gltf = await load(bytes), mixer = new THREE.AnimationMixer(gltf.scene), action = mixer.clipAction(gltf.animations[0]);
+    action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
+    return [0.5, 1, 1.5, 2.25, 3.4].map(time => {
+      action.paused = false;
+      mixer.setTime(time);
+      return Math.round(2 * Math.acos(gltf.scene.getObjectByName("chest").quaternion.w) * 180 / Math.PI);
+    });
+  };
+  const once = await chest(), again = await chest({ play: 0, repeat: true });
+  assert.deepEqual(once.slice(1), [90, 90, 90, 90]);
+  assert.equal(once[0], 45);
+  near(again, [45, 90, 45, again[3], again[4]], 1, "over and over");
+  assert.ok(again[3] > 15 && again[3] < 30 && again[4] > 30 && again[4] < 45, String(again));
+  assert.deepEqual(await chest({ play: 1, repeat: true }), [0, 90, 0, 0, 0]);
+  assert.deepEqual(await chest({ play: "none", repeat: true }), [0, 0, 0, 0, 0]);
+});
 
 test("a scene in other units: the camera path is written in the scene's units", async () => {
   const ir = compiled(), scale = 0.01; // a scene a hundred times bigger than Kinema's meters

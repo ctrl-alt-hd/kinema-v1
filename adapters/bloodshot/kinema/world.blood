@@ -63,6 +63,9 @@ pub struct World {
     priv lamps: Vec<Lamp>
     priv scale: f32
     priv panel: bloodshot.MeshId
+    priv motion: Motion
+    /// For each mesh that is a character: the mesh whose points move.
+    priv living: Vec<Option<bloodshot.DynamicMesh3D>>
     /// Names the script declares and the model does not have.
     pub missing: Vec<str>
 }
@@ -103,7 +106,7 @@ priv fn read_doc(data: [u8]) -> Doc fails { bloodshot.Error } {
 }
 
 /// Load a `.glb` or `.gltf` and find in it what the script declares. `scale` is meters per unit of the model.
-pub fn World.load(mut g: bloodshot.Geometry3D, path: str, scale: f32, script: Script) -> World
+pub fn World.load(mut g: bloodshot.Geometry3D, path: str, scale: f32, script: Script, move motion: Motion) -> World
     needs { std.sys.Fs } fails { bloodshot.Error } {
     let meshes = bloodshot.load_gltf_file(mut g, path)?
     let data = try { std.sys.Fs.read(path)? } catch {
@@ -123,7 +126,16 @@ pub fn World.load(mut g: bloodshot.Geometry3D, path: str, scale: f32, script: Sc
         for i in 0..n.children.len() { open.push((n.children[n.children.len() - 1 - i], .Some(parts.len()))) }
         parts.push(Part { name: script_name(n.name), node, parent, local: local_pose(n) })
     }
+    let living: Vec<Option<bloodshot.DynamicMesh3D>> = []
+    for inst in meshes {
+        if motion.shape_of(inst.node, inst.primitive) is .Some(shape) {
+            let dynamic = g.add_dynamic_mesh(g.mesh(inst.part.mesh)?, true)?
+            if dynamic.count != shape.count { fail bad("the character ${inst.name} has ${dynamic.count} points, and its movement ${shape.count}") }
+            living.push(.Some(dynamic))
+        } else { living.push(.None) }
+    }
     let world = World {
+        motion: move motion, living: move living
         parts: move parts, part_of: move part_of, meshes: move meshes, lamps: [], scale
         panel: g.add(bloodshot.Mesh3D.panel()), missing: []
     }
@@ -274,11 +286,11 @@ pub fn directed_pose(own: bloodshot.Transform3D, state: ObjectState) -> bloodsho
 }
 
 /// Every part at a moment. What hangs from a directed part goes with it.
-pub fn World.poses(w: World, script: Script, m: Moment) -> Vec<Placed> {
+priv fn World.poses(w: World, script: Script, m: Moment, own: Phase) -> Vec<Placed> {
     let out: Vec<Placed> = []
     for p in w.parts {
         let above = if p.parent is .Some(up) { out[up] } else { Placed { pose: w.root(), visible: true } }
-        let here = Placed { pose: above.pose.compose(p.local), visible: above.visible }
+        let here = Placed { pose: above.pose.compose(w.motion.local(p.node, own) ?? p.local), visible: above.visible }
         if p.directed && script.object(m, p.name) is .Some(state) {
             here = Placed { pose: directed_pose(here.pose, state), visible: above.visible && state.visible }
         }
@@ -288,14 +300,24 @@ pub fn World.poses(w: World, script: Script, m: Moment) -> Vec<Placed> {
 }
 
 /// Put the model and its lights into Bloodshot's scene for one exposure, from `open` to `close`.
-pub fn World.draw(w: World, mut s: bloodshot.Scene3D, script: Script, open: Moment, close: Moment) {
-    let from = w.poses(script, open)
-    let to = w.poses(script, close)
-    for inst in w.meshes {
+/// The movement the model has of its own goes by the time of the film, `t` to `t_close`.
+pub fn World.draw(w: World, mut s: bloodshot.Scene3D, script: Script, open: Moment, close: Moment, t: f64, t_close: f64) {
+    let (own_open, own_close) = w.motion.exposure(t, t_close)
+    let from = w.poses(script, open, own_open)
+    let to = w.poses(script, close, own_close)
+    for i in 0..w.meshes.len() {
+        let inst = w.meshes[i]
         let part = w.part_of[inst.node]
         // At size 0 there is nothing to draw, and a flat matrix has no inverse.
         if !from[part].visible || from[part].pose.x.length() < 1.0e-6 || to[part].pose.x.length() < 1.0e-6 { continue }
-        s.moving_instance(inst.part.mesh, from[part].pose, to[part].pose, inst.part.material)
+        if w.living[i] is .Some(dynamic) && w.motion.shape_of(inst.node, inst.primitive) is .Some(shape) {
+            let pose = ShapePose { open: w.motion.shape(shape, own_open), close: w.motion.shape(shape, own_close) }
+            s.dynamic_shutter_instance(dynamic, pose, bloodshot.DynamicShutterSpec {
+                open_ns: 0, close_ns: 1, open_transform: from[part].pose, close_transform: to[part].pose
+            }, inst.part.material)
+        } else {
+            s.moving_instance(inst.part.mesh, from[part].pose, to[part].pose, inst.part.material)
+        }
         s.set_instance_name(inst.name)
     }
     for lamp in w.lamps {

@@ -1,0 +1,125 @@
+/// The movement a model has of its own, worked out beforehand by Kinema (src/motion.ts): the place of
+/// every moving part, and the shape of every character, at evenly spaced moments.
+/// The file is a length, that much JSON, and then 32-bit floats.
+namespace bloodshot.kinema
+
+@derive(std.Json, Copy)
+pub struct MovingPart { node: u64, offset: u64 }
+@derive(std.Json, Copy)
+pub struct MovingShape { pub node: u64, pub primitive: u64, pub count: u64, pub offset: u64 }
+@derive(std.Json)
+priv struct MotionHead {
+    /// Seconds worked out, in `samples` moments; and how long one round of the movement is.
+    cover: f64, samples: u64, length: f64, repeat: bool
+    parts: Vec<MovingPart>, shapes: Vec<MovingShape>
+}
+pub struct Motion { priv head: MotionHead, priv numbers: Vec<f32> }
+
+/// A moment of the movement: between two samples.
+@derive(Copy)
+pub struct Phase { from: u64, to: u64, mix: f32 }
+
+priv fn Motion.none() -> Motion {
+    Motion { head: MotionHead { cover: 0.0, samples: 0, length: 0.0, repeat: false, parts: [], shapes: [] }, numbers: [] }
+}
+
+pub fn Motion.load(path: str) -> Motion needs { std.sys.Fs } fails { bloodshot.Error } {
+    if path.is_empty() { return Motion.none() }
+    let file = try { std.sys.Fs.read(path)? } catch { _ => fail bad("cannot read $path") }
+    let data = file.view_of()
+    if data.len < 4 { fail bad("$path is not a movement file") }
+    let start = 4 + std.bytes.load_u32_le(data, 0).to_u64()
+    if start > data.len { fail bad("$path is not a movement file") }
+    let head = try { std.json.decode_bytes<MotionHead>(data[4..start])? } catch { _ => fail bad("$path is not a movement file") }
+    let count = (data.len - start) / 4
+    let needed = 0u64
+    for p in head.parts { needed = std.num.max<u64>(needed, p.offset + head.samples * 12) }
+    for s in head.shapes { needed = std.num.max<u64>(needed, s.offset + head.samples * s.count * 6) }
+    if count != needed { fail bad("$path is cut short") }
+    let numbers: Vec<f32> = Vec.with_capacity(count)
+    for i in 0..count { numbers.push(std.f32.from_bits(std.bytes.load_u32_le(data, start + i * 4))) }
+    Motion { head: move head, numbers: move numbers }
+}
+
+/// How far into its round the movement is at a time of the film.
+priv fn Motion.into_round(m: Motion, t: f64) -> f64 {
+    if m.head.length <= 0.0 { return 0.0 }
+    if !m.head.repeat { return std.num.min<f64>(t, m.head.length) }
+    // A frame that lands on a new round within a microsecond is in it.
+    let rounds = std.f64.floor((t + 0.000001) / m.head.length)
+    std.num.max<f64>(t - rounds * m.head.length, 0.0)
+}
+
+priv fn Motion.phase(m: Motion, seconds: f64) -> Phase {
+    if m.head.samples < 2 || m.head.cover <= 0.0 { return Phase { from: 0, to: 0, mix: 0.0 } }
+    let at = std.num.min<f64>(seconds / m.head.cover, 1.0) * (m.head.samples - 1).to_f64()
+    let from = std.num.min<u64>(std.f64.floor(at).to_u64(), m.head.samples - 2)
+    Phase { from, to: from + 1, mix: (at - from.to_f64()).to_f32() }
+}
+
+/// The two ends of an exposure. One that runs over the end of a round stays at that end: the jump
+/// back to the start is not a movement to blur.
+pub fn Motion.exposure(m: Motion, open: f64, close: f64) -> (Phase, Phase) {
+    let a = m.into_round(open)
+    let b = m.into_round(close)
+    (m.phase(a), m.phase(if b < a { m.head.length } else { b }))
+}
+
+priv fn Motion.triple(m: Motion, start: u64, width: u64, at: Phase) -> bloodshot.V3 {
+    let i = start + at.from * width
+    let j = start + at.to * width
+    let a = bloodshot.v3(m.numbers[i], m.numbers[i + 1], m.numbers[i + 2])
+    a.add(bloodshot.v3(m.numbers[j], m.numbers[j + 1], m.numbers[j + 2]).sub(a).mul(at.mix))
+}
+
+/// The place of a part under the one it hangs from, if it moves by itself.
+pub fn Motion.local(m: Motion, node: u64, at: Phase) -> Option<bloodshot.Transform3D> {
+    for p in m.head.parts {
+        if p.node == node {
+            return .Some(bloodshot.Transform3D {
+                x: m.triple(p.offset, 12, at), y: m.triple(p.offset + 3, 12, at)
+                z: m.triple(p.offset + 6, 12, at), origin: m.triple(p.offset + 9, 12, at)
+            })
+        }
+    }
+    .None
+}
+
+/// A character's points, and which way each faces, at the two ends of an exposure.
+pub struct ShapePose { pub open: Vec<f32>, pub close: Vec<f32> }
+
+impl bloodshot.PatchSource for ShapePose {
+    /// Time 0 is the start of the exposure, any other time its end.
+    fn sample_vertex(pose: ShapePose, index: u64, t_ns: u64) -> bloodshot.PatchVertex {
+        let i = index * 6
+        if t_ns == 0 {
+            return bloodshot.PatchVertex {
+                point: bloodshot.v3(pose.open[i], pose.open[i + 1], pose.open[i + 2])
+                normal: bloodshot.v3(pose.open[i + 3], pose.open[i + 4], pose.open[i + 5])
+            }
+        }
+        bloodshot.PatchVertex {
+            point: bloodshot.v3(pose.close[i], pose.close[i + 1], pose.close[i + 2])
+            normal: bloodshot.v3(pose.close[i + 3], pose.close[i + 4], pose.close[i + 5])
+        }
+    }
+}
+
+pub fn Motion.shape(m: Motion, s: MovingShape, at: Phase) -> Vec<f32> {
+    let width = s.count * 6
+    let out: Vec<f32> = Vec.with_capacity(width)
+    for i in 0..s.count {
+        let p = m.triple(s.offset + i * 6, width, at)
+        let n = m.triple(s.offset + i * 6 + 3, width, at)
+        // Halfway between two opposite directions there is none.
+        if n.length() < 0.000001 { n = bloodshot.v3(0.0, 1.0, 0.0) }
+        out.push(p.x); out.push(p.y); out.push(p.z)
+        out.push(n.x); out.push(n.y); out.push(n.z)
+    }
+    out
+}
+
+pub fn Motion.shape_of(m: Motion, node: u64, primitive: u64) -> Option<MovingShape> {
+    for s in m.head.shapes { if s.node == node && s.primitive == primitive { return .Some(s) } }
+    .None
+}

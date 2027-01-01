@@ -12,6 +12,7 @@
   "dependencies": {
     "@kinema/adapter-gltf": "1.0.0-beta.1",
     "@kinema/compiler": "1.0.0-beta.1",
-    "@kinema/runtime": "1.0.0-beta.1"
+    "@kinema/runtime": "1.0.0-beta.1",
+    "three": "^0.188.0"
   }
 }

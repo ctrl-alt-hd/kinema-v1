@@ -63,3 +63,31 @@ if (process.argv[1]?.endsWith("fixture.ts") && process.argv[2]) {
   const { writeFileSync } = await import("node:fs");
   writeFileSync(process.argv[2], writeScene(demoScene(!process.argv[2].endsWith(".gltf"))));
 }
+
+/** A small character: a shape on a skeleton of two joints that swings by itself for one second. `beside`: the skeleton stands beside the shape in the file, not above it. */
+export function character(beside: boolean): SceneFile {
+  const points = [-0.2, 0, 0, 0.2, 0, 0, 0, 1, 0, -0.2, 1, 0, 0.2, 1, 0, 0, 2, 0];
+  const floats = new Float32Array([...points, ...Array.from({ length: 6 }, () => [1, 0, 0, 0]).flat(),
+    ...[0, 1].flatMap(j => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -j, 0, 1]), 0, 1, 0, 0, 0, 1, 0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+  const joints = new Uint8Array([0, 0, 0, 1, 1, 1].flatMap(j => [j, 0, 0, 0]));
+  const bin = new Uint8Array(floats.byteLength + joints.length);
+  bin.set(new Uint8Array(floats.buffer)); bin.set(joints, floats.byteLength);
+  const sizes = [72, 96, 128, 8, 32, 24];
+  return { glb: true, bin, json: {
+    asset: { version: "2.0" }, scene: 0,
+    scenes: [{ nodes: beside ? [0, 2] : [3] }],
+    nodes: [{ name: "hip", children: [1] }, { name: "chest", translation: [0, 1, 0] }, { name: "body", mesh: 0, skin: 0 },
+      ...(beside ? [] : [{ name: "Z_UP", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 0, 1], children: [0, 2] }])],
+    skins: [{ joints: [0, 1], inverseBindMatrices: 2 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, WEIGHTS_0: 1, JOINTS_0: 5 } }] }],
+    animations: [{ name: "swing", channels: [{ sampler: 0, target: { node: 1, path: "rotation" } }], samplers: [{ input: 3, output: 4 }] }],
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: sizes.map((byteLength, i) => ({ buffer: 0, byteOffset: sizes.slice(0, i).reduce((a, b) => a + b, 0), byteLength })),
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 6, type: "VEC3", min: [-0.2, 0, 0], max: [0.2, 2, 0] },
+      { bufferView: 1, componentType: 5126, count: 6, type: "VEC4" }, { bufferView: 2, componentType: 5126, count: 2, type: "MAT4" },
+      { bufferView: 3, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
+      { bufferView: 4, componentType: 5126, count: 2, type: "VEC4" }, { bufferView: 5, componentType: 5121, count: 6, type: "VEC4" },
+    ],
+  } };
+}

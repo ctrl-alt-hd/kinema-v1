@@ -38,6 +38,7 @@ export function post(ornament: boolean): Uint8Array {
     { name: "ornament", mesh: 2, translation: [0, 4, 0.6], scale: [0.2, 0.2, 0.2] },
   ];
   scene.json.scenes[0].nodes = ornament ? [0, 1] : [0];
+  delete scene.json.animations;
   return writeScene(scene);
 }
 

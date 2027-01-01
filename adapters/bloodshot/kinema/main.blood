@@ -2,16 +2,17 @@
 /// Set script=shot.baked.json and model=scene.glb. The guide is in Kinema's adapters/bloodshot.
 namespace bloodshot.kinema
 
-priv struct Setup { script: str, model: str, sounds: str, scale: f32, exposure: f32, samples: u32 }
+priv struct Setup { script: str, model: str, motion: str, sounds: str, scale: f32, exposure: f32, samples: u32 }
 
 priv fn setup(mut p: bloodshot.FilmParams) -> Setup fails { bloodshot.Error } {
     let script = p.text(bloodshot.TextParam { name: "script", initial: "", max_bytes: 4096, help: "Baked script, from: kinema bake" })?
     let model = p.text(bloodshot.TextParam { name: "model", initial: "", max_bytes: 4096, help: "The .glb or .gltf the script plays in" })?
+    let motion = p.text(bloodshot.TextParam { name: "motion", initial: "", max_bytes: 4096, help: "The model's own movement, worked out by Kinema" })?
     let sounds = p.text(bloodshot.TextParam { name: "sounds", initial: "", max_bytes: 4096, help: "Folder with a <name>.wav for each sound" })?
     let scale = p.float(bloodshot.FloatParam { name: "scale", initial: 1.0, min: 0.000001, max: 1000000.0, help: "Meters per unit of the model" })?
     let exposure = p.float(bloodshot.FloatParam { name: "exposure", initial: 1.0, min: 0.000001, max: 1000.0, help: "Brightness of the picture" })?
     let samples = p.integer(bloodshot.IntParam { name: "samples", initial: 48, min: 1, max: 4096, help: "Light paths per pixel: more is cleaner and slower" })?
-    Setup { script, model, sounds, scale: scale.to_f32(), exposure: exposure.to_f32(), samples: samples.to_u32() }
+    Setup { script, model, motion, sounds, scale: scale.to_f32(), exposure: exposure.to_f32(), samples: samples.to_u32() }
 }
 
 pub struct Film { priv script: Script, priv world: World, priv exposure: f32, priv samples: u32 }
@@ -26,7 +27,7 @@ impl bloodshot.Painter for Film {
                 spp: f.samples, bounces: 6u32, denoise_passes: 3u32, coverage_filter: 0.6, exposure: f.exposure
                 environment: bloodshot.v3(0.03, 0.032, 0.04), zenith: bloodshot.v3(0.06, 0.068, 0.088)
             })
-            f.world.draw(mut stage.scene3d, f.script, open, close)
+            f.world.draw(mut stage.scene3d, f.script, open, close, t, t + stage.shutter_s.to_f64())
         }
     }
 }
@@ -37,7 +38,7 @@ priv fn build(s: Setup, audio: bool) -> bloodshot.Scene<Film> needs { std.sys.Fs
     }
     let script = Script.parse(read_text(s.script)?)?
     let g = bloodshot.Geometry3D {}
-    let world = World.load(mut g, s.model, s.scale, script)?
+    let world = World.load(mut g, s.model, s.scale, script, Motion.load(s.motion)?)?
     for name in world.missing { std.sys.Stdio.eprintln("Kinema: the model has no $name. The rest still plays.") }
     let clips = if audio && !s.sounds.is_empty() { script.sounds(s.sounds) } else { [] }
     // Cues and waits are beats, so --beat, --strip and the scrubber know them. A film cannot stop at a wait.

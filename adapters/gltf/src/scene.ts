@@ -124,12 +124,81 @@ export function movables(json: Record<string, any>): Movable[] {
   });
 }
 
+/**
+ * Puts a new node above a held thing and returns its number. It stands where the thing stands. A second
+ * node under it takes that place away again, so nothing shifts until the new node is moved.
+ */
+export function hold(json: Record<string, any>, { held, rest }: Movable, name: string): number {
+  const back = json.nodes.push({ name: `${name} held`, translation: rest.translation.map(v => 0 - v), children: held }) - 1;
+  const holder = json.nodes.push({ name, translation: rest.translation, children: [back] }) - 1;
+  const scene = json.scenes[json.scene ?? 0];
+  scene.nodes = scene.nodes.flatMap((n: number) => n === held![0] ? [holder] : held!.includes(n) ? [] : [n]);
+  return holder;
+}
+
+/** What the scene's own animations do: all of them, none, or one by its number, once or over and over. */
+export interface OwnMotion { play: "all" | "none" | number; repeat: boolean }
+
+/** The scene's own animations as one. Where two of them move the same part, the first one counts. */
+export function ownAnimation(json: Record<string, any>, { play }: OwnMotion): { samplers: any[]; channels: any[]; length: number } {
+  const out = { samplers: [] as any[], channels: [] as any[], length: 0 }, taken = new Set<string>();
+  (json.animations ?? []).forEach((animation: any, i: number) => {
+    if (play !== "all" && play !== i) return;
+    for (const channel of animation.channels) {
+      const key = JSON.stringify(channel.target);
+      if (taken.has(key)) continue;
+      taken.add(key);
+      const sampler = animation.samplers[channel.sampler];
+      out.channels.push({ ...channel, sampler: out.samplers.push(sampler) - 1 });
+      out.length = Math.max(out.length, json.accessors[sampler.input].max?.[0] ?? 0);
+    }
+  });
+  return out;
+}
+
+/** The bytes of a buffer that is not part of the file itself, by the address the file gives for it. */
+export type ReadFile = (uri: string) => Uint8Array;
+const WIDTH: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+
+/** The numbers of an accessor. Whole numbers that stand for fractions are turned into them. */
+function numbers({ json, bin }: SceneFile, index: number, read?: ReadFile): Float32Array {
+  const a = json.accessors[index], v = json.bufferViews[a.bufferView], width = WIDTH[a.type];
+  if (!v || a.sparse || v.extensions) throw new Error("Kinema: the animation in this file is packed in a way that cannot be repeated. Turn off repeating.");
+  const uri: string | undefined = json.buffers[v.buffer].uri;
+  const bytes = uri === undefined ? bin : uri.startsWith("data:") ? Uint8Array.from(atob(uri.split(",")[1]), ch => ch.charCodeAt(0)) : read?.(uri);
+  if (!bytes) throw new Error(`Kinema: cannot read ${uri}, which holds the animation of this scene.`);
+  const view = new DataView(bytes.buffer, bytes.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0));
+  const size = a.componentType === 5126 ? 4 : a.componentType >= 5122 ? 2 : 1, stride = v.byteStride ?? size * width;
+  const one = (at: number) => a.componentType === 5126 ? view.getFloat32(at, true)
+    : a.componentType === 5120 ? Math.max(view.getInt8(at) / 127, -1) : a.componentType === 5121 ? view.getUint8(at) / 255
+    : a.componentType === 5122 ? Math.max(view.getInt16(at, true) / 32767, -1) : view.getUint16(at, true) / 65535;
+  return Float32Array.from({ length: a.count * width }, (_, i) => one(Math.floor(i / width) * stride + (i % width) * size));
+}
+
+/** Keys repeated every `length` seconds until `until`. Each round starts a ten-thousandth of a second late, so that no two keys share a time. */
+function repeated(times: Float32Array, values: Float32Array, length: number, until: number): { times: Float32Array; values: Float32Array } {
+  const outTimes: number[] = [], outValues: number[] = [], width = values.length / times.length;
+  const key = (time: number, k: number) => { outTimes.push(time); for (let i = 0; i < width; i++) outValues.push(values[k * width + i]); };
+  for (let round = 0; round * length < until; round++) {
+    const from = round * length + (round ? 1e-4 : 0), last = times.length - 1;
+    if (round * length + times[0] > from) key(from, 0);
+    for (let k = 0; k <= last; k++) key(Math.max(round * length + times[k], from), k);
+    if (times[last] < length) key((round + 1) * length, last);
+  }
+  const end = outTimes.findIndex(t => t >= until) + 1;
+  return { times: Float32Array.from(outTimes.slice(0, end)), values: Float32Array.from(outValues.slice(0, end * width)) };
+}
+
 export interface AddOptions {
   /** Kinema meters per scene unit. */
   scale: number;
   /** Which node of the scene each Kinema object is. */
   things?: Record<string, number>;
   aspectRatio?: number;
+  /** What the scene's own animations do. Default: all of them, once. */
+  motion?: OwnMotion;
+  /** Needed to repeat an animation that is kept in a file beside a .gltf. */
+  read?: ReadFile;
 }
 
 export const CAMERA_NAME = "KinemaCamera";
@@ -147,12 +216,7 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
     const { rest, held } = found;
     if (!held) { targets.set(name, { node, rest }); continue; }
     if (!baked.scenes.some(s => name in s.objects)) continue;
-    // The new node stands where the thing stands. A second one under it takes that place away again, so nothing shifts.
-    const back = json.nodes.push({ name: `${name} held`, translation: rest.translation.map(v => 0 - v), children: held }) - 1;
-    const holder = json.nodes.push({ name: `${name} moved`, translation: rest.translation, children: [back] }) - 1;
-    const top: number[] = json.scenes[json.scene ?? 0].nodes;
-    json.scenes[json.scene ?? 0].nodes = top.flatMap(n => n === held[0] ? [holder] : held.includes(n) ? [] : [n]);
-    targets.set(name, { node: holder, rest });
+    targets.set(name, { node: hold(json, found, `${name} moved`), rest });
   }
 
   // The camera's path in the scene's own units; things are handled below, from Kinema meters.
@@ -160,7 +224,7 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
   const shrunk: Baked = { ...baked, scenes: baked.scenes.map(s => ({ ...s, camera: { ...s.camera, position: s.camera.position.map(inScene), target: s.camera.target.map(inScene) } })) };
   // Near and far limits that suit the scene's size: Kinema's own are for meters.
   const extra = toGltf(shrunk, { aspectRatio: options.aspectRatio, znear: 0.05 / scale, zfar: 100000 / scale });
-  const data = Uint8Array.from(atob(extra.buffers[0].uri.split(",")[1]), ch => ch.charCodeAt(0));
+  let data = Uint8Array.from(atob(extra.buffers[0].uri.split(",")[1]), ch => ch.charCodeAt(0));
   const floats = (accessor: number, width: number) => {
     const a = extra.accessors[accessor], v = extra.bufferViews[a.bufferView];
     return new Float32Array(data.buffer, v.byteOffset, a.count * width);
@@ -197,6 +261,27 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
     channels.push(channel);
   }
 
+  // The scene's own animations run along in the Kinema animation, as they do in the studio: a player
+  // that shows one animation at a time (Blender does) then shows the whole thing. The animations
+  // themselves stay in the file as they were.
+  const motion = options.motion ?? { play: "all", repeat: false }, own = ownAnimation(scene.json, motion);
+  const again = new Map<any, any>();
+  const append = (values: Float32Array, more: object) => {
+    const byteOffset = data.length, longer = new Uint8Array(byteOffset + values.byteLength);
+    longer.set(data); longer.set(new Uint8Array(values.buffer), byteOffset);
+    data = longer;
+    const bufferView = extra.bufferViews.push({ buffer: 0, byteOffset, byteLength: values.byteLength }) - 1;
+    return extra.accessors.push({ bufferView, componentType: 5126, ...more }) - 1;
+  };
+  const accessorBase = scene.json.accessors?.length ?? 0;
+  if (motion.repeat && own.length > 0 && own.length < baked.duration) for (const sampler of new Set(own.samplers)) {
+    const keys = repeated(numbers(scene, sampler.input, options.read), numbers(scene, sampler.output, options.read), own.length, baked.duration);
+    const { type } = scene.json.accessors[sampler.output];
+    again.set(sampler, { ...sampler,
+      input: accessorBase + append(keys.times, { count: keys.times.length, type: "SCALAR", min: [keys.times[0]], max: [keys.times.at(-1)] }),
+      output: accessorBase + append(keys.values, { count: keys.values.length / WIDTH[type], type }) });
+  }
+
   // The new numbers go at the end of the file's own binary part (.glb) or in a buffer of their own (.gltf).
   json.buffers ??= []; json.bufferViews ??= []; json.accessors ??= []; json.nodes ??= []; json.cameras ??= []; json.animations ??= [];
   let buffer: number, base = 0, bin = scene.bin;
@@ -217,7 +302,7 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
     json.buffers.push({ byteLength: data.length, uri: `data:application/octet-stream;base64,${btoa(binary)}` });
     buffer = json.buffers.length - 1;
   }
-  const viewBase = json.bufferViews.length, accessorBase = json.accessors.length;
+  const viewBase = json.bufferViews.length;
   for (const v of extra.bufferViews) json.bufferViews.push({ ...v, buffer, byteOffset: v.byteOffset + base });
   for (const a of extra.accessors) json.accessors.push({ ...a, bufferView: a.bufferView + viewBase });
 
@@ -225,25 +310,13 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
   json.cameras.push({ ...extra.cameras[0], name: CAMERA_NAME });
   json.nodes.push({ ...extra.nodes[0], camera });
   json.scenes[json.scene ?? 0].nodes = [...(json.scenes[json.scene ?? 0].nodes ?? []), cameraNode];
-  // The scene's own animations run along in the Kinema animation, as they do in the studio: a player
-  // that shows one animation at a time (Blender does) then shows the whole thing. Where two of them
-  // move the same part, the first one counts. The animations themselves stay in the file as they were.
-  const own: { samplers: any[]; channels: any[] } = { samplers: [], channels: [] };
-  const taken = new Set<string>();
-  for (const animation of json.animations) for (const channel of animation.channels) {
-    const key = JSON.stringify(channel.target);
-    if (taken.has(key)) continue;
-    taken.add(key);
-    own.samplers.push(animation.samplers[channel.sampler]);
-    own.channels.push({ ...channel, sampler: extra.animations[0].samplers.length + own.samplers.length - 1 });
-  }
   // First in the list, because that is the animation most programs show when a file is opened.
   json.animations.unshift({
     name: "Kinema",
-    samplers: [...extra.animations[0].samplers.map((s: any) => ({ ...s, input: s.input + accessorBase, output: s.output + accessorBase })), ...own.samplers],
+    samplers: [...extra.animations[0].samplers.map((s: any) => ({ ...s, input: s.input + accessorBase, output: s.output + accessorBase })), ...own.samplers.map(s => again.get(s) ?? s)],
     channels: [...channels.map(c => c.target.path === "pointer"
       ? { ...c, target: { path: "pointer", extensions: { KHR_animation_pointer: { pointer: `/cameras/${camera}/perspective/yfov` } } } }
-      : { ...c, target: { ...c.target, node: nodeOf.get(c.target.node)! } }), ...own.channels],
+      : { ...c, target: { ...c.target, node: nodeOf.get(c.target.node)! } }), ...own.channels.map(c => ({ ...c, sampler: c.sampler + extra.animations[0].samplers.length }))],
     extras: { kinema: { ...extra.animations[0].extras.kinema, scale } },
   });
   if (extra.extensionsUsed) json.extensionsUsed = [...new Set([...(json.extensionsUsed ?? []), ...extra.extensionsUsed])];
