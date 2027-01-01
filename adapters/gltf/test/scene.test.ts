@@ -6,7 +6,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import validator from "gltf-validator";
 import { compile } from "@kinema/compiler";
 import { bake, createSampler } from "@kinema/runtime";
-import { addKinema, movables, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "../src/index.js";
+import { addKinema, faceTravel, movables, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "../src/index.js";
 import { character, demoScene } from "./fixture.js";
 
 const SCRIPT = `scene "room"
@@ -160,6 +160,37 @@ test("the scene's own movement: chosen by number, repeated to the end, or left o
   assert.ok(again[3] > 15 && again[3] < 30 && again[4] > 30 && again[4] < 45, String(again));
   assert.deepEqual(await chest({ play: 1, repeat: true }), [0, 90, 0, 0, 0]);
   assert.deepEqual(await chest({ play: "none", repeat: true }), [0, 0, 0, 0, 0]);
+});
+
+test("things turn to face the way they go", async () => {
+  const turned = (moves: string, facing: Record<string, number> = { thing2: 0 }) => {
+    const { ir, diagnostics } = compile(`scene "s"\nanchor home at 0 0 0\nanchor east at 3 0 0\nanchor north at 3 0 -3\nanchor high at 0 2 0\nobject thing2 at home\ncamera at north\ncamera look at home\n${moves}\n`);
+    assert.ok(ir, JSON.stringify(diagnostics));
+    const { times, objects } = faceTravel(bake(ir, { fps: 30 }), facing).scenes[0];
+    return (time: number) => Math.round(objects.thing2.rotation[times.findIndex(t => t >= time - 1e-6)] * 10) / 10;
+  };
+  const corner = turned("move thing2 to east for 2s\nmove thing2 to north for 2s\nhold for 1s\nmove thing2 to east for 2s");
+  // It sets off at the start already facing right, turns at the corner, keeps facing that way while it waits, and turns round.
+  assert.deepEqual([0, 1, 1.9, 2.6, 4.9].map(corner), [90, 90, 90, 180, 180]);
+  assert.ok(corner(2.2) > 100 && corner(2.2) < 170, String(corner(2.2)));
+  assert.equal(Math.abs(corner(6.5)), 0);
+  const waited = turned("hold for 1s\nmove thing2 to east for 2s");
+  assert.deepEqual([0, 1, 2].map(waited), [0, 0, 90]);
+  // After three quarters of a turn on the spot, the way to the right is half a turn further, not a turn and a half back.
+  assert.equal(((turned("spin thing2 fast for 2.25s\nmove thing2 to east for 2s")(4) % 360) + 360) % 360, 90);
+  assert.equal(turned("move thing2 to east for 2s", { thing2: 90 })(1), 0);
+  assert.equal(turned("move thing2 to east for 2s", {})(1), 0);
+  assert.equal(turned("move thing2 to high for 2s")(1), 0);
+  for (const pace of ["slowly", "fast"]) assert.equal(turned(`move thing2 to east ${pace}`)(1), 90);
+
+  // In the saved copy, the character's front points along its path.
+  const { ir } = compile(`scene "s"\nanchor home at 0 0 0\nanchor far at 2 0 -3\nobject thing2 at home\ncamera at far\ncamera look at home\nhold for 0.5s\nmove thing2 to far for 3s\n`);
+  const bytes = writeScene(addKinema(character(true), bake(ir!, { fps: 30 }), { scale: 1, things: { thing2: 2 }, facing: { thing2: 0 }, motion: { play: "none", repeat: false } }));
+  const gltf = await load(bytes), mixer = new THREE.AnimationMixer(gltf.scene), body = gltf.scene.getObjectByName("chest");
+  mixer.clipAction(gltf.animations[0]).play();
+  const at = (time: number) => { mixer.setTime(time); gltf.scene.updateMatrixWorld(true); return body.matrixWorld.clone(); };
+  const a = at(1.9), b = at(2.1), way = new THREE.Vector3().setFromMatrixPosition(b).sub(new THREE.Vector3().setFromMatrixPosition(a)).normalize();
+  near(new THREE.Vector3(0, 0, 1).transformDirection(a).toArray(), way.toArray(), 1e-3, "front and way");
 });
 
 test("a scene in other units: the camera path is written in the scene's units", async () => {

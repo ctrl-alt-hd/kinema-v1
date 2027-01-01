@@ -28,7 +28,7 @@ import { build as esbuild } from "esbuild";
 import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import { addKinema, readScene, writeScene } from "@kinema/adapter-gltf";
-import type { OwnMotion } from "@kinema/adapter-gltf";
+import type { Facing, OwnMotion } from "@kinema/adapter-gltf";
 import type { Diagnostic } from "@kinema/parser";
 import type { Layer, Thing } from "./attach.js";
 
@@ -152,7 +152,7 @@ export async function saveCamera(folder: string, camera: CameraFile): Promise<Sa
 
 // ---- 3D scenes: a copy of the scene file with the camera in it ----------------
 
-export interface SceneCamera { build: unknown; spots: unknown[]; script: string; scale: number; things: Record<string, number>; aspectRatio?: number; /** What the scene's own animations do. */ motion?: OwnMotion }
+export interface SceneCamera { build: unknown; spots: unknown[]; script: string; scale: number; things: Record<string, number>; aspectRatio?: number; /** What the scene's own animations do. */ motion?: OwnMotion; /** Things that face the way they go. */ facing?: Facing }
 const COPY = ".with-camera";
 /** The files a scene's camera is kept in: the script, the builder's notes, and the copy of the scene. */
 export function sceneFiles(file: string): { script: string; notes: string; copy: string } {
@@ -166,12 +166,12 @@ export function saveScene(file: string, camera: SceneCamera): SaveResult {
   const used = new Set(result.ir!.scenes.flatMap(s => Object.keys(s.objects ?? {})));
   const things = Object.fromEntries(Object.entries(camera.things).filter(([name]) => used.has(name)));
   const copy = addKinema(readScene(readFileSync(file)), bake(result.ir!, { fps: 30 }), {
-    scale: camera.scale, things, aspectRatio: camera.aspectRatio, motion: camera.motion, read: uri => readFileSync(join(dirname(file), decodeURIComponent(uri))),
+    scale: camera.scale, things, aspectRatio: camera.aspectRatio, motion: camera.motion, facing: camera.facing, read: uri => readFileSync(join(dirname(file), decodeURIComponent(uri))),
   });
   const files = sceneFiles(file);
   mkdirSync(dirname(files.script), { recursive: true });
   writeFileSync(files.script, camera.script);
-  writeFileSync(files.notes, JSON.stringify({ version: 1, build: camera.build, spots: camera.spots, scale: camera.scale, motion: camera.motion }, null, 2) + "\n");
+  writeFileSync(files.notes, JSON.stringify({ version: 1, build: camera.build, spots: camera.spots, scale: camera.scale, motion: camera.motion, facing: camera.facing }, null, 2) + "\n");
   writeFileSync(files.copy, writeScene(copy));
   const dir = dirname(file);
   return { ok: true, files: [files.script, files.notes, files.copy].map(f => relative(dir, f).split(sep).join("/")), switchedOn: true };

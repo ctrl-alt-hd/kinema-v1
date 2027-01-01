@@ -13,6 +13,7 @@
   "dependencies": {
     "@kinema/compiler": "1.0.0-beta.1",
     "@kinema/parser": "1.0.0-beta.1",
+    "@kinema/runtime": "1.0.0-beta.1",
     "@kinema/runtime-three": "1.0.0-beta.1",
     "three": "^0.170.0",
     "@kinema/adapter-html": "1.0.0-beta.1",

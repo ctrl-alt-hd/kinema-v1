@@ -5,10 +5,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { compile } from "@kinema/compiler";
+import { bake } from "@kinema/runtime";
+import type { Baked } from "@kinema/runtime";
 import { createSampler } from "@kinema/runtime-three";
 import type { Sampler } from "@kinema/runtime-three";
-import { movables, ownAnimation, thingPose } from "@kinema/adapter-gltf";
-import type { OwnMotion, Pose } from "@kinema/adapter-gltf";
+import { faceTravel, movables, ownAnimation, thingPose } from "@kinema/adapter-gltf";
+import type { Facing, OwnMotion, Pose } from "@kinema/adapter-gltf";
 import { emptyBuild } from "./builder.js";
 import type { Build, Place, Thing, World } from "./builder.js";
 import { mountBuilder } from "./builder-ui.js";
@@ -22,7 +24,7 @@ const ASPECT = 16 / 9;
 const SCENE_MOVES = ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
   "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"];
 
-interface Saved { build: Build; spots: Place[]; scale: number; motion?: OwnMotion }
+interface Saved { build: Build; spots: Place[]; scale: number; motion?: OwnMotion; facing?: Facing }
 
 async function start(): Promise<void> {
   const project: { name: string; saved: Saved | null; copy: string } = await (await fetch("/api/project")).json();
@@ -55,9 +57,9 @@ async function start(): Promise<void> {
   const places: Place[] = scenePlaces(meters(box.min), meters(box.max));
 
   // Things Kinema can move: the scene's top-level parts, and characters with their skeleton.
-  const things: Thing[] = [], nodes: Record<string, number> = {};
+  const things: Thing[] = [], nodes: Record<string, number> = {}, walkers = new Set<string>();
   const parts = new Map<string, { object: THREE.Object3D; rest: Pose }>();
-  for (const { node, name: given, rest, held } of movables(gltf.parser.json)) {
+  for (const { node, name: given, rest, held, character } of movables(gltf.parser.json)) {
     const objects: THREE.Object3D[] = await Promise.all((held ?? [node]).map(n => gltf.parser.getDependency("node", n)));
     const bounds = new THREE.Box3();
     for (const o of objects) bounds.expandByObject(o);
@@ -77,6 +79,7 @@ async function start(): Promise<void> {
     places.push({ id: `at${node}`, label: `${name} (its middle)`, at: meters(bounds.getCenter(new THREE.Vector3())) },
       { id: `home${node}`, label: `where ${name} stands`, at: meters(object.position) });
     nodes[id] = node;
+    if (character) walkers.add(id);
     parts.set(id, { object, rest });
   }
   const spots: Place[] = project.saved?.spots ?? [];
@@ -111,6 +114,22 @@ async function start(): Promise<void> {
     });
   }
   useMotion();
+  // Characters turn to face the way they go, unless told otherwise. A scene saved before this existed stays as it was.
+  const facing: Facing = project.saved ? project.saved.facing ?? {} : Object.fromEntries([...walkers].map(id => [id, 0]));
+  let rows: Baked | null = null, turns: Record<string, number[]> = {};
+  function useFacing(): void {
+    if (!rows) return;
+    const [plain] = rows.scenes, [turned] = faceTravel(rows, facing).scenes;
+    turns = Object.fromEntries(Object.keys(plain.objects).map(id => [id, turned.objects[id].rotation.map((r, i) => r - plain.objects[id].rotation[i])]));
+  }
+  /** The degrees a thing is turned to face the way it goes, between the two nearest rows, as the saved copy plays it. */
+  function turnOf(id: string, now: number): number {
+    const turn = turns[id], times = rows?.scenes[0].times;
+    if (!turn || !times) return 0;
+    const after = times.findIndex(t => t > now);
+    if (after <= 0) return turn[after < 0 ? turn.length - 1 : 0];
+    return turn[after - 1] + (turn[after] - turn[after - 1]) * (now - times[after - 1]) / (times[after] - times[after - 1]);
+  }
   let sampler: Sampler | null = null, cameraLength = 0;
   const still = { position: null, rotation: 0, scale: 100 };
   const clock = createTransport(Math.max(10, ownLength), now => {
@@ -124,7 +143,8 @@ async function start(): Promise<void> {
       camera.fov = s.camera.fov;
       camera.updateProjectionMatrix();
       for (const [id, part] of parts) {
-        const pose = thingPose(part.rest, s.objects[id] ?? still, scale);
+        const at = s.objects[id] ?? still;
+        const pose = thingPose(part.rest, { ...at, rotation: at.rotation + turnOf(id, Math.min(now, cameraLength)) }, scale);
         part.object.position.fromArray(pose.translation);
         part.object.quaternion.fromArray(pose.rotation);
         part.object.scale.fromArray(pose.scale);
@@ -135,6 +155,36 @@ async function start(): Promise<void> {
   const fit = () => { renderer.setSize($("viewport").clientWidth, $("viewport").clientHeight, false); clock.show(clock.now); };
   new ResizeObserver(fit).observe($("viewport"));
 
+  // ---- which way things face: asked only for things that go somewhere ------------------
+  let offered = "";
+  function offerFacing(): void {
+    const going = things.filter(t => rows?.scenes[0].objects[t.id]?.position.some((p, _, all) => p && all[0] && Math.hypot(p[0] - all[0][0], p[2] - all[0][2]) > 0.01));
+    $("facing").hidden = going.length === 0;
+    if (going.map(t => t.id).join() === offered) return;
+    offered = going.map(t => t.id).join();
+    $("faces").replaceChildren(...going.map(t => {
+      const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), turn = document.createElement("button");
+      row.className = "b-bar";
+      box.type = "checkbox";
+      box.checked = t.id in facing;
+      label.className = "b-together";
+      label.append(box, ` ${t.label} turns to face the way it goes`);
+      turn.type = "button";
+      turn.textContent = "Wrong side first? Turn it";
+      turn.setAttribute("aria-label", `${t.label} goes with the wrong side first: turn it a quarter`);
+      turn.hidden = !box.checked;
+      const changed = () => { useFacing(); clock.play(0); say("saved", ""); };
+      box.addEventListener("change", () => {
+        if (box.checked) facing[t.id] = 0; else delete facing[t.id];
+        turn.hidden = !box.checked;
+        changed();
+      });
+      turn.addEventListener("click", () => { facing[t.id] = (facing[t.id] + 90) % 360; changed(); });
+      row.append(label, turn);
+      return row;
+    }));
+  }
+
   // ---- the builder -----------------------------------------------------------------
   function useScript(script: string, playFrom: number | null): void {
     $<HTMLTextAreaElement>("source").value = script;
@@ -142,6 +192,9 @@ async function start(): Promise<void> {
     if (!result.ok) return;
     cameraLength = result.ir!.duration;
     sampler = createSampler(result.ir!);
+    rows = bake(result.ir!);
+    useFacing();
+    offerFacing();
     clock.setLength(Math.max(10, ownLength, Math.ceil(cameraLength)));
     if (playFrom !== null) clock.play(playFrom); else clock.show(clock.now);
     say("saved", "");
@@ -179,7 +232,6 @@ async function start(): Promise<void> {
   const clips = gltf.animations, chooser = $<HTMLSelectElement>("clip"), again = $<HTMLInputElement>("again");
   if (clips.length > 0) {
     $("motion").hidden = false;
-    $("keep").textContent = "6. Keep it";
     const label = (i: number) => clips[i].name.trim() && !/^animation_\d+$/.test(clips[i].name) ? clips[i].name : `movement ${i + 1}`;
     // Everything at once only makes sense when the movements are of different parts.
     const apart = new Set(clips.flatMap(c => c.tracks.map(t => t.name))).size === clips.reduce((n, c) => n + c.tracks.length, 0);
@@ -205,7 +257,7 @@ async function start(): Promise<void> {
   // ---- save ---------------------------------------------------------------------------
   $("save").addEventListener("click", async () => {
     const result = await (await fetch("/api/save", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ build: builder.build(), spots, script: builder.script(), scale, things: nodes, aspectRatio: ASPECT, motion }) })).json();
+      body: JSON.stringify({ build: builder.build(), spots, script: builder.script(), scale, things: nodes, aspectRatio: ASPECT, motion, facing }) })).json();
     say("saved", result.ok
       ? `Saved. The copy with the camera in it is ${project.copy}, next to your file. Open that copy in Blender (File, Import, glTF) or load it in your Three.js code. The camera is called KinemaCamera, and the animation called Kinema plays what you see here.`
       : result.message ? `Not saved. ${result.message}` : "Not saved yet. One of the steps cannot work. Look for the message on that step.");

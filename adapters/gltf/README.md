@@ -74,8 +74,16 @@ mixer.clipAction(gltf.animations.find(a => a.name === "Kinema")).play();
 
 What can be moved: parts at the top level of the scene, and characters, each together with its
 skeleton. A character, a part that is animated already, or one placed with a matrix is put under a new
-node that moves it, so it keeps walking while it travels. A part's own tilt and shape are kept: a spin turns a part about the vertical axis on top of the rotation it
-has, and a size change multiplies the size it has.
+node that moves it, so it keeps walking while it travels. A part's own tilt and shape are kept: a spin
+turns a part about the vertical axis on top of the rotation it has, and a size change multiplies the
+size it has.
+
+Which way a thing faces: in the studio a character turns to face the way it goes, in 0.4 seconds, and
+stays that way when it stops. Any other part that travels, such as a car, can be told to do the same,
+and a model made with its front on another side can be turned a quarter at a time. The turns are in the
+saved animation. The script does not mention them, because Kinema's language has no word for facing: the
+choice is in `kinema/<name>.json` under `facing`, and in code it is `addKinema`'s `facing`, or
+`faceTravel(baked, facing)` for baked tracks.
 
 A scene that has animations of its own gets a section for them in the studio: which one plays (look
 around, walk, run), or none, and whether it repeats. A file with characters starts with repeating on.

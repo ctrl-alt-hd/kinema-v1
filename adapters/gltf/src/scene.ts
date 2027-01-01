@@ -5,6 +5,8 @@
 // A scene can be any size, and Kinema's speeds are in meters, so a scene is measured in "Kinema
 // meters": scene units times `scale`. The studio picks a scale that makes the scene about room-sized.
 
+import { faceTravel } from "./facing.js";
+import type { Facing } from "./facing.js";
 import type { Baked } from "@kinema/runtime";
 import { toGltf } from "./index.js";
 
@@ -86,6 +88,8 @@ export interface Movable {
   /** The node it is known by. */
   node: number;
   name?: string;
+  /** It has a skeleton. */
+  character: boolean;
   /** Where it stands before Kinema moves it. */
   rest: Pose;
   /**
@@ -116,11 +120,11 @@ export function movables(json: Record<string, any>): Movable[] {
   return [...new Set(group.values())].map(held => {
     held.sort((a, b) => roots.indexOf(a) - roots.indexOf(b));
     const body = skinned.find(n => held.includes(rootOf.get(n)!)), node = held.find(r => json.nodes[r].skin !== undefined) ?? held[0];
-    const name = json.nodes[body ?? node].name?.trim() || undefined;
-    if (held.length === 1 && !json.nodes[node].matrix && !animated.has(node)) return { node, name, rest: poseOf(json.nodes[node]) };
+    const name = json.nodes[body ?? node].name?.trim() || undefined, character = body !== undefined;
+    if (held.length === 1 && !json.nodes[node].matrix && !animated.has(node)) return { node, name, character, rest: poseOf(json.nodes[node]) };
     // A skinned node's own place means nothing in glTF: the character stands where its skeleton does.
     const stands = json.nodes[held.find(r => json.nodes[r].skin === undefined) ?? node];
-    return { node, name, held, rest: poseOf({ translation: stands.matrix?.slice(12, 15) ?? stands.translation }) };
+    return { node, name, character, held, rest: poseOf({ translation: stands.matrix?.slice(12, 15) ?? stands.translation }) };
   });
 }
 
@@ -197,6 +201,8 @@ export interface AddOptions {
   aspectRatio?: number;
   /** What the scene's own animations do. Default: all of them, once. */
   motion?: OwnMotion;
+  /** Things that turn to face the way they go. Default: none. */
+  facing?: Facing;
   /** Needed to repeat an animation that is kept in a file beside a .gltf. */
   read?: ReadFile;
 }
@@ -204,7 +210,8 @@ export interface AddOptions {
 export const CAMERA_NAME = "KinemaCamera";
 
 /** A copy of `scene` with the baked camera, and the moves of its things, added as the animation "Kinema", which also carries the scene's own motion. */
-export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): SceneFile {
+export function addKinema(scene: SceneFile, script: Baked, options: AddOptions): SceneFile {
+  const baked = faceTravel(script, options.facing ?? {});
   const { scale } = options, things = options.things ?? {};
   const json: Record<string, any> = JSON.parse(JSON.stringify(scene.json));
   if (!json.scenes?.length) throw new Error("Kinema: this file has no scene in it.");

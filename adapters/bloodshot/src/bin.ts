@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "@kinema/compiler";
-import { readScene } from "@kinema/adapter-gltf";
-import type { OwnMotion } from "@kinema/adapter-gltf";
+import { faceTravel, readScene } from "@kinema/adapter-gltf";
+import type { Facing, OwnMotion } from "@kinema/adapter-gltf";
 import { bakeForModel, enlargeTiny, prepare } from "./index.js";
 
 const USAGE = `Usage: tsx adapters/bloodshot/src/bin.ts <script.kinema> --model <scene.glb> --bloodshot <folder> -o <film.mp4>
@@ -20,6 +20,7 @@ const USAGE = `Usage: tsx adapters/bloodshot/src/bin.ts <script.kinema> --model 
   --scale <n>         Meters per unit of the model (default 1, or what the studio saved with the script)
   --motion <name>     The animation in the model to play: its name, all, or none (default all, or what the studio saved)
   --repeat <yes|no>   Play it over and over (default yes for a model with characters, or what the studio saved)
+  --face <names>      Things that turn to face the way they go, such as fox,car:180 (see the guide; default what the studio saved)
   --exposure <n>      Brightness of the picture (default 1)
   --samples <n>       Light paths per pixel: more is cleaner and slower (default 48)
   -- <options>        Everything after this goes to Bloodshot, such as --size 1280x720`;
@@ -29,7 +30,7 @@ function fail(message: string, code = 1): never { console.error(message); proces
 const argv = process.argv.slice(2);
 const split = argv.indexOf("--");
 const own = split === -1 ? argv : argv.slice(0, split), extra = split === -1 ? [] : argv.slice(split + 1);
-const NAMES = ["--model", "--bloodshot", "-o", "--sounds", "--fps", "--scale", "--motion", "--repeat", "--exposure", "--samples"];
+const NAMES = ["--model", "--bloodshot", "-o", "--sounds", "--fps", "--scale", "--motion", "--repeat", "--face", "--exposure", "--samples"];
 const given = new Map<string, string>(), files: string[] = [];
 for (let i = 0; i < own.length; i++) {
   if (NAMES.includes(own[i]) && own[i + 1] !== undefined) given.set(own[i], own[++i]);
@@ -59,15 +60,28 @@ function motionOf(json: Record<string, any>): OwnMotion {
   return { play, repeat: again ? again === "yes" : saved?.motion?.repeat ?? (json.skins?.length ?? 0) > 0 };
 }
 
+/** Which things face the way they go, and where the front of each is. */
+function facingOf(objects: string[]): Facing {
+  const names = given.get("--face");
+  if (names === undefined) return saved?.facing ?? {};
+  return Object.fromEntries(names.split(",").map(part => {
+    const [name, front = "0"] = part.trim().split(":");
+    if (!objects.includes(name)) throw new Error(`--face: the script has no object called ${name}. It has: ${objects.join(", ") || "none"}.`);
+    if (front.trim() === "" || !Number.isFinite(Number(front))) throw new Error(`--face: ${part.trim()} needs a number of degrees after the colon.`);
+    return [name, Number(front)];
+  }));
+}
+
 const work = mkdtempSync(join(tmpdir(), "kinema-bloodshot-"));
 try {
   const baked = join(work, "script.baked.json");
   const source = readFileSync(files[0], "utf8"), original = readFileSync(model), scene = readScene(original), { ir } = compile(source);
+  const objects = [...new Set(ir?.scenes.flatMap(s => Object.keys(s.objects ?? {})) ?? [])];
   const ready = await prepare(scene, {
-    objects: ir?.scenes.flatMap(s => Object.keys(s.objects ?? {})) ?? [], duration: ir?.duration ?? 0, motion: motionOf(scene.json),
+    objects, duration: ir?.duration ?? 0, motion: motionOf(scene.json),
     read: uri => readFileSync(join(dirname(model), decodeURIComponent(uri))),
   });
-  writeFileSync(baked, JSON.stringify(bakeForModel(source, ready.model, { fps, scale })));
+  writeFileSync(baked, JSON.stringify(faceTravel(bakeForModel(source, ready.model, { fps, scale }), facingOf(objects))));
   const tiny = enlargeTiny(ready.model), movement = join(work, "movement");
   let shown = resolve(model);
   if (tiny.factor !== 1 || ready.motion) writeFileSync(shown = join(work, scene.glb ? "model.glb" : "model.gltf"), tiny.model);

@@ -31,6 +31,7 @@ Nothing else there is changed. Start with a quick, small version:
 | `--scale <n>` | Meters per unit of the model. A model made in units of 10 cm needs `0.1` |
 | `--motion <name>` | Which of the model's own animations plays: its name, `all` or `none`. Default `all`: where two move the same part, the first counts |
 | `--repeat yes` or `no` | Play it over and over. Default `yes` for a model with characters |
+| `--face <names>` | Things that turn to face the way they go: `fox,car`. Add the side a model has its front on, in degrees from +Z, if it goes sideways or backwards: `car:180`. Default: none |
 | `--exposure <n>` | Brightness of the picture |
 | `--samples <n>` | More is cleaner and slower. Default 48 |
 | `-- <options>` | Everything after `--` goes to Bloodshot (`--size`, `--at`, `--from`, `--to`, ...) |
@@ -38,7 +39,8 @@ Nothing else there is changed. Start with a quick, small version:
 ## With buttons instead of a script
 
 Make the moves in the [studio](../../README.md), press Save, then render the script it saved. The part
-names, the scale it used and the animation you chose are picked up by themselves.
+names, the scale it used, the animation you chose and which things face the way they go are picked up
+by themselves.
 
 ```bash
 npm run studio -- my-scene.glb
