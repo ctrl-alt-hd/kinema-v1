@@ -35,7 +35,7 @@ export const cutoutHomes = (world: CutoutWorld): Place[] => world.pieces.map(p =
 
 /** Where a thing goes when it is sent to a place: it stays at its own height, lands when it is dropped, and rises only to a place up high. */
 export function cutoutThingPlace(world: CutoutWorld, place: Place, step: Step, move: Move): Place {
-  if (move.move === "orbit") return place;
+  if (move.move === "orbit" || move.move === "loop") return place;
   const own = world.pieces.find(p => p.id === step.thing)?.at[1] ?? 0;
   const y = move.move === "drop" ? 0 : ["top", "highfront", "corner"].includes(place.id) ? place.at[1] : own;
   return { id: `${move.move}-${place.id}-${step.thing}`, label: place.label, at: point(place.at[0], y, place.at[2]) };

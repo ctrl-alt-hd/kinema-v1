@@ -35,7 +35,7 @@ def sample(baked):
            "duration": baked["duration"], "scenes": [], "events": []}
     for index, s in enumerate(baked["scenes"]):
         row = {"name": s["name"], "start": s["start"], "end": s["end"], "transition": s["transition"], "times": s["times"],
-               "camera": {"position": [], "target": [], "fov": []},
+               "camera": {"position": [], "target": [], "up": [], "fov": []},
                "objects": {n: {"position": [], "rotation": [], "scale": [], "visible": []} for n in s["objects"]},
                "lights": {n: {"level": []} for n in s["lights"]}, "sounds": {}}
         for i, t in enumerate(s["times"]):
@@ -46,6 +46,7 @@ def sample(baked):
             forward = world.to_quaternion() @ Vector((0, 0, -1))
             row["camera"]["position"].append(to_kinema(world.translation))
             row["camera"]["target"].append(to_kinema(world.translation + forward))
+            row["camera"]["up"].append(to_kinema(world.to_quaternion() @ Vector((0, 1, 0))))
             row["camera"]["fov"].append(math.degrees(camera.data.angle_y))
             for name, track in s["objects"].items():
                 obj = bpy.data.objects[name]

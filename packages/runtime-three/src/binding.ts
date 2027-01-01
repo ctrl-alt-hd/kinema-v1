@@ -11,6 +11,7 @@ import type { AnchorMap, ApplyState, Sample, Timeline } from "@kinema/runtime";
 /** The parts of a THREE.PerspectiveCamera the player uses. */
 export interface CameraLike {
   position: { set(x: number, y: number, z: number): unknown };
+  up: { set(x: number, y: number, z: number): unknown };
   lookAt(x: number, y: number, z: number): void;
   fov: number;
   updateProjectionMatrix(): void;
@@ -101,6 +102,7 @@ export function attachToThree(script: string | IR, world: World, options: Attach
 
   function apply(s: Sample, state: ApplyState = { playing: false, jumped: true }): void {
     camera.position.set(s.camera.position[0], s.camera.position[1], s.camera.position[2]);
+    camera.up.set(s.camera.up[0], s.camera.up[1], s.camera.up[2]);
     camera.lookAt(s.camera.target[0], s.camera.target[1], s.camera.target[2]);
     if (camera.fov !== s.camera.fov) {
       camera.fov = s.camera.fov;
@@ -144,6 +146,8 @@ export function attachToThree(script: string | IR, world: World, options: Attach
     unbound,
     apply,
     restore() {
+      // The camera stays where it is, but a loop that was under way must not leave it with another idea of up.
+      camera.up.set(0, 1, 0);
       for (const [name, sound] of sounds) if (running.has(name)) sound.stop();
       running.clear();
       for (const [name, o] of objects) {

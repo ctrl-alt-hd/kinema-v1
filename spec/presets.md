@@ -20,6 +20,8 @@ compiler uses exactly these numbers.
 
 - `push` and `pull` rates apply to the distance from the camera to the look-at target at the start of the
   move. `push in fast for 2s` reduces the distance by `0.20 × 2 = 0.40` (40 %).
+- `loop` uses the `orbit` rates: one full circle is 360 degrees, so `loop up around tower fast` takes
+  `360 / 40` = 9 s.
 - `zoom` rates apply to the field of view. `zoom in fast for 2s` narrows it by `10 × 2 = 20` degrees.
 - `fly`, `rise`, `descend` and `move` rates apply to the straight-line distance to the target anchor. A
   camera at `(0, 2, 8)` with `anchor altar at 0 1.5 -3` is `√(0² + 0.5² + 11²)` ≈ 11.01 m away, so

@@ -66,7 +66,9 @@ An adapter converts at its boundary and nowhere else. Conversions used here:
 - **Scenes** play in order; a scene owns the file times from `start` up to, but not including, `end`. The
   last scene also owns the final instant. The last row of a scene that another follows is there only for
   blending towards the scene change; it is never shown.
-- **Camera.** `position` and `target` are points; the camera looks from one to the other with +Y up.
+- **Camera.** `position` and `target` are points; the camera looks from one to the other. `up` is what is
+  up in the picture, a direction for every row, and is there only in a scene with a `loop`; everywhere else
+  +Y is up. An adapter that ignores it shows a loop the wrong way up past the top.
 - **Objects.** `position` is `null` where the script has not placed the object: leave it where the world
   has it. `rotation` is the turn about the vertical axis added to the object's own orientation.
   `visible` is a step: a row's value holds until the next row.
@@ -102,7 +104,7 @@ that does not draw fades changes scene with a cut and says so.
 
 ## 5. Checking an adapter
 
-`conformance/baked/` holds reference tracks for six scripts at 10 fps. An adapter passes the runtime
+`conformance/baked/` holds reference tracks at 10 fps. An adapter passes the runtime
 check when, for every row, the state it shows matches the reference within the tolerances in
 [conformance/README.md](../conformance/README.md). The adapter, or a small harness around it, writes
 what it shows in the baked-tracks form; `conformance/certify.ts runtime` compares.

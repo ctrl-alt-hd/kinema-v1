@@ -68,6 +68,7 @@ shake          = "shake" speed "for" duration ;
 relative       = push
                | pull
                | orbit
+               | loop
                | pan
                | tilt
                | zoom ;
@@ -79,6 +80,7 @@ orbit          = "orbit" [ "left" | "right" ] "around" ident [ climb ] speed "fo
                | "orbit" [ "left" | "right" ] "around" ident by [ climb ] ( speed | "for" duration ) [ ease ]
                | "orbit" ( "up" | "down" ) "around" ident speed "for" duration [ ease ]
                | "orbit" ( "up" | "down" ) "around" ident by ( speed | "for" duration ) [ ease ] ;
+loop           = "loop" ( "up" | "down" ) "around" ident ( speed | "for" duration ) [ ease ] ;
 by             = "by" number "degrees" ;
 climb          = ( "rising" | "lowering" ) number "degrees" ;
 

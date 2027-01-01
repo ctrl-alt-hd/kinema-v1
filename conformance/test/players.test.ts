@@ -30,7 +30,7 @@ function check(player: string, run: (args: string[]) => void): void {
   const out = mkdtempSync(join(tmpdir(), `kinema-${player}-`));
   for (const { name, file } of irs) run(["bake", file, "--fps", String(RUNTIME_FPS), "-o", join(out, `${name}.baked.json`)]);
   const outcomes = runRuntimeSuite(join(root, "conformance/baked"), name => JSON.parse(readFileSync(join(out, name), "utf-8")));
-  assert.equal(outcomes.length, 9);
+  assert.equal(outcomes.length, 10);
   assert.deepEqual(outcomes.filter(o => !o.pass), [], `${player} against the reference tracks`);
 
   // Between the suite's rows: a film frame rate, compared with the reference runtime.

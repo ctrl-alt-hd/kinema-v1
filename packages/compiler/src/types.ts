@@ -41,6 +41,17 @@ export interface IROrbit extends IRCommon {
   ease: Ease;
 }
 
+/** One full turn over the top or underneath, upside down half way, back to where it began. */
+export interface IRLoop extends IRCommon {
+  type: "loop";
+  around: string;
+  direction: "up" | "down";
+  speed?: Speed;
+  rate?: number;
+  unit: "deg/s";
+  ease: Ease;
+}
+
 export interface IRPan extends IRCommon {
   type: "pan";
   direction: "left" | "right";
@@ -115,6 +126,6 @@ export interface IRShake extends IRCommon {
 }
 
 export type IRMove =
-  | IRPushIn | IRPullOut | IROrbit | IRPan | IRTilt | IRZoom
+  | IRPushIn | IRPullOut | IROrbit | IRLoop | IRPan | IRTilt | IRZoom
   | IRAbsolute | IRHold | IRCut
   | IRFall | IRSlide | IRShake;

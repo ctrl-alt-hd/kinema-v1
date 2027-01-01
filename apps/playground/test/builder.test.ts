@@ -99,6 +99,8 @@ test("search: people find a move with their own words", () => {
   assert.equal(first("fall"), "fall to");
   assert.equal(first("balcony fall"), "fall to");
   assert.equal(first("go around"), "orbit");
+  assert.equal(first("go over the top"), "loop");
+  assert.equal(first("upside down"), "loop");
   assert.equal(first("boing"), "bounce");
   assert.equal(first("get bigger"), "grow");
   assert.equal(first("earthquake"), "shake");
@@ -125,7 +127,7 @@ test("a 3D scene's world: room-sized whatever its units, and every camera move w
   assert.ok(at("lowfront")[1] < at("front")[1] && at("top")[1] > at("front")[1]);
   const world = {
     places: [...places, { id: "home1", label: "where it stands", at: [1, 1, 1] as [number, number, number] }], things: [{ id: "thing1", label: "a thing", home: "home1" }], lights: [], sounds: [],
-    moves: ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut", "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"],
+    moves: ["push in", "pull out", "orbit", "loop", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut", "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"],
     start: { cameraAt: "front", lookAt: "middle" },
     defaults: { "fly to": { place: "rightside" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" }, orbit: { place: "middle" }, move: { place: "middle" }, drop: { place: "floor" }, grow: { percent: 200 }, shrink: { percent: 50 } },
   };
@@ -206,4 +208,14 @@ test("going around: every way and distance on the buttons writes a script that r
   const old = { ...newStep(move("orbit"), 1), direction: "", seconds: 6 };
   delete old.degrees; delete old.rise;
   assert.equal(lineOf(old, move("orbit")), "orbit right around middle by 120 degrees medium");
+});
+
+test("the loop button writes a loop that runs, and says so in plain words", () => {
+  const build = emptyBuild();
+  build.steps.push({ ...newStep(move("loop"), 1), together: false }, { ...newStep(move("loop"), 2), direction: "down", seconds: 5 });
+  const { script } = toScript(build, words);
+  assert.match(script, /^loop up around middle for 8s\nloop down around middle for 5s$/m);
+  assert.deepEqual(compile(script).diagnostics, []);
+  assert.equal(sentenceOf(build.steps[0], move("loop"), words), "Loop the loop over the statue, for 8 seconds");
+  assert.equal(sentenceOf(build.steps[1], move("loop"), words), "Loop the loop under the statue, for 5 seconds");
 });

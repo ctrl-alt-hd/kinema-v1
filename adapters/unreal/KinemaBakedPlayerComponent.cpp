@@ -175,7 +175,11 @@ void UKinemaBakedPlayerComponent::Apply()
         const FVector Position = FMath::Lerp(Point(Positions[K]->AsArray()), Point(Positions[K1]->AsArray()), U);
         const FVector Target = FMath::Lerp(Point(Targets[K]->AsArray()), Point(Targets[K1]->AsArray()), U);
         Camera->SetActorLocation(Position);
-        if (!(Target - Position).IsNearlyZero()) Camera->SetActorRotation((Target - Position).Rotation());
+        FVector Up = FVector::UpVector;
+        // Only a scene with a loop says what is up in the picture.
+        const TArray<TSharedPtr<FJsonValue>>* Ups = nullptr;
+        if (Cam->TryGetArrayField(TEXT("up"), Ups)) Up = FMath::Lerp(Point((*Ups)[K]->AsArray()), Point((*Ups)[K1]->AsArray()), U);
+        if (!(Target - Position).IsNearlyZero()) Camera->SetActorRotation(Ups ? FRotationMatrix::MakeFromXZ(Target - Position, Up).Rotator() : (Target - Position).Rotation());
         // Vertical field of view (Kinema) to horizontal (Unreal).
         UCameraComponent* Component = Camera->GetCameraComponent();
         const float Vertical = FMath::DegreesToRadians(FMath::Lerp(Fovs[K]->AsNumber(), Fovs[K1]->AsNumber(), U));

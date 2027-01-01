@@ -7,8 +7,8 @@ or runtime; nothing here requires code from this repository.
 
 | | Files | Count |
 |---|---|---|
-| compiler | `conformance/*.kinema` with `.expected.json` (IR) or `.expected-errors.json` | 42 |
-| runtime | `conformance/baked/*.baked.json`: nine scripts sampled at 10 fps | 9 |
+| compiler | `conformance/*.kinema` with `.expected.json` (IR) or `.expected-errors.json` | 44 |
+| runtime | `conformance/baked/*.baked.json`: ten scripts sampled at 10 fps | 10 |
 
 **The language is a beta.** Its suite can still change. A claim against it names the commit of this
 repository it was checked at, and lapses when the suite changes until it is checked again.
@@ -25,6 +25,7 @@ states them. Message wording is yours.
 |---|---|
 | camera and object positions | 0.0001 m per axis |
 | camera viewing direction | 0.01° |
+| which way up the picture is, in scenes with a loop | 0.1° |
 | field of view, object rotation | 0.001° |
 | light level, sound volume | 0.001 percentage points |
 | visibility, when sounds play, cues and gates | exact (times to a microsecond) |

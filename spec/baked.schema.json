@@ -61,6 +61,7 @@
           "properties": {
             "position": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vec3" } },
             "target": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vec3" } },
+            "up": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vec3" }, "description": "What is up in the picture, as a direction. Only in a scene with a loop; everywhere else it is +y." },
             "fov": { "$ref": "#/$defs/numbers" }
           }
         },

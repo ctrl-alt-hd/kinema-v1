@@ -463,6 +463,80 @@
                     "do",
                     "meanwhile",
                     "direction",
+                    "around",
+                    "speed",
+                    "seconds",
+                    "ease"
+                  ],
+                  "properties": {
+                    "do": {
+                      "const": "loop"
+                    },
+                    "meanwhile": {
+                      "type": "boolean",
+                      "description": "true: start together with the most recent step that has meanwhile false, instead of after it."
+                    },
+                    "direction": {
+                      "enum": [
+                        "up",
+                        "down"
+                      ],
+                      "description": "Over the top, or underneath. Always one full turn, upside down half way, back to where it began. Give either speed or seconds and null for the other."
+                    },
+                    "around": {
+                      "type": "string"
+                    },
+                    "speed": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "slowly",
+                            "medium",
+                            "fast"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seconds": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ease": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "ease",
+                            "linear",
+                            "ease in",
+                            "ease out",
+                            "snap"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "null means the default, ease."
+                    }
+                  },
+                  "description": "Camera: circle an anchor, sideways, over the top, or in a spiral."
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "do",
+                    "meanwhile",
+                    "direction",
                     "speed",
                     "seconds",
                     "ease"

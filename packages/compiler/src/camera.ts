@@ -23,9 +23,9 @@ export interface CameraState {
 }
 
 export type CameraStatement =
-  Extract<Statement, { kind: "hold" | "cut" | "push_in" | "pull_out" | "orbit" | "pan" | "tilt" | "zoom" | "fly_to" | "rise_to" | "descend_to" | "fall_to" | "slide" | "shake" }>;
+  Extract<Statement, { kind: "hold" | "cut" | "push_in" | "pull_out" | "orbit" | "loop" | "pan" | "tilt" | "zoom" | "fly_to" | "rise_to" | "descend_to" | "fall_to" | "slide" | "shake" }>;
 
-const CAMERA_KINDS = ["hold", "cut", "push_in", "pull_out", "orbit", "pan", "tilt", "zoom", "fly_to", "rise_to", "descend_to", "fall_to", "slide", "shake"];
+const CAMERA_KINDS = ["hold", "cut", "push_in", "pull_out", "orbit", "loop", "pan", "tilt", "zoom", "fly_to", "rise_to", "descend_to", "fall_to", "slide", "shake"];
 
 export function isCameraStatement(s: { kind: string }): s is CameraStatement {
   return CAMERA_KINDS.includes(s.kind);
@@ -156,6 +156,26 @@ export function resolveCamera(
       ...(s.direction ? { direction: s.direction } : {}), ...(s.angle !== undefined ? { angle: s.angle } : {}), ...(climb !== undefined ? { climb } : {}),
       ...(s.speed ? { speed: s.speed, rate } : {}), unit: "deg/s", duration, ease: s.ease,
     }, duration);
+  }
+
+  if (s.kind === "loop") {
+    if (anchors[s.around] === undefined) { diagnostics.push(unknownAnchor(s.around, s)); return null; }
+    if (!st.lookAt) {
+      diagnostics.push(err("K004", s.line, s.column,
+        `Loop requires a look-at target.`,
+        `Add "camera look at <anchor>" or "keep <anchor> centered" before the loop.`));
+      return null;
+    }
+    if (s.speed !== undefined && s.duration !== undefined) {
+      diagnostics.push(err("K007", s.line, s.column,
+        `A loop takes either a speed or "for <duration>", not both.`,
+        `Remove one of the speed or duration.`));
+      return null;
+    }
+    const rate = s.speed && PRESETS.orbit[s.speed];
+    const duration = s.duration ?? 360 / rate!;
+    // It ends exactly where it began, the right way up, so the state stays as it is.
+    return timed({ type: "loop", around: s.around, direction: s.direction, ...(s.speed ? { speed: s.speed, rate } : {}), unit: "deg/s", duration, ease: s.ease }, duration);
   }
 
   if (s.kind === "pan" || s.kind === "tilt") {

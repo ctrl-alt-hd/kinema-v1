@@ -52,6 +52,7 @@ const RULES = [
   "Start with: scene \"<name>\". Declare every anchor before using it: anchor <name> at <x> <y> <z>.",
   "Set the camera before the first move: camera at <anchor>, then camera look at <anchor> (or keep <anchor> centered).",
   "Relative moves (push in, pull out, orbit around, pan, tilt, zoom) need a speed (slowly | medium | fast) and a duration: for <N>s. An orbit can go left, right, up or down, and can take an angle and one of the two: orbit left around <anchor> by 360 degrees rising 30 degrees slowly.",
+  "loop up around <anchor> for <N>s (or down) takes the camera all the way over the top, upside down half way, and back to where it began. An orbit up stops at the top.",
   "Absolute moves (fly to, rise to, descend to) take a speed or a duration, never both. fly to <anchor> look at <anchor> for <N>s also turns the camera on the way.",
   "hold for <N>s waits. cut to <anchor> [look at <anchor>] is instantaneous and takes no duration.",
   "The look-at target can only change through cut ... look at, fly to ... look at, pan and tilt once the first move has run.",

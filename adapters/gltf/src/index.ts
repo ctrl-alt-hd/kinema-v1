@@ -12,19 +12,18 @@ type V3 = readonly [number, number, number];
 type Quat = [number, number, number, number];
 
 /**
- * Orientation of a camera at `eye` looking at `target` with +Y up, as a unit
+ * Orientation of a camera at `eye` looking at `target`, as a unit
  * quaternion [x, y, z, w]. Follows Three.js Matrix4.lookAt step for step,
  * including what it does when the view is vertical, so a glTF viewer shows
  * what the Three.js runtime shows.
  */
-export function lookAtQuaternion(eye: V3, target: V3): Quat {
+export function lookAtQuaternion(eye: V3, target: V3, up: V3 = [0, 1, 0]): Quat {
   let z = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]];
   const len = (v: number[]) => Math.hypot(v[0], v[1], v[2]);
   const unit = (v: number[]) => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-  const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const cross = (a: readonly number[], b: readonly number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   if (len(z) === 0) z = [0, 0, 1];
   z = unit(z);
-  const up = [0, 1, 0];
   let x = cross(up, z);
   if (len(x) === 0) {
     // Looking straight up or down: nudge the view, as Three.js does.
@@ -107,7 +106,7 @@ export function toGltf(baked: Baked, options: GltfOptions = {}): Record<string, 
   }
 
   const first = baked.scenes[0];
-  const nodes: any[] = [{ name: "KinemaCamera", camera: 0, translation: [...first.camera.position[0]], rotation: lookAtQuaternion(first.camera.position[0], first.camera.target[0]) }];
+  const nodes: any[] = [{ name: "KinemaCamera", camera: 0, translation: [...first.camera.position[0]], rotation: lookAtQuaternion(first.camera.position[0], first.camera.target[0], first.camera.up?.[0]) }];
   const samplers: any[] = [];
   const channels: any[] = [];
   const track = (node: number, path: "translation" | "rotation" | "scale", times: number[], values: number[]) => {
@@ -120,7 +119,7 @@ export function toGltf(baked: Baked, options: GltfOptions = {}): Record<string, 
   track(0, "translation", times, frames.flatMap(f => [...baked.scenes[f.scene].camera.position[f.index]]));
   track(0, "rotation", times, continuous(frames.map(f => {
     const s = baked.scenes[f.scene];
-    return lookAtQuaternion(s.camera.position[f.index], s.camera.target[f.index]);
+    return lookAtQuaternion(s.camera.position[f.index], s.camera.target[f.index], s.camera.up?.[f.index]);
   })).flat());
 
   // Field of view: core glTF cannot animate it, so it goes through KHR_animation_pointer when it changes.

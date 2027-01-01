@@ -53,7 +53,7 @@ test("sampler: lanes, channels and instants in the timeline fixture", () => {
   assert.deepEqual(x.lights.key, { level: 50 });
   // "play hum" at 0 is in effect at exactly 0.
   assert.deepEqual(x.sounds.hum, { volume: 30, playing: true, startedAt: 0 });
-  assert.deepEqual(x.camera, { position: [0, 2, 8], target: [0, 1, 0], fov: 60 });
+  assert.deepEqual(x.camera, { position: [0, 2, 8], target: [0, 1, 0], up: [0, 1, 0], fov: 60 });
 
   // t = 1: lid half way (smoothstep(0.5) = 0.5) from b to c; key 2/3 of the way, linear; hum fully faded in.
   x = s.sampleAt(1);

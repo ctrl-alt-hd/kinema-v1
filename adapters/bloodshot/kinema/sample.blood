@@ -31,7 +31,8 @@ priv fn shown(script: Script) -> Shown {
     let clips = script.sounds("sounds")
     for i in 0..script.scenes.len() {
         let scene = script.scenes[i]
-        let camera = CameraTrack { position: [], target: [], fov: [] }
+        let camera = CameraTrack { position: [], target: [], fov: [], up: .None }
+        let ups: Vec<Vec<f64>> = []
         let objects: Map<str, ObjectTrack> = Map.new()
         let lights: Map<str, LightTrack> = Map.new()
         let sounds: Map<str, SoundTrack> = Map.new()
@@ -69,7 +70,10 @@ priv fn shown(script: Script) -> Shown {
             camera.position.push(triple(c.eye))
             camera.target.push(triple(c.target))
             camera.fov.push(c.fov_y_deg.to_f64())
+            let view = c.finder(1.0)
+            ups.push(triple(view.right.cross(view.forward)))
         }
+        camera.up = .Some(move ups)
         scenes.push(SceneTrack {
             name: scene.name.clone(), start: scene.start, end: scene.end, times: scene.times.clone()
             transition: Transition { kind: scene.transition.kind.clone(), duration: scene.transition.duration }

@@ -192,12 +192,17 @@ export async function createStage(canvas: HTMLCanvasElement, first: CutoutWorld,
     const away = camera.position.distanceTo(point(0, h / 2, 0));
 
     if (piece.stands === "lies") {
-      span(quads[0], point(-w / 2, 0, h / 2), point(w / 2, 0, h / 2), point(-w / 2, 0, -h / 2));
-      paint(quads[0], s, plain("front"), plain("front"), 0, full, full);
-      // What lies on the ground is under everything that stands on it; higher up, it takes its turn like the rest.
-      quads[0].mesh.renderOrder = at.y < 0.5 ? -1 + at.y * 0.5 : 1e6 - away;
+      // Seen from underneath it shows its underside, or else the same drawing through the paper.
+      const under = camera.position.y < at.y, view = under && has("below") ? "below" : "front", b = sizeOf(s, view, k);
+      const near = view === "below" ? -b.height / 2 : b.height / 2;
+      span(quads[0], point(-b.width / 2, 0, near), point(b.width / 2, 0, near), point(-b.width / 2, 0, -near));
+      paint(quads[0], s, plain(view), plain(view), 0, full, full);
+      // What lies on the ground is under everything that stands on it, and from underneath it hides all of that.
+      // Higher up, it takes its turn like the rest.
+      const low = at.y < 0.5;
+      quads[0].mesh.renderOrder = !low ? 1e6 - away : under ? 2e6 - at.y : -1 + at.y * 0.5;
       quads[0].mesh.material.depthWrite = false;
-      quads[0].mesh.material.depthTest = at.y >= 0.5;
+      quads[0].mesh.material.depthTest = !low;
       return;
     }
     for (const q of quads) q.mesh.renderOrder = 1e6 - away;

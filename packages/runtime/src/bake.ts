@@ -22,7 +22,7 @@ export interface BakedScene {
    */
   times: number[];
   /** One entry per frame in every track below. */
-  camera: { position: Vec3[]; target: Vec3[]; fov: number[] };
+  camera: { position: Vec3[]; target: Vec3[]; /** What is up in the picture. Only in a scene with a loop: everywhere else it is +y. */ up?: Vec3[]; fov: number[] };
   objects: Record<string, { position: (Vec3 | null)[]; rotation: number[]; scale: number[]; visible: boolean[] }>;
   lights: Record<string, { level: number[] }>;
   sounds: Record<string, { volume: number[]; plays: { start: number; end: number | null }[] }>;
@@ -79,6 +79,7 @@ export function bake(ir: IR, options: BakeOptions = {}): Baked {
       camera: {
         position: samples.map(x => r3(x.camera.position)),
         target: samples.map(x => r3(x.camera.target)),
+        ...(scene.camera.moves.some(m => m.type === "loop") ? { up: samples.map(x => r3(x.camera.up)) } : {}),
         fov: samples.map(x => r6(x.camera.fov)),
       },
       objects: Object.fromEntries(Object.keys(scene.objects ?? {}).map(name => [name, {

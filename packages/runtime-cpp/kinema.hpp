@@ -207,6 +207,7 @@ using Vec3 = std::array<double, 3>;
 struct Camera {
   Vec3 position{};   // meters, y up
   Vec3 target{};     // the point the camera looks at
+  Vec3 up{0, 1, 0};  // what is up in the picture: +y, except during a loop
   double fov = 50;   // vertical field of view, degrees
 };
 struct ObjectState {
@@ -274,6 +275,18 @@ inline Vec3 orbit(const Json& move, const Vec3& position, const Vec3& center, do
   double r = length(v), level = r * std::cos(elevation);
   return add(center, {level * std::sin(heading), r * std::sin(elevation), level * std::cos(heading)});
 }
+/** Turns v about the unit vector axis. */
+inline Vec3 rotateAbout(const Vec3& v, const Vec3& axis, double degrees) {
+  double r = degrees * PI / 180, c = std::cos(r), s = std::sin(r);
+  return add(add(scale(v, c), scale(cross(axis, v), s)), scale(axis, dot(axis, v) * (1 - c)));
+}
+/** What is up in the picture of an upright camera. Straight down that is -z, straight up +z. */
+inline Vec3 uprightUp(const Vec3& position, const Vec3& lookAt) {
+  Vec3 back = normalize(sub(position, lookAt));
+  if (length(back) < 1e-9) return {0, 1, 0};
+  Vec3 across = normalize(cross({0, 1, 0}, back));
+  return normalize(cross(back, length(across) < 1e-9 ? Vec3{1, 0, 0} : across));
+}
 inline Vec3 tilt(const Vec3& position, const Vec3& lookAt, double degrees) {
   double distance = length(sub(lookAt, position));
   Vec3 direction = normalize(sub(lookAt, position));
@@ -302,7 +315,7 @@ inline double ease(const std::string& name, double t) {
   return t;  // linear
 }
 
-struct Pose { Vec3 position{}; std::optional<Vec3> lookAt; double fov = 50; };
+struct Pose { Vec3 position{}; std::optional<Vec3> lookAt; double fov = 50; Vec3 up{0, 1, 0}; };
 
 /** The camera `u` of the way (0 to 1, already eased) through `move`, starting from `from`. */
 inline Pose advance(const Json& move, const Pose& from, const Points& points, double u) {
@@ -315,6 +328,16 @@ inline Pose advance(const Json& move, const Pose& from, const Points& points, do
     if (move.has("lookAt") && move.at("lookAt").type == Json::Type::String) out.lookAt = points.at(move.str("lookAt"));
   } else if (kind == "orbit") {
     out.position = orbit(move, from.position, points.at(move.str("around")), u);
+  } else if (kind == "loop") {
+    if (!from.lookAt || u <= 0 || u >= 1) return from;  // it ends exactly where it began
+    // The whole camera turns around the anchor as one piece, along the circle that passes straight above it.
+    const Vec3& center = points.at(move.str("around"));
+    Vec3 v = sub(from.position, center);
+    double heading = std::atan2(v[0], v[2]), angle = (move.str("direction") == "up" ? 360 : -360) * u;
+    Vec3 axis{-std::cos(heading), 0, std::sin(heading)};
+    out.position = add(center, rotateAbout(v, axis, angle));
+    out.lookAt = add(center, rotateAbout(sub(*from.lookAt, center), axis, angle));
+    out.up = rotateAbout(uprightUp(from.position, *from.lookAt), axis, angle);
   } else if (kind == "push_in" || kind == "pull_out") {
     if (!from.lookAt) return from;
     double d = length(sub(from.position, *from.lookAt));
@@ -474,6 +497,7 @@ struct SceneSampler {
     for (const Json* m : shakes) if (t > m->num("start") && t < m->num("end")) { jolt = shakeOffset(m->num("amplitude"), t - m->num("start"), m->num("duration")); break; }
     out.camera.position = add(p.position, jolt);
     out.camera.target = p.lookAt ? *p.lookAt : add(p.position, FORWARD);
+    out.camera.up = p.up;
     out.camera.fov = lens(t).fov;
     for (const auto& o : objects) out.objects[o.first] = ObjectState{o.second.position(t), o.second.rotation(t), o.second.scale(t), o.second.visible(t)};
     for (const auto& l : lights) out.lights[l.first] = LightState{l.second(t)};
@@ -569,6 +593,9 @@ class Sampler {
       Json camera = Json::object();
       camera.set("position", track([](const Sample& x) { return detail::list3(x.camera.position); }));
       camera.set("target", track([](const Sample& x) { return detail::list3(x.camera.target); }));
+      bool loops = false;
+      for (const Json& m : scene.at("camera").at("moves").items) loops = loops || m.str("type") == "loop";
+      if (loops) camera.set("up", track([](const Sample& x) { return detail::list3(x.camera.up); }));
       camera.set("fov", track([](const Sample& x) { return Json(r6(x.camera.fov)); }));
       Json objects = Json::object();
       if (const Json* list = scene.find("objects")) for (const auto& entry : list->members) {

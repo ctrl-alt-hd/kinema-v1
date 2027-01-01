@@ -135,6 +135,7 @@ export function newStep(move: Move, id: number, world: World = WORLD): Step {
     speed: "medium", seconds: 2, percent: 100,
     direction: directions ? directions[0] : "",
     ...(move.move === "orbit" ? { degrees: turnsOf("right", world)[world.flat ? 1 : 2].degrees, rise: 0 } : {}),
+    ...(move.move === "loop" ? { seconds: 8 } : {}),
     ...world.defaults[move.move],
   };
 }
@@ -169,7 +170,9 @@ export function lineOf(step: Step, move: Move, world: World = WORLD): string {
 }
 
 /** Whether a step's place is a point in the picture or scene itself, and not somewhere for the camera to be. */
-export const isSpot = (move: Move) => move.kind === "object" || move.move === "orbit";
+export const isSpot = (move: Move) => move.kind === "object" || CIRCLES.includes(move.move);
+/** The moves that go around a place. */
+const CIRCLES = ["orbit", "loop"];
 
 /**
  * On a flat picture the camera looks straight ahead until something needs it to turn: going around a
@@ -255,6 +258,7 @@ export function sentenceOf(step: Step, move: Move, words: Words, world: World = 
   if (blanks.includes("thing")) parts.push(`: ${label(world.things, step.thing)}`);
   if (blanks.includes("light")) parts.push(`: ${label(world.lights, step.light)}`);
   if (blanks.includes("sound")) parts.push(`: ${label(world.sounds, step.sound)}`);
+  if (move.move === "loop") return `${move.label} ${step.direction === "down" ? "under" : "over"} ${label(world.places, step.place)}, for ${step.seconds} second${step.seconds === 1 ? "" : "s"}`;
   if (directionsOf(move.writes)) parts.push(` ${step.direction}`);
   if (blanks.includes("place")) parts.push(`${names ? "" : " to"} ${label(world.places, step.place)}`);
   if (step.look && canLook(move, world)) parts.push(`, looking at ${label(world.places, step.look)}`);

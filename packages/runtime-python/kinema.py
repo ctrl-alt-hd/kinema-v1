@@ -28,6 +28,7 @@ __all__ = ["load", "Sampler"]
 MIN_DISTANCE = 0.1
 ORBIT_MAX_ELEVATION = 89.9  # degrees: an orbit stops this close to straight above or below
 FOV_MIN, FOV_MAX = 10.0, 120.0
+UP = (0.0, 1.0, 0.0)
 FORWARD = (0.0, 0.0, -1.0)  # with nothing to look at, the camera faces -Z
 
 EASINGS = {
@@ -81,6 +82,30 @@ def _orbit(move, position, center, u):
     return _add(center, (level * math.sin(heading), r * math.sin(elevation), level * math.cos(heading)))
 
 
+def _rotate_about(v, axis, degrees):
+    r = math.radians(degrees)
+    c, s = math.cos(r), math.sin(r)
+    return _add(_add(_scale(v, c), _scale(_cross(axis, v), s)), _scale(axis, _dot(axis, v) * (1 - c)))
+
+
+def _upright_up(position, look_at):
+    """What is up in the picture of an upright camera. Straight down that is -z, straight up +z."""
+    back = _normalize(_sub(position, look_at))
+    if _length(back) < 1e-9:
+        return UP
+    across = _normalize(_cross(UP, back))
+    return _normalize(_cross(back, (1.0, 0.0, 0.0) if _length(across) < 1e-9 else across))
+
+
+def _loop(move, position, look_at, center, u):
+    """The whole camera turns around center as one piece, along the circle that passes straight above it."""
+    v = _sub(position, center)
+    heading = math.atan2(v[0], v[2])
+    axis = (-math.cos(heading), 0.0, math.sin(heading))
+    def turn(w): return _rotate_about(w, axis, (360 if move["direction"] == "up" else -360) * u)
+    return _add(center, turn(v)), _add(center, turn(_sub(look_at, center))), turn(_upright_up(position, look_at))
+
+
 def _tilt(position, look_at, degrees):
     distance = _length(_sub(look_at, position))
     direction = _normalize(_sub(look_at, position))
@@ -111,16 +136,21 @@ def _shake_offset(amplitude, seconds, duration):
 
 def _advance(move, state, points, u):
     """The camera `u` of the way (0 to 1, already eased) through `move`, starting from `state`.
-    A state is (position, look_at or None, fov)."""
-    position, look_at, fov = state
+    A state is (position, look_at or None, fov, up). Up is +y except during a loop."""
+    position, look_at, fov, up = state
     kind = move["type"]
     amount = move.get("rate", 0) * move["duration"] * u
     if kind == "cut":
         if u <= 0:
             return state
-        return (points[move["target"]], points[move["lookAt"]] if move.get("lookAt") else look_at, fov)
+        return (points[move["target"]], points[move["lookAt"]] if move.get("lookAt") else look_at, fov, up)
     if kind == "orbit":
-        return (_orbit(move, position, points[move["around"]], u), look_at, fov)
+        return (_orbit(move, position, points[move["around"]], u), look_at, fov, up)
+    if kind == "loop":
+        if look_at is None or u <= 0 or u >= 1:
+            return state  # it ends exactly where it began
+        position, look_at, up = _loop(move, position, look_at, points[move["around"]], u)
+        return (position, look_at, fov, up)
     if kind in ("push_in", "pull_out"):
         if look_at is None:
             return state
@@ -131,30 +161,30 @@ def _advance(move, state, points, u):
         start = max(d, MIN_DISTANCE)
         end = max(start * (1 - fraction) if kind == "push_in" else start * (1 + fraction), MIN_DISTANCE)
         away = _normalize(_sub(position, look_at))
-        return (_add(look_at, _scale(away, start + (end - start) * u)), look_at, fov)
+        return (_add(look_at, _scale(away, start + (end - start) * u)), look_at, fov, up)
     if kind == "pan":
         if look_at is None:
             return state
         angle = amount if move["direction"] == "left" else -amount
-        return (position, _add(position, _rotate_y(_sub(look_at, position), angle)), fov)
+        return (position, _add(position, _rotate_y(_sub(look_at, position), angle)), fov, up)
     if kind == "tilt":
         if look_at is None:
             return state
-        return (position, _tilt(position, look_at, amount if move["direction"] == "up" else -amount), fov)
+        return (position, _tilt(position, look_at, amount if move["direction"] == "up" else -amount), fov, up)
     if kind == "zoom":
         change = move["rate"] * move["duration"] * (-1 if move["direction"] == "in" else 1)
         end = max(FOV_MIN, min(FOV_MAX, fov + change))
-        return (position, look_at, fov + (end - fov) * u)
+        return (position, look_at, fov + (end - fov) * u, up)
     if kind in ("fly_to", "rise_to", "descend_to"):
         if move.get("lookAt"):  # the point it looks at travels in a straight line too
             look_at = _lerp3(look_at if look_at is not None else _add(position, FORWARD), points[move["lookAt"]], u)
-        return (_lerp3(position, points[move["target"]], u), look_at, fov)
+        return (_lerp3(position, points[move["target"]], u), look_at, fov, up)
     if kind == "fall_to":
         # From rest under gravity: distance grows with the square of time.
-        return (_lerp3(position, points[move["target"]], u * u), look_at, fov)
+        return (_lerp3(position, points[move["target"]], u * u), look_at, fov, up)
     if kind == "slide":
         offset = _scale(_right_of(position, look_at), amount if move["direction"] == "right" else -amount)
-        return (_add(position, offset), _add(look_at, offset) if look_at is not None else None, fov)
+        return (_add(position, offset), _add(look_at, offset) if look_at is not None else None, fov, up)
     return state  # hold, shake
 
 
@@ -203,7 +233,7 @@ def _scene_sampler(scene, anchors, object_positions):
             need(m.get(key))
 
     initial = (points[camera["start"]["position"]],
-               points[camera["start"]["lookAt"]] if camera["start"].get("lookAt") else None, float(camera["fov"]))
+               points[camera["start"]["lookAt"]] if camera["start"].get("lookAt") else None, float(camera["fov"]), UP)
     def step(m, state, u): return _advance(m, state, points, u)
     # Where the camera is and what it looks at is one channel; the lens is another; shakes ride on top.
     pose = _lane([m for m in camera["moves"] if m["type"] not in ("zoom", "hold", "shake")], initial, step)
@@ -259,11 +289,12 @@ def _scene_sampler(scene, anchors, object_positions):
     ) for name, s in scene.get("sounds", {}).items()}
 
     def at(t):
-        position, look_at, _ = pose(t)
+        position, look_at, _, up = pose(t)
         out = {
             "camera": {
                 "position": list(_add(position, shake(t))),
                 "target": list(look_at if look_at is not None else _add(position, FORWARD)),
+                "up": list(up),
                 "fov": lens(t)[2],
             },
             "objects": {}, "lights": {}, "sounds": {},
@@ -354,6 +385,7 @@ class Sampler:
             scenes.append({
                 "name": scene["name"], "start": scene["start"], "end": scene["end"], "transition": scene["transition"], "times": times,
                 "camera": {"position": [r3(x["camera"]["position"]) for x in rows], "target": [r3(x["camera"]["target"]) for x in rows],
+                           **({"up": [r3(x["camera"]["up"]) for x in rows]} if any(m["type"] == "loop" for m in scene["camera"]["moves"]) else {}),
                            "fov": [r6(x["camera"]["fov"]) for x in rows]},
                 "objects": {name: {
                     "position": [r3(x["objects"][name]["position"]) if x["objects"][name]["position"] is not None else None for x in rows],

@@ -84,7 +84,7 @@ export function pictureAt(camera: CameraSample, size: Size, across: number, up: 
 export function turnsCamera(ir: IR): boolean {
   return ir.scenes.some(({ anchors, camera }) => {
     const close = (name: string | undefined) => name !== undefined && anchors[name][2] > -FAR / 2;
-    return close(camera.start.lookAt) || camera.moves.some(m => m.type === "pan" || m.type === "tilt" || m.type === "orbit" || (m.type === "cut" && close(m.lookAt)));
+    return close(camera.start.lookAt) || camera.moves.some(m => m.type === "pan" || m.type === "tilt" || m.type === "orbit" || m.type === "loop" || (m.type === "cut" && close(m.lookAt)));
   });
 }
 

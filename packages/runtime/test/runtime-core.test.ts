@@ -87,7 +87,7 @@ test("viewMatrix is the matrix Three.js builds for the same camera", () => {
     camera.lookAt(target[0], target[1], target[2]);
     camera.updateMatrixWorld(true);
     const want = camera.matrixWorldInverse.elements;
-    const got = viewMatrix({ position: position as any, target: target as any, fov: 50 });
+    const got = viewMatrix({ position: position as any, target: target as any, up: [0, 1, 0], fov: 50 });
     got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 1e-9, `${position} -> ${target} element ${i}: ${v} vs ${want[i]}`));
   }
 });

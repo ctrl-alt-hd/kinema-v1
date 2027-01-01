@@ -35,6 +35,7 @@ One statement per line. `#` starts a comment. Setup comes first, then actions in
 | `orbit [left\|right\|up\|down] around <anchor> <speed> for <N>s` | Circles the anchor at the same distance. No direction word means right. |
 | `orbit … around <anchor> by <N> degrees (<speed> \| for <N>s)` | The same, covering an angle: 90 is a quarter circle, 360 a full one. |
 | `orbit around <anchor> [by <N> degrees] rising <N> degrees …` | A spiral: gains height on the way round. `lowering` goes down. |
+| `loop up\|down around <anchor> <speed>` or `… for <N>s` | One full circle over the top or underneath, upside down half way, back to where it began. |
 | `pan left\|right <speed> for <N>s` | Turns the view sideways; the camera stays in place. |
 | `tilt up\|down <speed> for <N>s` | Turns the view up or down; the camera stays in place. |
 | `zoom in\|out <speed> for <N>s` | Narrows or widens the field of view. |

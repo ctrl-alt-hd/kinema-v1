@@ -59,6 +59,7 @@ class Parser {
       case TokenType.Push: return this.parsePush();
       case TokenType.Pull: return this.parsePull();
       case TokenType.Orbit: return this.parseOrbit();
+      case TokenType.Loop: return this.parseLoop();
       case TokenType.Pan: return this.parsePan();
       case TokenType.Tilt: return this.parseTilt();
       case TokenType.Zoom: return this.parseZoom();
@@ -69,7 +70,7 @@ class Parser {
         this.advance();
         const next = this.peek();
         const actions = [
-          TokenType.Cut, TokenType.Push, TokenType.Pull, TokenType.Orbit, TokenType.Pan, TokenType.Tilt, TokenType.Zoom,
+          TokenType.Cut, TokenType.Push, TokenType.Pull, TokenType.Orbit, TokenType.Loop, TokenType.Pan, TokenType.Tilt, TokenType.Zoom,
           TokenType.Fly, TokenType.Rise, TokenType.Descend, TokenType.Move, TokenType.Spin, TokenType.Show, TokenType.Hide,
           TokenType.Dim, TokenType.Brighten, TokenType.Play, TokenType.Stop, TokenType.Fade,
           TokenType.Fall, TokenType.Slide, TokenType.Shake, TokenType.Drop, TokenType.Bounce, TokenType.Wobble,
@@ -225,7 +226,7 @@ class Parser {
       }
       default:
         throw this.fail(t, "K008", `Unknown verb "${t.value}".`,
-          `Valid verbs: scene, world, transition, anchor, object, light, sound, camera, keep, no cuts, cue, wait, hold, cut, push, pull, orbit, pan, tilt, zoom, fly, rise, descend, move, spin, show, hide, dim, brighten, play, stop, fade, fall, slide, shake, drop, bounce, wobble, grow, shrink.`);
+          `Valid verbs: scene, world, transition, anchor, object, light, sound, camera, keep, no cuts, cue, wait, hold, cut, push, pull, orbit, loop, pan, tilt, zoom, fly, rise, descend, move, spin, show, hide, dim, brighten, play, stop, fade, fall, slide, shake, drop, bounce, wobble, grow, shrink.`);
     }
   }
 
@@ -393,6 +394,25 @@ class Parser {
       ...(speed ? { speed } : {}), ...(duration !== undefined ? { duration } : {}),
       ease, line: t.line, column: t.column,
     };
+  }
+
+  private parseLoop(): Statement {
+    const t = this.advance();
+    const direction = this.parseDirection([TokenType.Up, TokenType.Down], "up", "down");
+    this.expect(TokenType.Around, `Expected "around" after "loop ${direction}".`);
+    const around = this.expectIdent('Expected anchor name after "around".');
+    // It is always one full turn, so a speed or a duration settles the rest.
+    let speed: Speed | undefined;
+    if (!this.check(TokenType.For)) {
+      if (![TokenType.Slowly, TokenType.Medium, TokenType.Fast].includes(this.peek().type)) {
+        throw this.fail(t, "K012", `A loop must specify either a speed or "for <duration>".`,
+          `Add a speed ("slowly", "medium", "fast") or a duration ("for 6s").`);
+      }
+      speed = this.parseSpeed('Expected speed.');
+    }
+    const duration = this.check(TokenType.For) ? this.parseForDuration() : undefined;
+    const ease = this.tryParseEase() ?? "smoothstep";
+    return { kind: "loop", around: around.value, direction, ...(speed ? { speed } : {}), ...(duration !== undefined ? { duration } : {}), ease, line: t.line, column: t.column };
   }
 
   private parsePan(): Statement {

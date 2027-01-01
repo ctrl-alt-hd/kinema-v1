@@ -196,7 +196,7 @@ test("the structured-script schema is a valid schema, strict enough for structur
   visit(scriptSchema, "");
   // Every statement of the grammar that belongs on the timeline has a structured form.
   const verbs = scriptSchema.properties.scenes.items.properties.timeline.items.anyOf.flatMap((s: any) => s.properties.do.enum ?? [s.properties.do.const]);
-  assert.deepEqual(verbs.sort(), ["bounce", "brighten", "cue", "cut", "descend to", "dim", "drop", "fade", "fall to", "fly to", "grow", "hide", "hold", "move", "orbit", "pan", "play", "pull out", "push in", "rise to", "shake", "show", "shrink", "slide", "spin", "stop", "tilt", "wait", "wobble", "zoom"]);
+  assert.deepEqual(verbs.sort(), ["bounce", "brighten", "cue", "cut", "descend to", "dim", "drop", "fade", "fall to", "fly to", "grow", "hide", "hold", "loop", "move", "orbit", "pan", "play", "pull out", "push in", "rise to", "shake", "show", "shrink", "slide", "spin", "stop", "tilt", "wait", "wobble", "zoom"]);
 });
 
 test("a structured script covering every statement renders to valid source", () => {
@@ -212,6 +212,8 @@ test("a structured script covering every statement renders to valid source", () 
         step({ do: "orbit", direction: "left", around: "b", degrees: 360, rising: -20, speed: null, seconds: 4 }),
         step({ do: "orbit", direction: "up", around: "b", degrees: 30, rising: null, speed: "fast", seconds: null }),
         { do: "play", meanwhile: true, sound: "hum" },
+        step({ do: "loop", direction: "up", around: "b", speed: null, seconds: 3 }),
+        step({ do: "loop", direction: "down", around: "b", speed: "fast", seconds: null, ease: "linear" }),
         step({ do: "zoom", meanwhile: true, direction: "in", speed: "fast", seconds: 1, ease: "ease out" }),
         step({ do: "move", meanwhile: true, object: "lid", to: "c", speed: "medium", seconds: null }),
         step({ do: "pan", direction: "left", speed: "slowly", seconds: 1 }),
@@ -263,7 +265,7 @@ test("kinema_sample: where everything is", () => {
   const [scene] = ir.scenes;
   assert.equal(g.duration, ir.duration);
   assert.deepEqual(g.samples.map((s: any) => s.time), [0, ir.duration / 2, ir.duration]);
-  assert.deepEqual(g.samples[0], { time: 0, scene: scene.name, camera: { position: scene.anchors[scene.camera.start.position], target: scene.anchors[scene.camera.start.lookAt!], fov: scene.camera.fov } });
+  assert.deepEqual(g.samples[0], { time: 0, scene: scene.name, camera: { position: scene.anchors[scene.camera.start.position], target: scene.anchors[scene.camera.start.lookAt!], up: [0, 1, 0], fov: scene.camera.fov } });
   assert.deepEqual(g.events, []);
 
   const s = call("kinema_sample", { script: showroom, times: [0, 6, 13.5, 99] }).result.structuredContent;

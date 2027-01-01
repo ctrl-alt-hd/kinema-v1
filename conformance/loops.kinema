@@ -1,0 +1,27 @@
+# Loops: over the top and underneath, upside down half way, back to where they began.
+scene "loops"
+
+anchor tower at 1 2 -1
+anchor front at 1 3 9
+anchor side at 9 1 1
+anchor above at 1 12 -1
+anchor below at 1 -7 -1
+anchor beside at -3 2.5 0
+
+camera at front
+camera look at tower
+
+loop up around tower for 3s
+loop down around tower fast linear
+orbit right around tower by 70 degrees fast
+loop up around tower for 4s ease in
+meanwhile zoom in slowly for 2s
+meanwhile shake medium for 1s
+loop up around beside for 2s
+cut to side look at beside
+loop down around tower for 3s ease out
+cut to above look at tower
+loop up around tower for 2s
+cut to below look at tower
+loop down around tower for 2s
+push in medium for 1s

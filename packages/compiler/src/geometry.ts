@@ -62,6 +62,26 @@ export function orbitPosition(p: Vec3, center: Vec3, { turn, climb }: OrbitAngle
   return add(center, [level * Math.sin(heading), r * Math.sin(elevation), level * Math.cos(heading)]);
 }
 
+/** Turns `v` about the unit vector `axis`, by an angle in degrees (right-handed). */
+export function rotateAbout(v: Vec3, axis: Vec3, angleDeg: number): Vec3 {
+  const r = (angleDeg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  return add(add(scale(v, c), scale(cross(axis, v), s)), scale(axis, dot(axis, v) * (1 - c)));
+}
+
+/** What is up in the picture of an upright camera that looks from `p` to `l`. Straight down that is -z, straight up +z. */
+export function uprightUp(p: Vec3, l: Vec3): Vec3 {
+  const back = normalize(sub(p, l)), across = normalize(cross([0, 1, 0], back));
+  return length(back) < 1e-9 ? [0, 1, 0] : normalize(cross(back, length(across) < 1e-9 ? [1, 0, 0] : across));
+}
+
+/** `u` of the way through a loop: the whole camera turns around `center` as one piece, along the circle that passes straight above it. */
+export function loopPose(p: Vec3, l: Vec3, center: Vec3, direction: "up" | "down", u: number): { position: Vec3; lookAt: Vec3; up: Vec3 } {
+  const v = sub(p, center), heading = Math.atan2(v[0], v[2]), angle = (direction === "up" ? 360 : -360) * u;
+  const axis: Vec3 = [-Math.cos(heading), 0, Math.sin(heading)];
+  const turn = (w: Vec3) => rotateAbout(w, axis, angle);
+  return { position: add(center, turn(v)), lookAt: add(center, turn(sub(l, center))), up: turn(uprightUp(p, l)) };
+}
+
 export function panLookAt(p: Vec3, l: Vec3, angleDeg: number): Vec3 {
   const v = sub(l, p);
   return add(p, rotateY(v, angleDeg));

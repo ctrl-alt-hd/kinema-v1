@@ -34,7 +34,7 @@ eight sides, a top and an underside. Name the files like this:
 | `house-back.svg` | behind |
 | `house-backleft.svg`, `house-left.svg`, `house-frontleft.svg` | its left side |
 | `house-top.svg` | straight above |
-| `house-below.svg` | straight below |
+| `house-below.svg` | straight below, with the front at the top |
 | `house-night.svg`, `house-right-night.svg`, … | the same side with its lamps on |
 
 Kinema shows the side that is closest to the truth and changes over with a quick blend. A side you did not

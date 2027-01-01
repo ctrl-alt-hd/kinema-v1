@@ -21,7 +21,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const say = (id: string, text: string) => { $(id).textContent = text; };
 const ASPECT = 16 / 9;
 /** Every camera move, and the moves of things that a scene file can carry. Showing and hiding, lights and sound cannot be saved into one. */
-const SCENE_MOVES = ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
+const SCENE_MOVES = ["push in", "pull out", "orbit", "loop", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
   "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "hold"];
 
 interface Saved { build: Build; spots: Place[]; scale: number; motion?: OwnMotion; facing?: Facing }
@@ -139,6 +139,7 @@ async function start(): Promise<void> {
     if (sampler) {
       const s = sampler.sampleAt(Math.min(now, cameraLength));
       camera.position.set(s.camera.position[0] / scale, s.camera.position[1] / scale, s.camera.position[2] / scale);
+      camera.up.set(...s.camera.up);
       camera.lookAt(s.camera.target[0] / scale, s.camera.target[1] / scale, s.camera.target[2] / scale);
       camera.fov = s.camera.fov;
       camera.updateProjectionMatrix();

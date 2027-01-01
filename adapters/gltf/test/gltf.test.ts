@@ -5,6 +5,7 @@ import * as THREE from "three";
 // @ts-expect-error no type declarations
 import validator from "gltf-validator";
 import { compile } from "@kinema/compiler";
+import { createTimeline } from "@kinema/runtime";
 import { bake, createSampler } from "@kinema/runtime";
 import { toGltf, lookAtQuaternion } from "../src/index.js";
 
@@ -42,10 +43,18 @@ test("lookAtQuaternion matches Three.js, including straight up and down", () => 
     const dot = Math.abs(q[0] * camera.quaternion.x + q[1] * camera.quaternion.y + q[2] * camera.quaternion.z + q[3] * camera.quaternion.w);
     assert.ok(dot > 1 - 1e-9, `${eye} -> ${target}: ${q} vs ${camera.quaternion.toArray()}`);
   }
+  // Through a loop the file says what is up; the camera turns with it.
+  const loop = createTimeline('scene "l"\nanchor c at 0 1 0\nanchor a at 3 2 8\ncamera at a\ncamera look at c\nloop up around c for 4s\n');
+  for (let t = 0; t <= 4; t += 0.25) {
+    const { position, target, up } = loop.sampleAt(t).camera;
+    camera.up.set(...up); camera.position.set(...position); camera.lookAt(...target);
+    const q = lookAtQuaternion(position, target, up);
+    assert.ok(Math.abs(q[0] * camera.quaternion.x + q[1] * camera.quaternion.y + q[2] * camera.quaternion.z + q[3] * camera.quaternion.w) > 1 - 1e-9, `loop at ${t}`);
+  }
 });
 
 test("every exported file passes the Khronos glTF validator with no errors or warnings", async () => {
-  for (const path of ["conformance/showroom.kinema", "conformance/timeline.kinema", "conformance/intro.kinema", "examples/gallery.kinema", "conformance/all-statements.kinema"]) {
+  for (const path of ["conformance/showroom.kinema", "conformance/timeline.kinema", "conformance/intro.kinema", "examples/gallery.kinema", "conformance/all-statements.kinema", "conformance/loops.kinema"]) {
     const gltf = toGltf(bakedOf(path).baked, { aspectRatio: 16 / 9 });
     const report = await validator.validateString(JSON.stringify(gltf), { maxIssues: 50 });
     const issues = report.issues.messages.filter((m: any) => m.severity <= 1);

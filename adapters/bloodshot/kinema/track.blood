@@ -3,7 +3,11 @@
 namespace bloodshot.kinema
 
 @derive(std.Json)
-pub struct CameraTrack { pub position: Vec<Vec<f64>>, pub target: Vec<Vec<f64>>, pub fov: Vec<f64> }
+pub struct CameraTrack {
+    pub position: Vec<Vec<f64>>, pub target: Vec<Vec<f64>>, pub fov: Vec<f64>
+    /// What is up in the picture. Only a scene with a loop says so; everywhere else it is +y.
+    pub up: Option<Vec<Vec<f64>>>
+}
 /// A null position means the script has not placed the object: it stays where the model has it.
 @derive(std.Json)
 pub struct ObjectTrack {
@@ -57,6 +61,10 @@ pub fn Script.parse(text: str) -> Script fails { bloodshot.Error } {
         let whole = n > 0 && scene.camera.position.len() == n && scene.camera.target.len() == n && scene.camera.fov.len() == n
         for p in scene.camera.position { whole = whole && p.len() == 3 }
         for p in scene.camera.target { whole = whole && p.len() == 3 }
+        if scene.camera.up is .Some(up) {
+            whole = whole && up.len() == n
+            for p in up { whole = whole && p.len() == 3 }
+        }
         for (_, o) in scene.objects.entries() {
             whole = whole && o.position.len() == n && o.rotation.len() == n && o.scale.len() == n && o.visible.len() == n
             for p in o.position { if p is .Some(at) { whole = whole && at.len() == 3 } }
@@ -102,7 +110,8 @@ pub fn Script.camera(script: Script, m: Moment) -> bloodshot.Camera3D {
     let c = script.scenes[m.scene].camera
     let eye = blend3(c.position[m.row], c.position[m.next], m.mix)
     let target = blend3(c.target[m.row], c.target[m.next], m.mix)
-    bloodshot.Camera3D { eye, target, fov_y_deg: blend(c.fov, m).to_f32(), focus_distance: eye.distance(target) }
+    let camera = bloodshot.Camera3D { eye, target, fov_y_deg: blend(c.fov, m).to_f32(), focus_distance: eye.distance(target) }
+    if c.up is .Some(up) { camera.with_up(blend3(up[m.row], up[m.next], m.mix)) } else { camera }
 }
 
 /// An object's state, or `.None` when this scene does not declare it.

@@ -10,16 +10,17 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (v: V3): V3 => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 
-/** The camera's right, up and backward axes in world space (+Y up; the camera looks along -backward). */
+/** The camera's right, up and backward axes in world space (the camera looks along -backward). */
 export function cameraAxes(camera: CameraSample): { right: V3; up: V3; back: V3 } {
   let back = sub(camera.position, camera.target);
   if (Math.hypot(back[0], back[1], back[2]) === 0) back = [0, 0, 1];
   back = unit(back);
-  let right = cross([0, 1, 0], back);
+  const level: V3 = [...camera.up];
+  let right = cross(level, back);
   if (Math.hypot(right[0], right[1], right[2]) === 0) {
     // Looking straight up or down: nudge the view, as Three.js lookAt does.
     back = unit([back[0], back[1], back[2] + 0.0001]);
-    right = cross([0, 1, 0], back);
+    right = cross(level, back);
   }
   right = unit(right);
   return { right, up: cross(back, right), back };

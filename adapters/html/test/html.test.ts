@@ -144,7 +144,7 @@ test("the camera turns: around the picture, and to either side, with the edges k
   assert.equal(turnsCamera(straight), false);
   assert.deepEqual(createShot(straight).at(2, size).camera, createSampler(straight).sampleAt(2).camera);
   for (const line of ["pan left slowly for 1s", "tilt up slowly for 1s"]) assert.equal(turnsCamera(ir(line, "faraway")), true);
-  assert.equal(fillFrame({ position: [1, -1, -2], target: [1, -1, 0], fov: 50 }, size).filled, false);
+  assert.equal(fillFrame({ position: [1, -1, -2], target: [1, -1, 0], up: [0, 1, 0], fov: 50 }, size).filled, false);
 });
 
 test("things: a part of the picture moves, drops, bounces, turns, grows and hides as the script says", () => {

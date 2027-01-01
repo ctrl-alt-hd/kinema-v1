@@ -31,7 +31,7 @@ camera at missing
 ### K004 — Move without a look-at target
 
 **Message:** `Orbit requires a look-at target.`  
-**Cause:** `orbit`, `push in`, `pull out`, `pan` or `tilt` is used in a scene with no `camera look at` or
+**Cause:** `orbit`, `loop`, `push in`, `pull out`, `pan` or `tilt` is used in a scene with no `camera look at` or
 `keep <anchor> centered`. The message names the move.  
 **Fix:** `Add "camera look at <anchor>" or "keep <anchor> centered" before the orbit.`
 
@@ -54,7 +54,7 @@ already is.
 **Message:** `An absolute move takes either a speed or "for <duration>", not both.`  
 **Cause:** `fly to altar fast for 3s`.  
 **Fix:** `Remove one of "fast" or "for 3s".`  
-Also raised for `orbit around car by 90 degrees fast for 3s`.
+Also raised for `orbit around car by 90 degrees fast for 3s` and `loop up around car fast for 3s`.
 
 ### K008 — Unknown verb
 
@@ -62,7 +62,7 @@ Also raised for `orbit around car by 90 degrees fast for 3s`.
 **Cause:** A line starts with a word that is not a Kinema statement or
 move verb.  
 **Fix:** `Valid verbs: scene, world, transition, anchor, object, light, sound, camera, keep, no cuts, cue, wait,
-hold, cut, push, pull, orbit, pan, tilt, zoom, fly, rise, descend, move, spin, show, hide, dim, brighten,
+hold, cut, push, pull, orbit, loop, pan, tilt, zoom, fly, rise, descend, move, spin, show, hide, dim, brighten,
 play, stop, fade, fall, slide, shake, drop, bounce, wobble, grow, shrink.`
 
 ### K009 — Relative move missing duration
@@ -86,7 +86,7 @@ play, stop, fade, fall, slide, shake, drop, bounce, wobble, grow, shrink.`
 ### K012 — Absolute move missing target rate or duration
 
 **Message:** `Absolute move must specify either a speed or "for <duration>".`  
-**Cause:** `fly to altar`, or `orbit around altar by 90 degrees`.  
+**Cause:** `fly to altar`, `orbit around altar by 90 degrees`, or `loop up around altar`.  
 **Fix:** `Add a speed ("slowly", "medium", "fast") or a duration ("for 3s").`
 
 ### K013 — File does not begin with a scene
@@ -199,4 +199,4 @@ Fix: use the other verb.
 **Message:** `The orbit would pass straight above "<anchor>"; it stops there.`  
 **Effect:** The camera's height angle is held at 89.9 degrees, above or below.
 
-Fix: use fewer degrees or less time, or go around with `orbit left` or `orbit right`.
+Fix: use fewer degrees or less time, go all the way over with `loop up`, or go around with `orbit left` or `orbit right`.

@@ -62,7 +62,7 @@ The keywords are lowercase. They are reserved and cannot be used as names:
 scene world anchor camera at look keep centered fov push pull in out orbit around pan left right
 tilt up down zoom fly to rise descend hold for cut no cuts slowly medium fast ease linear snap
 object light sound move spin show hide dim brighten play stop fade meanwhile cue wait transition
-fall slide shake drop bounce wobble grow shrink by degrees rising lowering
+fall slide shake drop bounce wobble grow shrink by degrees rising lowering loop
 ```
 
 The grammar is [grammar.ebnf](grammar.ebnf), and it is normative.
@@ -135,7 +135,7 @@ Each action drives one channel of one subject:
 
 | Subject | Channel | Actions |
 |---|---|---|
-| camera | pose | push in, pull out, orbit, pan, tilt, fly to, rise to, descend to, fall to, slide, cut |
+| camera | pose | push in, pull out, orbit, loop, pan, tilt, fly to, rise to, descend to, fall to, slide, cut |
 | camera | fov | zoom |
 | camera | shake | shake |
 | object | position | move, drop, bounce |
@@ -188,6 +188,7 @@ An action that accepts an ease applies it to its progress, `t` from 0 to 1:
 | `push in <speed> for <N>s [ease]` | Moves toward the look-at target. The rate is a fraction of the distance at the start of the move, per second. |
 | `pull out <speed> for <N>s [ease]` | Moves away from the look-at target, at the same rates. |
 | `orbit [left\|right\|up\|down] around <anchor> …` | Circles the anchor at constant distance: see "Orbits" below. |
+| `loop up\|down around <anchor> …` | One full circle over the top or underneath: see "Loops" below. |
 | `pan left\|right <speed> for <N>s [ease]` | Turns the view sideways. The camera stays in place; the look-at point moves. |
 | `tilt up\|down <speed> for <N>s [ease]` | Turns the view up or down. The camera stays in place; the look-at point moves. |
 | `zoom in\|out <speed> for <N>s [ease]` | Narrows or widens the field of view, within 10–120 degrees. |
@@ -207,12 +208,27 @@ as starting at 0.1 m (W002). A camera exactly on its target has no direction to 
 
 Angles are greater than zero (K023); the words say which way. The camera's height angle, seen from the
 anchor, stays within 89.9 degrees above or below: an orbit that would go further ends there, and still takes
-its whole duration (W005). Past that point the picture would flip over. A camera exactly above or below the
+its whole duration (W005). To go past that point, use a loop. A camera exactly above or below the
 anchor counts as being on the +z side of it.
 
 With turn angle `T` and height angle `C` (positive is right and up), a camera that starts at distance `r`,
 heading `h = atan2(x, z)` and height angle `e` from the anchor is, at eased progress `u`, at heading
 `h + T·u` and height angle `e + (e' − e)·u`, where `e'` is `e + C` held within ±89.9.
+
+**Loops** take the camera all the way over the top of the anchor, or underneath it, and back: always one full
+circle, ending exactly where it began.
+
+| Statement | Meaning |
+|---|---|
+| `loop up around <anchor> (<speed> \| for <N>s) [ease]` | Goes up and over first. Half way, the camera is on the other side and upside down. |
+| `loop down around <anchor> (<speed> \| for <N>s) [ease]` | The same circle the other way: underneath first. |
+
+A loop takes a speed or a duration: not both (K007), and not neither (K012). With a speed, it lasts 360 degrees
+divided by the orbit rate. The camera, the point it looks at and the direction that is up in the picture all
+turn about the anchor as one piece, by `+360·u` degrees for `up` and `−360·u` for `down`, about the horizontal
+axis `(−cos h, 0, sin h)`, right-handed, where `h = atan2(x, z)` is the camera's heading from the anchor when
+the loop starts. The direction that is up starts as that of an upright camera; for one that looks straight down
+it starts as −z, and straight up, as +z. A loop is the only move that changes which way up the picture is.
 
 **Absolute moves** go to a named anchor. They take a speed or a duration: not both (K007), and not neither
 (K012). With a speed, the duration is the distance divided by the rate.
@@ -350,7 +366,7 @@ unique within a scene. [ir.schema.json](ir.schema.json) is the normative schema.
 
 | Lane | Types |
 |---|---|
-| camera | `push_in`, `pull_out` (`speed`, `rate`, `unit: "fraction/s"`, `ease`); `orbit` (`around`, `direction?`, `angle?`, `climb?`, `speed?`, `rate?`, `unit: "deg/s"`, `ease`); `pan`, `tilt`, `zoom` (`direction`, `speed`, `rate`, `unit: "deg/s"`, `ease`); `fly_to`, `rise_to`, `descend_to` (`target`, `speed?`, `rate?`, `unit: "m/s"`, `ease`); `hold`; `cut` (`target`, `lookAt?`); `fall_to` (`target`, `rate?: 9.81`, `unit: "m/s2"`); `slide` (`direction`, `speed`, `rate`, `unit: "m/s"`, `ease`); `shake` (`speed`, `amplitude`, `unit: "m"`) |
+| camera | `push_in`, `pull_out` (`speed`, `rate`, `unit: "fraction/s"`, `ease`); `orbit` (`around`, `direction?`, `angle?`, `climb?`, `speed?`, `rate?`, `unit: "deg/s"`, `ease`); `loop` (`around`, `direction`, `speed?`, `rate?`, `unit: "deg/s"`, `ease`); `pan`, `tilt`, `zoom` (`direction`, `speed`, `rate`, `unit: "deg/s"`, `ease`); `fly_to`, `rise_to`, `descend_to` (`target`, `speed?`, `rate?`, `unit: "m/s"`, `ease`); `hold`; `cut` (`target`, `lookAt?`); `fall_to` (`target`, `rate?: 9.81`, `unit: "m/s2"`); `slide` (`direction`, `speed`, `rate`, `unit: "m/s"`, `ease`); `shake` (`speed`, `amplitude`, `unit: "m"`) |
 | object | `move_to` (`target`, `speed?`, `rate?`, `unit: "m/s"`, `ease`), `spin` (`speed`, `rate`, `unit: "deg/s"`, `ease`), `show`, `hide`, `drop_to` (`target`, `rate?: 9.81`, `unit: "m/s2"`), `bounce` (`height`, `hops`, `unit: "m"`), `wobble` (`angle`, `swings`, `unit: "deg"`), `scale` (`verb`, `from`, `to`, `unit: "%"`, `ease`) |
 | light | `level` (`verb`, `from`, `to`, `unit: "%"`, `ease`) |
 | sound | `play`, `stop`, `volume` (`from`, `to`, `unit: "%"`, `ease`) |
@@ -359,6 +375,8 @@ unique within a scene. [ir.schema.json](ir.schema.json) is the normative schema.
 
 An `orbit` carries `direction`, `angle` and `climb` when the script states them. Without `direction` it goes
 right; without `angle` it covers `rate × duration` degrees. `climb` is negative for `lowering`.
+
+A `loop` always covers 360 degrees, so it carries no angle.
 
 A move that was given only a duration carries no `speed` and no `rate`. `rate` is always a number, never a speed
 word. A scene whose camera never moves has an empty camera lane.

@@ -38,19 +38,21 @@ test("parses every statement form", () => {
     "push in fast for 2s", "pull out slowly for 1s linear", "orbit around a medium for 3s ease in",
     "pan left fast for 1s ease out", "tilt down slowly for 1s snap", "zoom in medium for 1s ease",
     "fly to a fast", "fly to a look at b slowly", "descend to a look at b for 2s ease in", "rise to a for 2s linear", "descend to a slowly ease out",
+    "loop up around a for 6s", "loop down around a fast linear",
   ].join("\n");
   const { program, diagnostics } = parse(src);
   assert.deepEqual(diagnostics, []);
   assert.deepEqual(program.statements.map(s => s.kind), [
     "scene", "world", "anchor", "camera_fov", "camera_at", "camera_look_at", "keep_centered", "no_cuts",
-    "hold", "cut", "cut", "push_in", "pull_out", "orbit", "pan", "tilt", "zoom", "fly_to", "fly_to", "descend_to", "rise_to", "descend_to",
+    "hold", "cut", "cut", "push_in", "pull_out", "orbit", "pan", "tilt", "zoom", "fly_to", "fly_to", "descend_to", "rise_to", "descend_to", "loop", "loop",
   ]);
   const s = program.statements as any[];
   assert.deepEqual(s[2].position, [1, -2, 3.5]);
   assert.equal(s[10].lookAt, "b");
   assert.deepEqual(s.slice(11).map(m => m.ease), [
-    "smoothstep", "linear", "ease-in", "ease-out", "snap", "smoothstep", "smoothstep", "smoothstep", "ease-in", "linear", "ease-out",
+    "smoothstep", "linear", "ease-in", "ease-out", "snap", "smoothstep", "smoothstep", "smoothstep", "ease-in", "linear", "ease-out", "smoothstep", "linear",
   ]);
+  assert.deepEqual([s[22].direction, s[22].duration, s[23].direction, s[23].speed], ["up", 6, "down", "fast"]);
   assert.deepEqual([s[14].direction, s[15].direction, s[16].direction], ["left", "down", "in"]);
   assert.deepEqual([s[17].speed, s[17].duration, s[20].speed, s[20].duration], ["fast", undefined, undefined, 2]);
   assert.deepEqual([s[17].lookAt, s[18].lookAt, s[19].lookAt], [undefined, "b", "b"]);
@@ -62,6 +64,7 @@ test("syntax diagnostics carry a K-code, a position and a message", () => {
     ["dolly in fast for 2s", "K008"], ["push in fast", "K009"], ["fly to altar", "K012"],
     ["cut to altar for 2s", "K010"], ["cut to altar fast", "K010"],
     ["anchor a at 1 2", "K014"], ["hold for 2", "K014"], ["push in for 2s", "K014"],
+    ["loop around c for 6s", "K014"], ["loop up around c", "K012"],
     ["orbit around c for 6s slowly", "K014"], ["scene gallery", "K014"], ["no cuts please", "K014"],
     ["camera fov .5", "K014"], ["fly to altar for 3s fast", "K014"], ['scene "open', "K014"],
     ["anchor left at 0 0 0", "K014"],
@@ -88,7 +91,7 @@ test("parser accepts exactly the language of spec/grammar.ebnf", () => {
   const parserAccepts = (line: string) => {
     const { program, diagnostics } = parse(line);
     return diagnostics.length === 0
-      && !program.statements.some((s: any) => ("target" in s || s.angle !== undefined) && s.speed !== undefined && s.duration !== undefined);
+      && !program.statements.some((s: any) => ("target" in s || s.kind === "loop" || s.angle !== undefined) && s.speed !== undefined && s.duration !== undefined);
   };
   const corpus = new Set<string>();
   for (const dir of ["examples/", "conformance/", "spec/examples/"]) {

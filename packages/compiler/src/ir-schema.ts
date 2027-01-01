@@ -93,6 +93,9 @@ export const irSchema: Record<string, any> = {
           "$ref": "#/$defs/orbit"
         },
         {
+          "$ref": "#/$defs/loop"
+        },
+        {
           "$ref": "#/$defs/pan"
         },
         {
@@ -233,6 +236,51 @@ export const irSchema: Record<string, any> = {
             "climb": {
               "type": "number",
               "description": "Degrees gained in height on the way round; negative is down. Only with left and right."
+            },
+            "speed": {
+              "$ref": "#/$defs/speed"
+            },
+            "rate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "const": "deg/s"
+            },
+            "ease": {
+              "$ref": "#/$defs/ease"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "loop": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        },
+        {
+          "required": [
+            "type",
+            "around",
+            "direction",
+            "unit",
+            "ease"
+          ],
+          "properties": {
+            "type": {
+              "const": "loop"
+            },
+            "around": {
+              "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "up",
+                "down"
+              ],
+              "description": "Over the top, or underneath. One full turn: the camera is upside down half way and ends where it began."
             },
             "speed": {
               "$ref": "#/$defs/speed"

@@ -1,0 +1,14 @@
+# What a loop does not take.
+scene "loops"
+anchor tower at 1 2 -1
+anchor front at 1 3 9
+camera at front
+loop up around tower for 3s
+scene "two"
+anchor tower at 1 2 -1
+anchor front at 1 3 9
+camera at front
+camera look at tower
+loop up around steeple for 3s
+loop up around tower slowly for 3s
+loop up around tower for 0s

@@ -77,6 +77,7 @@ export function renderStructured(doc: unknown): string {
           lines.push(`${lead}orbit ${s.direction === "right" ? "" : `${s.direction} `}around ${id(s.around, `${w}/around`)}${degrees}${rising}${pace(s, w)}${tail(s, w)}`);
           break;
         }
+        case "loop": lines.push(`${lead}loop ${s.direction} around ${id(s.around, `${w}/around`)}${pace(s, w)}${tail(s, w)}`); break;
         case "pan": case "tilt": case "zoom": lines.push(`${lead}${s.do} ${s.direction}${pace(s, w)}${tail(s, w)}`); break;
         case "fly to": case "rise to": case "descend to": lines.push(`${lead}${s.do} ${id(s.to, `${w}/to`)}${s.lookAt !== null ? ` look at ${id(s.lookAt, `${w}/lookAt`)}` : ""}${pace(s, w)}${tail(s, w)}`); break;
         case "move": lines.push(`${lead}move ${id(s.object, `${w}/object`)} to ${id(s.to, `${w}/to`)}${pace(s, w)}${tail(s, w)}`); break;

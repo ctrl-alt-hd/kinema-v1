@@ -38,6 +38,7 @@
     var camera = comp.layers.addCamera("Kinema camera", [comp.width / 2, comp.height / 2]);
     var position = camera.property("Position");
     var interest = camera.property("Point of Interest");
+    var roll = camera.property("Z Rotation");
     var zoom = camera.property("ADBE Camera Options Group").property("ADBE Camera Zoom");
 
     for (var s = 0; s < baked.scenes.length; s++) {
@@ -51,6 +52,8 @@
             var t = scene.start + scene.times[k];
             position.setValueAtTime(t, point(scene.camera.position[k]));
             interest.setValueAtTime(t, point(scene.camera.target[k]));
+            // A camera that aims at a point keeps itself upright. In a loop it is upside down past the top or bottom.
+            if (scene.camera.up) roll.setValueAtTime(t, scene.camera.up[k][1] < 0 ? 180 : 0);
             // Kinema's field of view is vertical: zoom = half the height over tan(half the angle).
             zoom.setValueAtTime(t, (comp.height / 2) / Math.tan(scene.camera.fov[k] * Math.PI / 360));
         }

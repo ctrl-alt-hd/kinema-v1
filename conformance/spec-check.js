@@ -54,6 +54,7 @@ for (const verb of ['object', 'light', 'sound', 'transition', 'cue', 'wait', 'mo
 }
 
 const valid = [
+  'loop up around center for 6s', 'loop down around center slowly ease in',
   'orbit left around center by 360 degrees for 20s linear', 'orbit up around center slowly for 3s', 'orbit down around center by 45 degrees fast', 'orbit around center by 90 degrees rising 30 degrees slowly ease out', 'orbit right around center lowering 20 degrees medium for 4s',
   'pan left medium for 2s ease in',
   'tilt down fast for 0.5s ease out',
@@ -76,6 +77,7 @@ const invalid = [
   'dolly in fast for 2s',         // K008
   'hold for 2',                   // duration needs the s suffix
   'anchor a at 1 2',              // three coordinates required
+  'loop around center for 6s', 'loop up around center', 'loop up around center fast for 3s', 'loop left around center fast', 'loop up around center by 90 degrees fast', 'anchor loop at 0 0 0',
   'orbit around center for 6s slowly', 'orbit around center for 6s', 'orbit around center by 90 degrees', 'orbit around center by 90 slowly', 'orbit around center by 90 degrees slowly for 3s', 'orbit up around center rising 10 degrees slowly for 3s',
   'orbit in around center slowly for 3s', 'orbit around center rising 10 degrees by 90 degrees slowly', 'anchor rising at 0 0 0',
   'fall to floor slowly', 'fall floor', 'drop ball to floor fast', 'drop to floor', 'slide up slowly for 1s', 'slide left for 1s', 'shake for 1s', 'shake slowly',
@@ -108,7 +110,7 @@ const r6 = (x) => Math.round(x * 1e6) / 1e6;
 
 const presets = read('spec/presets.md');
 const presetRates = new Map([...presets.matchAll(/^\| ([a-z /()]+?) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|/gm)].map((m) => [m[1], m.slice(2, 5).map(Number)]));
-const presetRow = { push_in: 'push / pull', pull_out: 'push / pull', orbit: 'orbit', pan: 'pan', tilt: 'tilt', zoom: 'zoom', fly_to: 'fly / rise / descend',
+const presetRow = { push_in: 'push / pull', pull_out: 'push / pull', orbit: 'orbit', loop: 'orbit', pan: 'pan', tilt: 'tilt', zoom: 'zoom', fly_to: 'fly / rise / descend',
   rise_to: 'fly / rise / descend', descend_to: 'fly / rise / descend', slide: 'slide', shake: 'shake' };
 const speedIndex = { slowly: 0, medium: 1, fast: 2 };
 for (const row of [...Object.values(presetRow), 'move (object)', 'spin (object)']) check(presetRates.has(row), `presets.md has no row "${row}"`);
@@ -141,8 +143,9 @@ function invariants(ir, label) {
       for (const k of ['around', 'target', 'lookAt']) named(m[k], m.id);
       if (m.type === 'cut') check(!scene.constraints?.noCuts, `${label}: ${m.id} is a cut in a scene with no cuts`);
       if (m.type === 'orbit') check(m.angle !== undefined || m.rate !== undefined, `${label}: ${m.id} has an angle or a rate`);
-      if (['fly_to', 'rise_to', 'descend_to', 'orbit'].includes(m.type)) check((m.speed === undefined) === (m.rate === undefined), `${label}: ${m.id} carries speed and rate together`);
+      if (['fly_to', 'rise_to', 'descend_to', 'orbit', 'loop'].includes(m.type)) check((m.speed === undefined) === (m.rate === undefined), `${label}: ${m.id} carries speed and rate together`);
       // Every rate is one of the published presets.
+      if (m.type === 'loop' && m.rate !== undefined) check(Math.abs(360 / m.rate - m.duration) < 1.5e-6, `${label}: ${m.id} takes 360 / rate seconds`);
       if (m.type === 'orbit' && m.angle !== undefined && m.rate !== undefined) check(Math.abs(m.angle / m.rate - m.duration) < 1.5e-6, `${label}: ${m.id} takes angle / rate seconds`);
       if (m.speed !== undefined && presetRow[m.type]) check((m.rate ?? m.amplitude) === presetRates.get(presetRow[m.type])[speedIndex[m.speed]], `${label}: ${m.id} does not use the "${m.speed}" preset for ${m.type}`);
     });

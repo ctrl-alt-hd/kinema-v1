@@ -65,7 +65,8 @@ export function describeLimits(shot: Shot, cameraAt: CameraAt, t: number, overri
   const notices: Notice[] = [];
   const sample = cameraAt(t);
 
-  if (isVertical(sample)) {
+  // In a loop the script does say what is up.
+  if (isVertical(sample) && sample.up[1] === 1) {
     notices.push({
       level: "warn",
       text: `Looking straight ${viewDirection(sample)[1] < 0 ? "down" : "up"}. Position, target and FOV are exact, ` +

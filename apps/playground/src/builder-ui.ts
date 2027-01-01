@@ -16,7 +16,7 @@ const words = wordsJson as unknown as Words;
 const moveOf = (name: string) => words.moves.find(m => m.move === name)!;
 
 const ICONS: Record<string, string> = {
-  "push in": "🔍", "pull out": "↩️", orbit: "🔄", pan: "↔️", tilt: "↕️", zoom: "🔎", "fly to": "✈️", "rise to": "⬆️",
+  "push in": "🔍", "pull out": "↩️", orbit: "🔄", loop: "🎢", pan: "↔️", tilt: "↕️", zoom: "🔎", "fly to": "✈️", "rise to": "⬆️",
   "descend to": "⬇️", "fall to": "🪂", slide: "⏩", shake: "📳", cut: "✂️",
   move: "📦", drop: "🍎", bounce: "🏀", wobble: "〰️", spin: "🌀", grow: "➕", shrink: "➖", show: "👁️", hide: "🙈",
   brighten: "☀️", dim: "🌙", play: "▶️", stop: "⏹️", fade: "🔉", hold: "⏸️", wait: "👆", cue: "📍",
@@ -169,7 +169,7 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
       fields.push(el("div", { class: "b-field" }, el("span", {}, "Which way"), group));
     }
     if (blanks.includes("place")) {
-      fields.push(select(isSpot(move) ? world.places.filter(p => !p.turned) : world.places, step.place, move.move === "orbit" ? "Around" : "To", id => set("Changed the place.", s => { s.place = id; })));
+      fields.push(select(isSpot(move) ? world.places.filter(p => !p.turned) : world.places, step.place, move.move === "orbit" || move.move === "loop" ? "Around" : "To", id => set("Changed the place.", s => { s.place = id; })));
     }
     if (canLook(move, world)) {
       fields.push(select([{ id: "", label: "the same thing as before" }, ...world.places.filter(p => p.id !== step.place)], step.look ?? "", "and look at", id => set("Changed what the camera looks at.", s => { s.look = id; })));

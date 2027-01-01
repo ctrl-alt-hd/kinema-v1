@@ -146,8 +146,10 @@ public class KinemaBakedPlayer : MonoBehaviour
         var cam = scene["camera"];
         Vector3 position = Vector3.Lerp(ToUnity(cam["position"][k]), ToUnity(cam["position"][k1]), u);
         Vector3 target = Vector3.Lerp(ToUnity(cam["target"][k]), ToUnity(cam["target"][k1]), u);
+        // Only a scene with a loop says what is up in the picture.
+        Vector3 up = cam["up"] == null ? Vector3.up : Vector3.Lerp(ToUnity(cam["up"][k]), ToUnity(cam["up"][k1]), u);
         targetCamera.transform.position = position;
-        if ((target - position).sqrMagnitude > 1e-12f) targetCamera.transform.LookAt(target, Vector3.up);
+        if ((target - position).sqrMagnitude > 1e-12f) targetCamera.transform.LookAt(target, up);
         // Kinema's field of view is vertical, as Unity's is.
         targetCamera.fieldOfView = Mathf.Lerp((float)cam["fov"][k], (float)cam["fov"][k1], u);
 

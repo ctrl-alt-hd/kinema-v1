@@ -7,7 +7,7 @@
 import { geometry } from "@kinema/compiler";
 import type { IR, IRScene, IRMove, IRObjectAction, IRLightAction, IRSoundAction } from "@kinema/compiler";
 import type { Vec3, Ease } from "@kinema/parser";
-import { EASINGS, FORWARD, advance, toVec3 } from "./camera.js";
+import { EASINGS, FORWARD, UP, advance, toVec3 } from "./camera.js";
 import type { AnchorMap, CameraSample, State } from "./camera.js";
 
 export interface ObjectSample {
@@ -110,6 +110,7 @@ function sceneSampler(scene: IRScene, options: SamplerOptions) {
   const initial: State = {
     position: points[scene.camera.start.position],
     lookAt: scene.camera.start.lookAt ? points[scene.camera.start.lookAt] : null,
+    up: UP,
     fov: scene.camera.fov,
   };
   const step = (m: IRMove, from: State, u: number) => advance(m, from, points, u);
@@ -162,6 +163,7 @@ function sceneSampler(scene: IRScene, options: SamplerOptions) {
       camera: {
         position: [p.position[0] + j[0], p.position[1] + j[1], p.position[2] + j[2]],
         target: p.lookAt ? [p.lookAt[0], p.lookAt[1], p.lookAt[2]] : [p.position[0] + FORWARD[0], p.position[1] + FORWARD[1], p.position[2] + FORWARD[2]],
+        up: [p.up[0], p.up[1], p.up[2]],
         fov: fov(t).fov,
       },
       objects: Object.fromEntries(objects.map(o => {

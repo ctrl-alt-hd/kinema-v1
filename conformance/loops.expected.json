@@ -1,0 +1,211 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 27.75,
+  "scenes": [
+    {
+      "name": "loops",
+      "start": 0,
+      "end": 27.75,
+      "duration": 27.75,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "tower": [
+          1,
+          2,
+          -1
+        ],
+        "front": [
+          1,
+          3,
+          9
+        ],
+        "side": [
+          9,
+          1,
+          1
+        ],
+        "above": [
+          1,
+          12,
+          -1
+        ],
+        "below": [
+          1,
+          -7,
+          -1
+        ],
+        "beside": [
+          -3,
+          2.5,
+          0
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "front",
+          "lookAt": "tower"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "loop",
+            "around": "tower",
+            "direction": "up",
+            "unit": "deg/s",
+            "duration": 3,
+            "ease": "smoothstep",
+            "start": 0,
+            "end": 3
+          },
+          {
+            "id": "m2",
+            "type": "loop",
+            "around": "tower",
+            "direction": "down",
+            "speed": "fast",
+            "rate": 40,
+            "unit": "deg/s",
+            "duration": 9,
+            "ease": "linear",
+            "start": 3,
+            "end": 12
+          },
+          {
+            "id": "m3",
+            "type": "orbit",
+            "around": "tower",
+            "direction": "right",
+            "angle": 70,
+            "speed": "fast",
+            "rate": 40,
+            "unit": "deg/s",
+            "duration": 1.75,
+            "ease": "smoothstep",
+            "start": 12,
+            "end": 13.75
+          },
+          {
+            "id": "m4",
+            "type": "loop",
+            "around": "tower",
+            "direction": "up",
+            "unit": "deg/s",
+            "duration": 4,
+            "ease": "ease-in",
+            "start": 13.75,
+            "end": 17.75
+          },
+          {
+            "id": "m5",
+            "type": "zoom",
+            "direction": "in",
+            "speed": "slowly",
+            "rate": 2.5,
+            "unit": "deg/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 13.75,
+            "end": 15.75
+          },
+          {
+            "id": "m6",
+            "type": "shake",
+            "speed": "medium",
+            "amplitude": 0.05,
+            "unit": "m",
+            "duration": 1,
+            "start": 13.75,
+            "end": 14.75
+          },
+          {
+            "id": "m7",
+            "type": "loop",
+            "around": "beside",
+            "direction": "up",
+            "unit": "deg/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 17.75,
+            "end": 19.75
+          },
+          {
+            "id": "m8",
+            "type": "cut",
+            "target": "side",
+            "lookAt": "beside",
+            "duration": 0,
+            "start": 19.75,
+            "end": 19.75
+          },
+          {
+            "id": "m9",
+            "type": "loop",
+            "around": "tower",
+            "direction": "down",
+            "unit": "deg/s",
+            "duration": 3,
+            "ease": "ease-out",
+            "start": 19.75,
+            "end": 22.75
+          },
+          {
+            "id": "m10",
+            "type": "cut",
+            "target": "above",
+            "lookAt": "tower",
+            "duration": 0,
+            "start": 22.75,
+            "end": 22.75
+          },
+          {
+            "id": "m11",
+            "type": "loop",
+            "around": "tower",
+            "direction": "up",
+            "unit": "deg/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 22.75,
+            "end": 24.75
+          },
+          {
+            "id": "m12",
+            "type": "cut",
+            "target": "below",
+            "lookAt": "tower",
+            "duration": 0,
+            "start": 24.75,
+            "end": 24.75
+          },
+          {
+            "id": "m13",
+            "type": "loop",
+            "around": "tower",
+            "direction": "down",
+            "unit": "deg/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 24.75,
+            "end": 26.75
+          },
+          {
+            "id": "m14",
+            "type": "push_in",
+            "speed": "medium",
+            "rate": 0.1,
+            "unit": "fraction/s",
+            "duration": 1,
+            "ease": "smoothstep",
+            "start": 26.75,
+            "end": 27.75
+          }
+        ]
+      }
+    }
+  ]
+}

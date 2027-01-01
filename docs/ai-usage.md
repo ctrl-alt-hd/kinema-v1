@@ -62,7 +62,7 @@ Rules:
     light <name>                  (or: light <name> at <N>%  for its level when the scene starts)
     sound <name>                  (or: sound <name> at <N>%  for its volume when the scene starts)
   Names use letters, digits, _ and -, start with a letter or _, and cannot be keywords
-  (in, at, to, for, fast, move, play, cue, fall, drop, slide, shake, grow, ...). No two declarations in a scene share a name.
+  (in, at, to, for, fast, loop, move, play, cue, fall, drop, slide, shake, grow, ...). No two declarations in a scene share a name.
 - Then: camera at <anchor>, then camera look at <anchor> (or: keep <anchor> centered).
   Optional: camera fov <degrees>, and no cuts, which forbids cut in that scene.
   After the first move, re-aim with: cut to <anchor> look at <anchor> (instant),
@@ -72,6 +72,7 @@ Rules:
     orbit around <anchor> <speed> for <N>s
     orbit left|right|up|down around <anchor> by <N> degrees <speed>
     orbit around <anchor> by <N> degrees rising <N> degrees for <N>s
+    loop up|down around <anchor> for <N>s   (one full circle, upside down half way; or a speed instead of for)
     pan left|right <speed> for <N>s   tilt up|down <speed> for <N>s
     zoom in|out <speed> for <N>s
   Absolute moves take a speed OR a duration, never both:

@@ -44,7 +44,7 @@ test("roll is zero for a level look-at camera and undefined when the view is ver
   assert.equal(isVertical(end), true);
   assert.equal(rollOf(end, up(end)), null);
   // A camera rolled 30° about its view axis reads as 30°.
-  const s = { position: [0, 2, 8] as [number, number, number], target: [0, 2, 0] as [number, number, number], fov: 50 };
+  const s = { position: [0, 2, 8] as [number, number, number], target: [0, 2, 0] as [number, number, number], up: [0, 1, 0] as [number, number, number], fov: 50 };
   const rad = Math.PI / 6;
   assert.ok(Math.abs(Math.abs(rollOf(s, [Math.sin(rad), Math.cos(rad), 0])!) - 30) < 1e-9);
   assert.ok(Math.abs(pitchOf({ ...s, target: [0, 10, 0] }) - 45) < 1e-9);

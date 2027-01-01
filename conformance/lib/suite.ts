@@ -75,6 +75,8 @@ export const TOLERANCE = {
   position: 1e-4,
   /** Angle between the reference and actual viewing directions, degrees. */
   direction: 0.01,
+  /** Turn of the picture about the line of sight, degrees. Checked in scenes whose tracks say what is up. */
+  up: 0.1,
   /** Field of view and object rotation, degrees; object size, light level and sound volume, percent. */
   value: 1e-3,
 };
@@ -87,7 +89,7 @@ export const RUNTIME_FPS = 10;
 export const RUNTIME_SCRIPTS = [
   "conformance/intro.kinema", "conformance/showroom.kinema", "conformance/timeline.kinema",
   "conformance/warning-levels.kinema", "conformance/gallery.kinema", "conformance/all-statements.kinema",
-  "conformance/playtime.kinema", "conformance/orbits.kinema", "conformance/looking.kinema",
+  "conformance/playtime.kinema", "conformance/orbits.kinema", "conformance/looking.kinema", "conformance/loops.kinema",
 ];
 
 /** Compares one file of sampled tracks with the reference. Returns the first few differences. */
@@ -119,6 +121,13 @@ export function compareBaked(reference: any, actual: any, without: ReadonlySet<S
         const cos = (rd[0] * ad[0] + rd[1] * ad[1] + rd[2] * ad[2]) / (rl * al);
         const angle = (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
         if (!(angle <= TOLERANCE.direction)) say(`${where(k)} camera direction is ${angle}° off`);
+      }
+      // Which way up the picture is, wherever the view is not straight along that direction.
+      const level = (up: number[], d: number[], l: number) => { const k = (up[0] * d[0] + up[1] * d[1] + up[2] * d[2]) / l ** 2; const v = up.map((n, i) => n - d[i] * k); const m = Math.hypot(...v); return m > 1e-3 ? v.map(n => n / m) : null; };
+      const ru = rl > 1e-9 && ref.camera.up ? level(ref.camera.up[k], rd, rl) : null, au = ru && level(act.camera?.up?.[k] ?? [0, 1, 0], ad, al);
+      if (ru) {
+        const tilt = au ? (Math.acos(Math.min(1, Math.max(-1, ru[0] * au[0] + ru[1] * au[1] + ru[2] * au[2]))) * 180) / Math.PI : NaN;
+        if (!(tilt <= TOLERANCE.up)) say(`${where(k)} camera is turned ${tilt}° about its line of sight`);
       }
       near(`${where(k)} fov`, act.camera?.fov?.[k], ref.camera.fov[k], TOLERANCE.value);
 

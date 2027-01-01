@@ -15,7 +15,7 @@ import { createTransport } from "./transport.js";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const say = (id: string, text: string) => { $(id).textContent = text; };
 const post = async (path: string, body: unknown) => (await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
-const MOVES = ["push in", "pull out", "orbit", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
+const MOVES = ["push in", "pull out", "orbit", "loop", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
   "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "show", "hide", "brighten", "dim", "hold"];
 const STANDS: [Stands, string][] = [["turns", "Stands, and turns to the camera (a tree, a boat, a person)"], ["box", "A box with a roof (a house)"], ["wall", "Stands still (a wall, a fence)"], ["lies", "Lies on the ground (sand, a street)"]];
 const SHAPES: [string, number, number][] = [["Wide", 1920, 1080], ["Tall, for a phone", 1080, 1920], ["Square", 1080, 1080]];

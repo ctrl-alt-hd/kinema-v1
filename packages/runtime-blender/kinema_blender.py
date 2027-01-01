@@ -21,7 +21,7 @@ import math
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 bl_info = {
     "name": "Kinema baked tracks",
@@ -140,6 +140,12 @@ def apply_baked(baked, scene=None, camera=None):
             camera.location = position
             # A Blender camera looks along its -Z with +Y up.
             quat = aim.to_track_quat("-Z", "Y")
+            # In a scene with a loop the file says what is up in the picture.
+            if "up" in s["camera"]:
+                across = aim.cross(to_blender(s["camera"]["up"][i]))
+                if across.length > 1e-6 * aim.length:
+                    back, right = -aim.normalized(), across.normalized()
+                    quat = Matrix((right, back.cross(right), back)).transposed().to_quaternion()
             if previous is not None and previous.dot(quat) < 0:
                 quat.negate()
             previous = quat.copy()

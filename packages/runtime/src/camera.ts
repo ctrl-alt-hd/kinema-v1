@@ -5,13 +5,15 @@ import { geometry } from "@kinema/compiler";
 import type { IRMove } from "@kinema/compiler";
 import type { Vec3, Ease } from "@kinema/parser";
 
-const { sub, add, scale, normalize, dist, orbitPosition, orbitAngles, panLookAt, tiltLookAt, pushPullDistances, zoomFov, rightOf } = geometry;
+const { sub, add, scale, normalize, dist, orbitPosition, orbitAngles, loopPose, panLookAt, tiltLookAt, pushPullDistances, zoomFov, rightOf } = geometry;
 
 export interface CameraSample {
   /** Camera position in meters. */
   position: Vec3;
   /** The point the camera looks at. */
   target: Vec3;
+  /** What is up in the picture: [0, 1, 0], except during a loop. */
+  up: Vec3;
   /** Vertical field of view in degrees. */
   fov: number;
 }
@@ -30,10 +32,13 @@ export const EASINGS: Record<Ease, (t: number) => number> = {
 // With no look-at target the camera faces -Z, the Three.js default.
 export const FORWARD: Vec3 = [0, 0, -1];
 
+export const UP: Vec3 = [0, 1, 0];
+
 export interface State {
   position: Vec3;
   /** Look-at point, or null for a camera with no look-at target. */
   lookAt: Vec3 | null;
+  up: Vec3;
   fov: number;
 }
 
@@ -53,13 +58,18 @@ export function advance(move: IRMove, from: State, anchors: Record<string, Vec3>
 
     case "cut":
       return u <= 0 ? from : {
+        ...from,
         position: anchors[move.target],
         lookAt: move.lookAt ? anchors[move.lookAt] : from.lookAt,
-        fov: from.fov,
       };
 
     case "orbit":
       return { ...from, position: orbitPosition(from.position, anchors[move.around], orbitAngles(move), u) };
+
+    case "loop":
+      // It ends exactly where it began.
+      if (!from.lookAt || u <= 0 || u >= 1) return from;
+      return { ...from, ...loopPose(from.position, from.lookAt, anchors[move.around], move.direction, u) };
 
     case "push_in":
     case "pull_out": {

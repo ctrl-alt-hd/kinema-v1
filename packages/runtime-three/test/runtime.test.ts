@@ -41,7 +41,7 @@ test("sampleAt: the canonical example, move by move", () => {
   const s = createSampler(ir(gallerySource));
   assert.equal(s.duration, 14.882176);
   // Start: at entrance, looking at center, fov 55.
-  assert.deepEqual(s.sampleAt(0), { position: [0, 2, 8], target: [0, 1, 0], fov: 55 });
+  assert.deepEqual(s.sampleAt(0), { position: [0, 2, 8], target: [0, 1, 0], up: [0, 1, 0], fov: 55 });
   // After the 6 s orbit at 10°/s: 60° counter-clockwise at radius 8, height unchanged.
   const rad = Math.PI / 3;
   near(s.sampleAt(6).position, [8 * Math.sin(rad), 2, 8 * Math.cos(rad)]);
