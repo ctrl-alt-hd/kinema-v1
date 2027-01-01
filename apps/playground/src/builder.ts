@@ -23,17 +23,17 @@ export interface Words {
 
 /** What the playground's world offers, under names a script can use. */
 export interface Choice { id: string; label: string }
-export interface Place extends Choice { at: [number, number, number] }
+export interface Place extends Choice { at: [number, number, number]; /** Seen from here the picture is at an angle: only for a camera, and one that looks at a point of it. */ turned?: true }
 export interface Thing extends Choice { home: string }
 export interface World {
   places: Place[]; things: Thing[]; lights: Choice[]; sounds: Choice[];
   /** Only these moves are offered. Default: all of them. */
   moves?: string[];
-  /** The camera always looks here, and the builder does not ask. Used for flat pictures. */
-  fixedLookAt?: Place;
+  /** What the camera can look at, where that is not simply the places. For a flat picture: first straight ahead, then points on the picture. */
+  lookAts?: Place[];
   /** Named points a script needs but nobody picks: where each thing starts, for a flat picture. */
   hidden?: Place[];
-  /** Where a thing goes when it is sent to a place. For a flat picture: the point on the picture, not the camera's viewpoint of it. */
+  /** Where a thing goes when it is sent to a place, and what the camera goes around. For a flat picture: the point on the picture, not the camera's viewpoint of it. */
   thingPlace?: (place: Place) => Place;
   /** Where the camera starts in a new build, and what it looks at. */
   start: { cameraAt: string; lookAt: string };
@@ -135,9 +135,28 @@ export function lineOf(step: Step, move: Move, world: World = WORLD): string {
     });
 }
 
-/** The point a thing travels to in this step, when the world gives things their own. */
+/** Whether a step's place is a point in the picture or scene itself, and not somewhere for the camera to be. */
+export const isSpot = (move: Move) => move.kind === "object" || move.move === "orbit";
+
+/**
+ * On a flat picture the camera looks straight ahead until something needs it to turn: going around a
+ * place, or standing off to one side. Then it has to look at a point of the picture. Returns what it
+ * now looks at, or null when nothing had to change.
+ */
+export function aim(build: Build, words: Words, world: World): Place | null {
+  const [straight, middle] = world.lookAts ?? [];
+  if (!straight || build.lookAt !== straight.id) return null;
+  const aside = (id: string) => world.places.some(p => p.id === id && p.turned);
+  const orbit = build.steps.find(s => s.move === "orbit");
+  const target = orbit ? thingPlaceOf(orbit, words.moves.find(m => m.move === "orbit")!, world)
+    : aside(build.cameraAt) || build.steps.some(s => { const m = words.moves.find(w => w.move === s.move)!; return !isSpot(m) && blanksOf(m.writes).includes("place") && aside(s.place); }) ? middle : null;
+  if (target) build.lookAt = target.id;
+  return target && (world.lookAts!.find(p => p.id === target.id) ?? target);
+}
+
+/** The point a thing travels to in this step, or the camera goes around, when the world gives those their own. */
 function thingPlaceOf(step: Step, move: Move, world: World): Place | null {
-  const place = move.kind === "object" && world.thingPlace ? world.places.find(p => p.id === step.place) : undefined;
+  const place = isSpot(move) && world.thingPlace ? world.places.find(p => p.id === step.place) : undefined;
   return place ? world.thingPlace!(place) : null;
 }
 
@@ -160,9 +179,10 @@ export function toScript(build: Build, words: Words, world: World = WORLD): Writ
 
   const out: string[] = ['scene "my scene"', ""];
   for (const p of world.places) out.push(`anchor ${p.id} at ${p.at.join(" ")}`);
-  if (world.fixedLookAt) out.push(`anchor ${world.fixedLookAt.id} at ${world.fixedLookAt.at.join(" ")}`);
   // Of the points nobody picks, only the ones this script uses.
   const extra = new Map<string, Place>();
+  const looked = world.lookAts?.find(p => p.id === build.lookAt) ?? world.lookAts?.[0];
+  if (looked) extra.set(looked.id, looked);
   for (const t of world.things) { const home = world.hidden?.find(p => p.id === t.home); if (home && things.has(t.id)) extra.set(home.id, home); }
   for (const s of build.steps) { const to = blanksOf(find(s.move).writes).includes("place") ? thingPlaceOf(s, find(s.move), world) : null; if (to) extra.set(to.id, to); }
   for (const p of extra.values()) out.push(`anchor ${p.id} at ${p.at.join(" ")}`);
@@ -171,7 +191,7 @@ export function toScript(build: Build, words: Words, world: World = WORLD): Writ
   for (const l of world.lights) if (lights.has(l.id)) out.push(`light ${l.id}`);
   for (const s of world.sounds) if (sounds.has(s.id)) out.push(`sound ${s.id}`);
   if (things.size + lights.size + sounds.size > 0) out.push("");
-  out.push(`camera at ${build.cameraAt}`, `camera look at ${world.fixedLookAt?.id ?? build.lookAt}`, "");
+  out.push(`camera at ${build.cameraAt}`, `camera look at ${looked?.id ?? build.lookAt}`, "");
 
   const lines: number[] = [];
   if (build.steps.length === 0) out.push("hold for 1s");

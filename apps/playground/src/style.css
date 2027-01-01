@@ -90,6 +90,7 @@ canvas { display: block; width: 100%; height: 100%; }
 .b-choice { display: flex; gap: 6px; flex-wrap: wrap; }
 .b-together { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .b-together input, .b-bar input { width: 20px; height: 20px; }
+.b-problem:empty { display: none; }
 .b-problem { margin: 10px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-ink); }
 .b-empty { padding: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; list-style: none; }
 .b-say { min-height: 1.5em; margin: 8px 0 0; color: var(--ok-ink); font-weight: 600; }

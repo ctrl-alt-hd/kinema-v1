@@ -12,7 +12,7 @@ import { stageTransform } from "./stage.js";
 
 /** Makes `withKinemaCamera`: wrap a video's component and it is seen through the camera. */
 export function makeWrapper(ir: IR, options: { layers: Layer[]; things?: Thing[] }) {
-  const shot = createShot(ir);
+  const shot = createShot(ir, options.layers);
   const wrapped = new WeakMap<ComponentType<any>, ComponentType<any>>();
   return function withKinemaCamera<P extends object>(Video: ComponentType<P>): ComponentType<P> {
     const known = wrapped.get(Video);

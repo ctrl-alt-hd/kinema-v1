@@ -5,7 +5,7 @@
 
 import { compile } from "@kinema/compiler";
 import type { IR } from "@kinema/compiler";
-import { DEPTHS, farPoint, pixelsPerMeter, standardSpots, viewpoint } from "@kinema/adapter-html";
+import { DEPTHS, createShot, farPoint, pictureAt, pixelsPerMeter, standardSpots, turnedSpots, viewpoint } from "@kinema/adapter-html";
 import type { Attached, DepthName, Layer, Spot, Thing } from "@kinema/adapter-html";
 import { emptyBuild } from "./builder.js";
 import type { Build, Place, World } from "./builder.js";
@@ -25,8 +25,8 @@ type VideoWindow = Window & {
   KinemaHtml?: { attach(ir: IR, o: { layers: Layer[]; things: Thing[]; time: () => number; host?: Element }): Attached };
 };
 
-/** Moves that make sense for a flat picture. Turning the camera needs a 3D scene. */
-const FLAT_MOVES = ["fly to", "cut", "zoom", "slide", "shake", "fall to", "rise to", "descend to", "hold"];
+/** Moves that make sense for a flat picture. */
+const FLAT_MOVES = ["fly to", "cut", "zoom", "orbit", "pan", "tilt", "slide", "shake", "fall to", "rise to", "descend to", "hold"];
 /** What a part of the picture can do. Offered when the video has parts to move. */
 const PART_MOVES = ["move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "show", "hide"];
 const DEPTH_LABELS: Record<DepthName, string> = { "far back": "Far back", back: "Back", normal: "Where it is", front: "Forward", close: "Very close" };
@@ -85,18 +85,24 @@ async function start(): Promise<void> {
   });
   const things: Thing[] = parts.map((el, i) => ({ name: `part${i + 1}`, selector: selectorOf(el) }));
   const spots: Spot[] = project.saved?.spots ?? [];
-  const far = { id: "faraway", label: "", at: farPoint(size) };
+  const far: Place = { id: "faraway", label: "straight ahead, without turning", at: farPoint(size) };
+  // The camera's places are viewpoints in front of the picture. This is the point of the picture each one shows.
+  const onPicture = (place: Place): Place => ({ id: `${place.id}flat`, label: place.label.replace(", close up", ""), at: [place.at[0], place.at[1], 0] });
+  const [, center, ...sides] = standardSpots(size);
+  const lookAts = [far, { ...onPicture(center), label: "the middle of the picture" }, ...sides.map(onPicture), ...spots.map(onPicture)];
   const world: World = {
-    places: [...standardSpots(size), ...spots],
+    places: [...standardSpots(size), ...turnedSpots(size), ...spots],
     things: parts.map((el, i) => ({ id: things[i].name, label: partName(el, i), home: homes[i].id })), lights: [], sounds: [],
-    moves: parts.length > 0 ? [...FLAT_MOVES, ...PART_MOVES] : FLAT_MOVES, fixedLookAt: far, start: { cameraAt: "whole", lookAt: far.id },
+    moves: parts.length > 0 ? [...FLAT_MOVES, ...PART_MOVES] : FLAT_MOVES, lookAts, start: { cameraAt: "whole", lookAt: far.id },
     hidden: homes,
-    // The camera's places are viewpoints in front of the picture. A thing sent to one goes to the point of the picture it shows.
-    thingPlace: place => ({ id: `${place.id}flat`, label: place.label, at: [place.at[0], place.at[1], 0] }),
+    thingPlace: onPicture,
     defaults: { "fly to": { place: "middle" }, cut: { place: "middle" }, "fall to": { place: "bottom" }, "descend to": { place: "bottom" }, "rise to": { place: "top" },
+      orbit: { place: "middle", speed: "slowly", seconds: 3 }, pan: { speed: "slowly", seconds: 2 }, tilt: { speed: "slowly", seconds: 2 },
       move: { place: "middle" }, drop: { place: "bottom" }, grow: { percent: 150 }, shrink: { percent: 50 } },
   };
-  let layers: Layer[] = project.saved?.layers ?? [];
+  // A layer as large as the picture is its backdrop: when the camera turns, it is what has to fill the frame.
+  const fullSize = new Set(parts.filter(el => { const box = el.getBoundingClientRect(); return box.width >= view.width * 0.98 && box.height >= view.height * 0.98; }).map(selectorOf));
+  let layers: Layer[] = (project.saved?.layers ?? []).map(l => ({ ...l, full: fullSize.has(l.selector) }));
 
   // ---- time: the studio drives the video's own timeline ----------------------
   let attached: Attached | null = null;
@@ -122,12 +128,16 @@ async function start(): Promise<void> {
   $("sound").addEventListener("change", () => clock.show(clock.now));
 
   // ---- the builder -----------------------------------------------------------
-  let cameraLength = 0;
+  let cameraLength = 0, shot: ReturnType<typeof createShot> | null = null;
   function useScript(script: string, playFrom: number | null): void {
     $<HTMLTextAreaElement>("source").value = script;
     const result = compile(script);
     if (!result.ok) return;
     cameraLength = result.ir!.duration;
+    shot = createShot(result.ir!, layers);
+    let edge = 0;
+    while (edge <= cameraLength && shot.at(edge, size).filled) edge += 0.05;
+    say("turned", edge > cameraLength ? "" : `From ${edge.toFixed(1)} seconds the camera is turned so far that the edges of your video show. Your layers are flat, so they look best from the front. Make the turning step shorter or slower, or start closer.`);
     attached?.detach();
     attached = win.KinemaHtml!.attach(result.ir!, { layers, things, time: () => clock.now, host });
     if (playFrom !== null) clock.play(playFrom); else clock.show(clock.now);
@@ -147,9 +157,12 @@ async function start(): Promise<void> {
   picker.addEventListener("click", e => {
     const box = picker.getBoundingClientRect();
     const n = spots.length + 1;
-    const spot: Spot = { id: `spot${n}`, label: `spot ${n} (you picked it)`, at: viewpoint(size, { x: (e.clientX - box.left) / box.width * size.width, y: (e.clientY - box.top) / box.height * size.height }, 2) };
-    spots.push(spot); world.places.push(spot);
     picker.hidden = true;
+    // What was clicked is seen through the camera, wherever it is at this moment.
+    const hit = shot && pictureAt(shot.at(clock.now, size).camera, size, (e.clientX - box.left) / box.width * 2 - 1, 1 - (e.clientY - box.top) / box.height * 2);
+    if (!hit) { say("hint", "There is nothing of your video at that point. Press the button and try again."); return; }
+    const spot: Spot = { id: `spot${n}`, label: `spot ${n} (you picked it)`, at: viewpoint(size, { x: hit[0] * k, y: -hit[1] * k }, 2) };
+    spots.push(spot); world.places.push(spot); lookAts.push(onPicture(spot));
     builder.redraw();
     builder.add("fly to", { place: spot.id });
     say("hint", `Added spot ${n}, and a step that takes the camera there.`);
@@ -170,7 +183,7 @@ async function start(): Promise<void> {
     for (const name of Object.keys(DEPTHS) as DepthName[]) select.add(new Option(DEPTH_LABELS[name], name));
     select.value = layers.find(l => l.selector === selector)?.depth ?? "normal";
     select.addEventListener("change", () => {
-      layers = [...layers.filter(l => l.selector !== selector), { selector, depth: select.value as DepthName }].filter(l => l.depth !== "normal");
+      layers = [...layers.filter(l => l.selector !== selector), { selector, depth: select.value as DepthName, full: fullSize.has(selector) }].filter(l => l.depth !== "normal");
       useScript(builder.script(), null);
       say("hint", `Layer ${i + 1} is now: ${DEPTH_LABELS[select.value as DepthName].toLowerCase()}.`);
     });

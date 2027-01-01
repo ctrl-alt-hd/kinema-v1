@@ -8,7 +8,7 @@
 import { compile } from "@kinema/compiler";
 import wordsJson from "../../../spec/everyday-words.json";
 import {
-  History, WORLD, blanksOf, canBeTogether, directionsOf, emptyBuild, newStep, reorder, search, sentenceOf, toScript as writeScript,
+  History, WORLD, aim, blanksOf, canBeTogether, directionsOf, emptyBuild, isSpot, newStep, reorder, search, sentenceOf, toScript as writeScript,
 } from "./builder.js";
 import type { Build, Choice, Move, Step, Words, World } from "./builder.js";
 
@@ -112,9 +112,10 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
 
   function change(what: string, edit: (draft: Build) => void, playStep: number | null = null): void {
     const before = history.current;
-    const now = history.apply(edit);
-    if (now === before) return;
-    refresh(what, playStep);
+    let aimed: Choice | null = null;
+    const now = history.apply(b => { edit(b); aimed = aim(b, words, world); });
+    if (now === before) return draw();
+    refresh(aimed ? `${what} The camera now looks at ${(aimed as Choice).label}, because that is what makes it turn.` : what, playStep);
   }
 
   function refresh(what: string, playStep: number | null): void {
@@ -141,8 +142,7 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
 
   function drawStart(build: Build): void {
     const at = select(world.places, build.cameraAt, "The camera starts at", id => change("Changed where the camera starts.", b => { b.cameraAt = id; }, 0));
-    if (world.fixedLookAt) startRow.replaceChildren(at);
-    else startRow.replaceChildren(at, select(world.places.filter(p => p.id !== build.cameraAt), build.lookAt, "and looks at", id => change("Changed what the camera looks at.", b => { b.lookAt = id; }, 0)));
+    startRow.replaceChildren(at, select(world.lookAts ?? world.places.filter(p => p.id !== build.cameraAt), build.lookAt, "and looks at", id => change("Changed what the camera looks at.", b => { b.lookAt = id; }, 0)));
   }
 
   function card(step: Step, index: number, build: Build, problems: Map<number, string[]>): HTMLLIElement {
@@ -167,7 +167,7 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
       fields.push(el("div", { class: "b-field" }, el("span", {}, "Which way"), group));
     }
     if (blanks.includes("place")) {
-      fields.push(select(world.places, step.place, move.move === "orbit" ? "Around" : "To", id => set("Changed the place.", s => { s.place = id; })));
+      fields.push(select(isSpot(move) ? world.places.filter(p => !p.turned) : world.places, step.place, move.move === "orbit" ? "Around" : "To", id => set("Changed the place.", s => { s.place = id; })));
     }
     if (blanks.includes("speed")) {
       const group = el("div", { class: "b-choice" });

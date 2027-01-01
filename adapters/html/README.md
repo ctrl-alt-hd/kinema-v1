@@ -10,6 +10,8 @@ opens two kinds of video today: **HTML videos** (HyperFrames projects) and **Rem
   where it is, forward, very close). When the camera moves, near layers slide more than far ones.
   From the starting view the video looks exactly as it did before. Layers keep their stacking
   order: a far layer is never hidden behind a background that was drawn under it.
+- **Turning**: the camera can go around a place, look left, right, up and down, and stand off to one
+  side, up high or down low. See [Turning the camera](#turning-the-camera).
 - **Moving the parts themselves**: each top-level part of the video is also a thing the script
   can move, drop, bounce, wobble, spin, grow, shrink, hide and show. "Move the sun to the top
   left corner" sends its middle to that point of the picture.
@@ -17,8 +19,8 @@ opens two kinds of video today: **HTML videos** (HyperFrames projects) and **Rem
   [adapters/gltf](../gltf/README.md#your-own-3d-scene).
 
 It is the same Kinema script, the same compiler and the same sampler as everywhere else. The
-picture lies on the plane z = 0 and is 2 meters tall, and the camera looks at a point far
-behind it, so moving the camera never turns it.
+picture lies on the plane z = 0 and is 2 meters tall. Unless a script turns the camera, it looks at
+a point far behind the picture, so moving it never turns it.
 
 ## Use it with buttons
 
@@ -49,6 +51,21 @@ and one small edit switches the camera on:
 
 **Take the camera moves out** undoes that edit. Your video's own code is not changed otherwise.
 
+## Turning the camera
+
+Layers with a depth shift against each other when the camera goes around them, as real things do.
+Each layer itself is flat, so this works for part of the way round:
+
+- **Up to about 45 degrees to a side** looks good; how far exactly depends on where the camera stands and
+  how deep the background is. The studio says from which moment it is too far.
+- **The edges stay out of sight.** A turned camera soon looks past the edge of a picture. In a script that
+  turns the camera, the view zooms in just enough to hide it, at most four times. So a turned shot is
+  closer than the same shot straight on. A script that never turns the camera is not changed.
+- To circle a place or look from the side, the camera must look at a point of the picture. The studio sets
+  that for you when you add such a step ("and looks at").
+- All the way around, or straight down from above, would need drawings of the other sides. Kinema does not
+  swap drawings by angle.
+
 ## What a video needs
 
 - **HTML**: a root element with `data-composition-id`, `data-width` and `data-height`, and a
@@ -72,7 +89,7 @@ and one small edit switches the camera on:
 - The parts are moved with the CSS properties `translate`, `scale` and `rotate`. A video that
   sets those same properties on a top-level part itself will have them replaced.
 - Lights and sounds in a script do nothing here.
-- No turning (pan, tilt, orbit, roll): a flat picture turned sideways shows its edge.
+- The camera turns only part of the way round ([why](#turning-the-camera)), and does not roll.
 - A video whose root uses its own CSS `transform` will have it replaced while the camera is on.
 - The Remotion preview starts the video the way Remotion's own renderer does, which is not a
   public interface and has changed between versions. It was tried by hand with Remotion 4.0.0,

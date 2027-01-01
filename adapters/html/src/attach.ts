@@ -10,19 +10,24 @@
 import { createSampler } from "@kinema/runtime";
 import type { CameraSample } from "@kinema/runtime";
 import type { IR } from "@kinema/compiler";
-import { DEPTHS, REST, partMotion, partPlacement, stageTransform } from "./stage.js";
+import { DEPTHS, REST, fillFrame, partMotion, partPlacement, stageTransform, turnsCamera } from "./stage.js";
 import type { DepthName, PartMotion, Size, Vec3 } from "./stage.js";
 
-export interface Layer { selector: string; depth: DepthName }
+export interface Layer { selector: string; depth: DepthName; /** It is as large as the whole picture, such as a background. */ full?: boolean }
 /** A part of the picture that the script moves as an object: `name` is the object's name in the script. */
 export interface Thing { name: string; selector: string }
 /** What the script does to each named object at one moment. */
 export type Motions = Record<string, PartMotion>;
 type El = HTMLElement | SVGElement;
 
-/** A compiled script at a time in seconds: the camera, and what it does to each object, for a picture of this size. */
-export function createShot(ir: IR): { duration: number; at(seconds: number, size: Size): { camera: CameraSample; motions: Motions } } {
-  const sampler = createSampler(ir);
+/**
+ * A compiled script at a time in seconds: the camera, and what it does to each object, for a picture of
+ * this size with these layers. In a script that turns the camera, the edges are kept out of the frame;
+ * `filled` is false at a moment where they cannot be.
+ */
+export function createShot(ir: IR, layers: Layer[] = []): { duration: number; at(seconds: number, size: Size): { camera: CameraSample; filled: boolean; motions: Motions } } {
+  const sampler = createSampler(ir), turns = turnsCamera(ir);
+  const backdrop = Math.min(0, ...layers.filter(l => l.full).map(l => DEPTHS[l.depth]));
   return {
     duration: sampler.duration,
     at(seconds, size) {
@@ -35,7 +40,7 @@ export function createShot(ir: IR): { duration: number; at(seconds: number, size
         const home = (at ? scene.anchors[at] : state.position ?? [0, 0, 0]) as Vec3;
         motions[name] = partMotion(size, home, state);
       }
-      return { camera: sample.camera, motions };
+      return { ...(turns ? fillFrame(sample.camera, size, backdrop) : { camera: sample.camera, filled: true }), motions };
     },
   };
 }
@@ -68,8 +73,9 @@ export function prepare(root: El, host: Element, size: Size, layers: Layer[], th
     root.style.setProperty("transform-origin", "0 0");
     root.style.setProperty("will-change", "transform");
   }
-  // Where each layer's own turning point is in the picture, measured once. The camera only ever
-  // scales and shifts the picture, so this can be measured while it is already on.
+  // Where each layer's own turning point is in the picture, measured once, with the camera off for a moment.
+  const shown = root.style.getPropertyValue("transform");
+  root.style.setProperty("transform", "none");
   const frame = host.getBoundingClientRect();
   const zoom = frame.width / size.width || 1;
   // Every part that has a depth or that the script moves. One element is handled once, with both.
@@ -88,6 +94,7 @@ export function prepare(root: El, host: Element, size: Size, layers: Layer[], th
     const top = typeof html.offsetTop === "number" ? html.offsetTop : (box.top - frame.top) / zoom;
     return { el, ...part, origin: { x: left + (o[0] || 0), y: top + (o[1] || 0) } };
   });
+  root.style.setProperty("transform", shown);
   return {
     show(camera, motions) {
       if (ownsRoot) root.style.setProperty("transform", stageTransform(camera, size));
@@ -126,7 +133,7 @@ export function attach(ir: IR, options: AttachOptions = {}): Attached {
   const root = document.querySelector<HTMLElement>("[data-composition-id]");
   if (!root) throw new Error("Kinema: this page has no element with data-composition-id.");
   const size = { width: Number(root.dataset.width) || root.offsetWidth, height: Number(root.dataset.height) || root.offsetHeight };
-  const shot = createShot(ir);
+  const shot = createShot(ir, options.layers);
   const stage = prepare(root, options.host ?? root, size, options.layers ?? [], options.things ?? []);
   const apply = (seconds: number) => { const now = shot.at(seconds, size); stage.show(now.camera, now.motions); };
 

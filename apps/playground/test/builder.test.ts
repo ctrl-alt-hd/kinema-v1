@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compile } from "@kinema/compiler";
-import { History, WORLD, blanksOf, canBeTogether, emptyBuild, lineOf, newStep, reorder, search, sentenceOf, toScript } from "../src/builder.js";
+import { History, WORLD, aim, blanksOf, canBeTogether, emptyBuild, lineOf, newStep, reorder, search, sentenceOf, toScript } from "../src/builder.js";
 import type { Words } from "../src/builder.js";
 
 const words: Words = JSON.parse(readFileSync(new URL("../../../spec/everyday-words.json", import.meta.url), "utf8"));
@@ -159,4 +159,30 @@ test("a flat picture: things have their own start points and go to the point of 
   assert.equal(script.match(/anchor topflat/g)!.length, 1);
   assert.deepEqual(compile(script).diagnostics.filter(d => d.severity === "error"), []);
   assert.equal(sentenceOf(build.steps[1], move("move"), words, world), "Move a thing — layer 2 to the top, normal");
+});
+
+test("a flat picture: the camera looks straight ahead until a step needs it to turn", () => {
+  const flat = (p: { id: string; label: string; at: [number, number, number] }) => ({ id: `${p.id}flat`, label: p.label, at: [p.at[0], p.at[1], 0] as [number, number, number] });
+  const middle = { id: "middle", label: "the middle", at: [1.7, -1, 1] as [number, number, number] };
+  const world = {
+    ...WORLD, things: [], thingPlace: flat, defaults: {}, start: { cameraAt: "middle", lookAt: "faraway" },
+    places: [middle, { id: "top", label: "the top", at: [1.7, -0.5, 1] as [number, number, number] }, { id: "fromabove", label: "up high", at: [1.7, 0, 1.8] as [number, number, number], turned: true as const }],
+    lookAts: [{ id: "faraway", label: "straight ahead", at: [1.7, -1, -1e6] as [number, number, number] }, flat(middle)],
+  };
+  const plain = { ...emptyBuild(world), steps: [{ ...newStep(move("fly to"), 1, world), place: "top" }] };
+  assert.equal(aim(plain, words, world), null);
+  assert.match(toScript(plain, words, world).script, /^camera look at faraway$/m);
+  // Going around a place, or standing off to one side, needs something to look at.
+  const around = { ...emptyBuild(world), steps: [{ ...newStep(move("orbit"), 1, world), place: "top" }] };
+  assert.equal(aim(around, words, world)!.id, "topflat");
+  const script = toScript(around, words, { ...world, lookAts: [...world.lookAts, flat(world.places[1])] }).script;
+  assert.match(script, /^camera look at topflat$/m);
+  assert.match(script, /^orbit around topflat /m);
+  assert.equal(script.match(/anchor topflat/g)!.length, 1);
+  assert.deepEqual(compile(script).diagnostics.filter(d => d.severity === "error"), []);
+  for (const build of [{ ...emptyBuild(world), cameraAt: "fromabove" }, { ...emptyBuild(world), steps: [{ ...newStep(move("fly to"), 1, world), place: "fromabove" }] }]) {
+    assert.equal(aim(build, words, world)!.id, "middleflat");
+    assert.equal(build.lookAt, "middleflat");
+    assert.equal(aim(build, words, world), null);
+  }
 });

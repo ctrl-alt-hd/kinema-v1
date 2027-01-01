@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compile } from "@kinema/compiler";
 import { createSampler } from "@kinema/runtime";
-import { DEPTHS, REST, createShot, farPoint, homeDistance, partMotion, partPlacement, pixelsPerMeter, standardSpots, stageTransform, viewpoint } from "../src/index.js";
+import { DEPTHS, REST, createShot, farPoint, fillFrame, homeDistance, partMotion, partPlacement, pictureAt, pixelsPerMeter, standardSpots, stageTransform, turnedSpots, turnsCamera, viewpoint } from "../src/index.js";
 import { bundleRuntime, removeCamera, saveCamera, startStudio, withCamera, withoutCamera } from "../src/studio.js";
 
 const size = { width: 1920, height: 1080 };
@@ -82,6 +82,8 @@ test("layers: unchanged from the whole-picture viewpoint, and they move the way 
   };
   const home = cameraAt("hold for 1s", 0);
   const moved = cameraAt("fly to bottomright fast\nmeanwhile shake fast for 1s", 0.6);
+  // Turned to one side and up as well: a layer is where it is, whichever way the camera looks.
+  const turned = cameraAt("pan left medium for 1s\ntilt up slowly for 1s\nslide right fast for 1s", 99);
   const k = pixelsPerMeter(size), d = homeDistance(size) * k;
   for (const z of Object.values(DEPTHS)) for (const p of [[0, 0], [1500, 900]] as [number, number][]) {
     // At home: exactly where the video drew it.
@@ -90,9 +92,11 @@ test("layers: unchanged from the whole-picture viewpoint, and they move the way 
     // Anywhere else: the same place on screen as a real point at depth z. That point is the layer's
     // pixel pushed back from the home viewpoint, so it sits at C + (p - C)(d - z)/d, depth z.
     const real: [number, number] = [960 + (p[0] - 960) * (d - z * k) / d, 540 + (p[1] - 540) * (d - z * k) / d];
-    const t = stageTransform(moved, size);
-    const want = project(t, real, z * k), got = project(t, placed(z, moved, p));
-    near(got[0], want[0], 0.1); near(got[1], want[1], 0.1);
+    for (const camera of [moved, turned]) {
+      const t = stageTransform(camera, size);
+      const want = project(t, real, z * k), got = project(t, placed(z, camera, p));
+      near(got[0], want[0], 0.1); near(got[1], want[1], 0.1);
+    }
   }
   // Slide the camera to the right: a layer in front shifts further on screen than one behind.
   const slid = cameraAt("slide right fast for 1s", 1);
@@ -100,6 +104,47 @@ test("layers: unchanged from the whole-picture viewpoint, and they move the way 
   assert.ok(shift(DEPTHS.close) > 0 && shift(DEPTHS.normal) === 0 && shift(DEPTHS["far back"]) < 0);
   // A camera that comes closer than a layer does not turn it inside out.
   assert.ok(Number(partPlacement(size, origin, DEPTHS.close, { ...home, position: [1.7, -1, 0.2] }, REST).scale) > 0);
+});
+
+test("the camera turns: around the picture, and to either side, with the edges kept out of sight", () => {
+  const ir = (lines: string, look = "middleflat") => {
+    const anchors = [...standardSpots(size), ...turnedSpots(size)].map(s => `anchor ${s.id} at ${s.at.join(" ")}`).join("\n");
+    const result = compile(`scene "s"\n${anchors}\nanchor faraway at ${farPoint(size).join(" ")}\nanchor middleflat at ${960 / 540} -1 0\ncamera at whole\ncamera look at ${look}\n${lines}\n`);
+    assert.deepEqual(result.diagnostics.filter(d => d.severity === "error"), []);
+    return result.ir!;
+  };
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  for (const layers of [[], [{ selector: "#sky", depth: "far back" as const, full: true }]]) {
+    const shot = createShot(ir("orbit around middleflat slowly for 2s\nfly to fromabove medium"), layers);
+    let before = shot.at(0, size).camera;
+    assert.ok(Math.abs(before.fov - 50) < 0.1, "from the front the whole picture shows");
+    for (let t = 0; t <= shot.duration; t += 1 / 30) {
+      const { camera, filled } = shot.at(t, size);
+      assert.ok(filled, `the frame is filled at ${t}`);
+      for (const [across, up] of corners) {
+        const [x, y] = pictureAt(camera, size, across, up)!;
+        assert.ok(x > -1e-3 && x < 1920 / 540 + 1e-3 && y < 1e-3 && y > -2 - 1e-3, `corner at ${x}, ${y} at ${t}`);
+        // The same point, sent through the CSS the page gets, lands in that corner of the frame.
+        const [px, py] = project(stageTransform(camera, size), [x * 540, -y * 540]);
+        near(px, 960 + across * 960, 0.5); near(py, 540 - up * 540, 0.5);
+      }
+      // The middle stays in the middle, and the zoom that hides the edges never jumps.
+      const [mx, my] = project(stageTransform(camera, size), [960, 540]);
+      near(mx, 960, 0.1); near(my, 540, 0.1);
+      assert.ok(Math.abs(camera.fov - before.fov) < 2.5, `${before.fov} to ${camera.fov} at ${t}`);
+      before = camera;
+    }
+  }
+  // Too far round, the edge cannot be hidden, and that is said.
+  const far = createShot(ir("orbit around middleflat slowly for 7s"));
+  assert.equal(far.at(1, size).filled, true);
+  assert.equal(far.at(7, size).filled, false);
+  // A script that never turns the camera is left exactly as it is, edges and all.
+  const straight = ir("slide right fast for 2s", "faraway");
+  assert.equal(turnsCamera(straight), false);
+  assert.deepEqual(createShot(straight).at(2, size).camera, createSampler(straight).sampleAt(2).camera);
+  for (const line of ["pan left slowly for 1s", "tilt up slowly for 1s"]) assert.equal(turnsCamera(ir(line, "faraway")), true);
+  assert.equal(fillFrame({ position: [1, -1, -2], target: [1, -1, 0], fov: 50 }, size).filled, false);
 });
 
 test("things: a part of the picture moves, drops, bounces, turns, grows and hides as the script says", () => {
