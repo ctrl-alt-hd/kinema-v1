@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { readScene } from "@kinema/adapter-gltf";
-import { bakeForModel, partPositions } from "../src/index.js";
+import { bakeForModel, enlargeTiny, partPositions } from "../src/index.js";
 import { litRoom, SCRIPT } from "./room.js";
 
 // Three.js reports loading progress with a browser class that Node does not have.
@@ -34,6 +34,14 @@ test("an object starts where the model has it, and one that is left in place kee
   for (const still of [room.objects.cup, room.objects.Robot, close.objects.Robot]) assert.ok(still.position.every(p => p === null));
   const placed = bakeForModel(SCRIPT.replace("object cup", "object cup at high"), litRoom()).scenes[0].objects.cup;
   assert.deepEqual(placed.position[0], [1, 1.6, 2]);
+});
+
+test("a model too small for Bloodshot is enlarged, and nothing in it moves or changes its number", () => {
+  const room = litRoom(), small = litRoom(0.00005), { model, factor } = enlargeTiny(small);
+  assert.deepEqual(enlargeTiny(room), { model: room, factor: 1 });
+  assert.ok(factor > 1);
+  const before = partPositions(readScene(small).json, 20000), after = partPositions(readScene(model).json, 20000 / factor);
+  for (const [name, at] of Object.entries(before)) near(after[name], at, name);
 });
 
 test("mistakes are reported before Bloodshot is started", () => {

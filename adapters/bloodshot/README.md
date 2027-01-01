@@ -74,6 +74,7 @@ the rest plays.
 - A `fade` between scenes is a cut.
 - A film cannot stop at a `wait`; it leaves a marker and goes on.
 - Animation the model already has does not play, and models with a skeleton are refused by Bloodshot.
+- Some materials are refused by Bloodshot, such as textures that are each shifted or repeated differently.
 - Frame rates such as 23.976 are not possible in Bloodshot.
 - Bloodshot's check before a render is off, because it refuses films that are not at broadcast loudness.
   Run it with `-- --lint`.
@@ -92,5 +93,5 @@ the rest plays.
 npm run test:bloodshot -- ../bloodshot
 ```
 
-It draws a room at two sizes and compares the pictures, takes Kinema's [runtime check](../../conformance/README.md) (7 of 7 scripts, sound
-included), and compares where every part of a test room stands with Three.js at seven moments.
+It draws a room at two sizes and compares the pictures, checks the added lights, takes Kinema's
+[runtime check](../../conformance/README.md) (7 of 7 scripts, sound included), and compares where every part of a test room stands with Three.js at seven moments.

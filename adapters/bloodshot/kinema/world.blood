@@ -30,7 +30,7 @@ priv struct DocPrimitive { attributes: DocAttributes }
 @derive(std.Json)
 priv struct DocMesh { primitives: Vec<DocPrimitive> = [] }
 @derive(std.Json)
-priv struct DocAccessor { min: Vec<f32> = [], max: Vec<f32> = [] }
+priv struct DocAccessor { count: u64 = 0, min: Vec<f32> = [], max: Vec<f32> = [] }
 @derive(std.Json)
 priv struct DocScene { nodes: Vec<u64> = [] }
 @derive(std.Json)
@@ -155,32 +155,36 @@ priv fn World.find_lamps(mut w: World, doc: Doc) {
     }
 }
 
+/// The space a part takes up, and how many points its shape has.
 @derive(Copy)
-priv struct Box { lo: bloodshot.V3, hi: bloodshot.V3 }
+priv struct Box { lo: bloodshot.V3, hi: bloodshot.V3, points: u64 }
 priv fn Box.size(b: Box) -> f32 { b.hi.sub(b.lo).length() }
+priv fn Box.with(a: Box, b: Box) -> Box { Box { lo: a.lo.min(b.lo), hi: a.hi.max(b.hi), points: a.points + b.points } }
 
-/// The box around the parts that are the subject. A floor or backdrop more than four times as
-/// large as the next part is not: lights placed around it would be nowhere near the rest.
+/// The box around the parts that are the subject. A floor or backdrop is not: lights placed around
+/// it would be nowhere near the rest. It is the largest part, over four times as wide and as deep as
+/// the next part is large, and a simpler shape than the rest together. A lamp post is tall but not
+/// wide, and a car body is not simpler than its badges, so those stay.
 priv fn subject(boxes: Vec<Box>) -> Option<Box> {
-    if boxes.len() == 0 { return .None }
-    let limit = 1.0e30f32
+    let left = boxes.clone()
     loop {
-        let largest = 0.0f32
+        let largest = 0u64
+        for i in 1..left.len() { if left[i].size() > left[largest].size() { largest = i } }
         let next = 0.0f32
-        for b in boxes {
-            let size = b.size()
-            if size > limit { continue }
-            if size > largest { next = largest; largest = size } else if size > next { next = size }
+        let rest: Option<Box> = .None
+        for i in 0..left.len() {
+            if i == largest { continue }
+            next = std.num.max<f32>(next, left[i].size())
+            rest = .Some(if rest is .Some(r) { r.with(left[i]) } else { left[i] })
         }
-        if next <= 0.0 || largest <= 4.0 * next { break }
-        limit = next
+        if left.len() == 0 { return .None }
+        let big = left[largest]
+        let .Some(others) = rest else { return .Some(big) }
+        let across = std.num.min<f32>(big.hi.x - big.lo.x, big.hi.z - big.lo.z)
+        if next <= 0.0 || across <= 4.0 * next || big.points >= others.points { return .Some(others.with(big)) }
+        left[largest] = left[left.len() - 1]
+        left.truncate(left.len() - 1)
     }
-    let all: Option<Box> = .None
-    for b in boxes {
-        if b.size() > limit { continue }
-        all = .Some(if all is .Some(a) { Box { lo: a.lo.min(b.lo), hi: a.hi.max(b.hi) } } else { b })
-    }
-    all
 }
 
 /// Three panels around the model, for a file that has no lights: `key`, `fill` and `rim`.
@@ -204,10 +208,10 @@ priv fn World.add_studio(mut w: World, doc: Doc) {
                 lo = lo.min(at)
                 hi = hi.max(at)
             }
-            boxes.push(Box { lo, hi })
+            boxes.push(Box { lo, hi, points: a.count })
         }
     }
-    let .Some(Box { lo, hi }) = subject(boxes) else { return }
+    let .Some(Box { lo, hi, .. }) = subject(boxes) else { return }
     let aim = lo.add(hi).mul(0.5)
     let r = std.num.max<f32>(hi.sub(lo).length() * 0.5, 0.01)
     w.lamps.push(studio_panel(aim, r, "key", bloodshot.v3(2.8, 2.6, 2.6), bloodshot.v3(160.0, 154.0, 144.0)))

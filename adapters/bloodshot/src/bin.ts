@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bakeForModel } from "./index.js";
+import { bakeForModel, enlargeTiny } from "./index.js";
 
 const USAGE = `Usage: tsx adapters/bloodshot/src/bin.ts <script.kinema> --model <scene.glb> --bloodshot <folder> -o <film.mp4>
 
@@ -48,7 +48,10 @@ if (!existsSync(launcher)) fail(`${home} is not a copy of Bloodshot: it has no s
 const work = mkdtempSync(join(tmpdir(), "kinema-bloodshot-"));
 try {
   const baked = join(work, "script.baked.json");
-  writeFileSync(baked, JSON.stringify(bakeForModel(readFileSync(files[0], "utf8"), readFileSync(model), { fps, scale })));
+  const original = readFileSync(model), tiny = enlargeTiny(original);
+  writeFileSync(baked, JSON.stringify(bakeForModel(readFileSync(files[0], "utf8"), original, { fps, scale })));
+  let shown = resolve(model);
+  if (tiny.factor !== 1) writeFileSync(shown = join(work, "model.glb"), tiny.model);
 
   // Bloodshot builds the films in its own folders, so the film is copied into one of them.
   const film = join(resolve(home), "src/examples/studies/kinema");
@@ -56,7 +59,7 @@ try {
   cpSync(fileURLToPath(new URL("../kinema", import.meta.url)), film, { recursive: true });
   if (spawnSync(launcher, ["build", "kinema"], { stdio: "inherit" }).status !== 0) throw new Error("Bloodshot could not build the film.");
 
-  const set = [`script=${baked}`, `model=${resolve(model)}`, `scale=${scale}`, `exposure=${number("--exposure", 1)}`, `samples=${number("--samples", 48)}`];
+  const set = [`script=${baked}`, `model=${shown}`, `scale=${scale / tiny.factor}`, `exposure=${number("--exposure", 1)}`, `samples=${number("--samples", 48)}`];
   if (given.has("--sounds")) set.push(`sounds=${resolve(given.get("--sounds")!)}`);
   // Bloodshot's check before a render refuses a film that is not at broadcast loudness. Here the script sets the volume.
   const run = spawnSync(join(resolve(home), "target/kinema"), [

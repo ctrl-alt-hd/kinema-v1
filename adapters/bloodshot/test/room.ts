@@ -2,7 +2,7 @@
 import { writeScene } from "@kinema/adapter-gltf";
 import { demoScene } from "../../gltf/test/fixture.js";
 
-/** `size` 0.01 is the same room, lights included, built 100 times smaller. */
+/** `size` 0.01 is the same room, lights included, built 100 times smaller. Below about 0.0001 Bloodshot refuses it as it is. */
 export function litRoom(size = 1): Uint8Array {
   const scene = demoScene();
   const at = scene.json.nodes.length;
@@ -27,6 +27,17 @@ export function litRoom(size = 1): Uint8Array {
     }
     for (const light of scene.json.extensions.KHR_lights_punctual.lights) light.intensity *= size * size;
   }
+  return writeScene(scene);
+}
+
+/** A tall post without lights of its own, with or without a small ornament in front of its top. */
+export function post(ornament: boolean): Uint8Array {
+  const scene = demoScene();
+  scene.json.nodes = [
+    { name: "post", mesh: 1, scale: [0.8, 9, 0.8] },
+    { name: "ornament", mesh: 2, translation: [0, 4, 0.6], scale: [0.2, 0.2, 0.2] },
+  ];
+  scene.json.scenes[0].nodes = ornament ? [0, 1] : [0];
   return writeScene(scene);
 }
 

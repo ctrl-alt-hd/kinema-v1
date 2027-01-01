@@ -4,7 +4,7 @@
 import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import type { Baked } from "@kinema/runtime";
-import { readScene } from "@kinema/adapter-gltf";
+import { readScene, writeScene } from "@kinema/adapter-gltf";
 
 type V3 = [number, number, number];
 /** Three columns and an origin. */
@@ -40,6 +40,33 @@ export function partPositions(json: Record<string, any>, scale = 1): Record<stri
   };
   for (const root of json.scenes?.[json.scene ?? 0]?.nodes ?? []) visit(root, [[scale, 0, 0], [0, scale, 0], [0, 0, scale], [0, 0, 0]]);
   return { ...numbered, ...found };
+}
+
+const volume = ([x, y, z]: Pose) =>
+  Math.abs(x[0] * (y[1] * z[2] - y[2] * z[1]) + x[1] * (y[2] * z[0] - y[0] * z[2]) + x[2] * (y[0] * z[1] - y[1] * z[0]));
+
+/**
+ * Bloodshot refuses a part whose own scale is about 0.0001 or less, which toy-sized models often have.
+ * For such a .glb this gives a copy that is `factor` times larger, to be shown at a scale that much smaller.
+ * Every node keeps its number. Any other model comes back as it is, with factor 1.
+ */
+export function enlargeTiny(model: Uint8Array): { model: Uint8Array; factor: number } {
+  const scene = readScene(model), { json } = scene, root = json.scenes?.[json.scene ?? 0];
+  let least = Infinity;
+  const visit = (index: number, above: Pose) => {
+    const node = json.nodes[index], [x, y, z, o] = localPose(node);
+    const pose: Pose = [apply(above, x, 0), apply(above, y, 0), apply(above, z, 0), apply(above, o, 1)];
+    if (volume(pose) > 0) least = Math.min(least, volume(pose));
+    for (const child of node.children ?? []) visit(child, pose);
+  };
+  for (const index of root?.nodes ?? []) visit(index, [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]);
+  if (!scene.glb || least > 1e-11) return { model, factor: 1 };
+  const factor = Math.cbrt(1e-9 / least);
+  root.nodes = [json.nodes.push({ scale: [factor, factor, factor], children: root.nodes }) - 1];
+  // A lamp that is further away has to be that much brighter to light the same.
+  for (const light of json.extensions?.KHR_lights_punctual?.lights ?? [])
+    if (light.type !== "directional") light.intensity = (light.intensity ?? 1) * factor * factor;
+  return { model: writeScene(scene), factor };
 }
 
 /**
