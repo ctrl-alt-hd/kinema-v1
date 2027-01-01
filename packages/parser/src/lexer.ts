@@ -21,7 +21,7 @@ export interface Token {
   column: number;
 }
 
-const KEYWORDS: Record<string, TokenType> = {
+export const KEYWORDS: Record<string, TokenType> = {
   scene: TokenType.Scene, world: TokenType.World, anchor: TokenType.Anchor,
   camera: TokenType.Camera, at: TokenType.At, look: TokenType.Look,
   keep: TokenType.Keep, centered: TokenType.Centered, fov: TokenType.Fov,

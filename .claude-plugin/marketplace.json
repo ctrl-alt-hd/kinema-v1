@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "kinema",
+  "description": "Kinema: camera moves for videos made with code.",
+  "owner": { "name": "ctrl-alt-hd", "url": "https://github.com/ctrl-alt-hd" },
+  "plugins": [
+    {
+      "name": "kinema",
+      "source": "./plugins/kinema",
+      "description": "Say what world you want. Claude draws it from every side, and you move the camera around it with buttons in Kinema Studio."
+    }
+  ]
+}

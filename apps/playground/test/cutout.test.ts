@@ -2,19 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compile } from "@kinema/compiler";
-import { LIGHTS, emptyWorld } from "@kinema/adapter-cutout/world";
+import { emptyWorld } from "@kinema/adapter-cutout/world";
 import type { CutoutWorld } from "@kinema/adapter-cutout/world";
 import { canLook, emptyBuild, newStep, sentenceOf, toScript } from "../src/builder.js";
 import type { Words, World } from "../src/builder.js";
-import { cutoutHomes, cutoutPlaces, cutoutThingPlace, cutoutThings, newPiece, usesPiece } from "../src/cutout-world.js";
+import { builderWorld, cutoutPlaces, cutoutThingPlace, cutoutThings, newPiece, usesPiece } from "../src/cutout-world.js";
 
 const words: Words = JSON.parse(readFileSync(new URL("../../../spec/everyday-words.json", import.meta.url), "utf8"));
 const move = (name: string) => words.moves.find(m => m.move === name)!;
 const island: CutoutWorld = JSON.parse(readFileSync(new URL("../../../examples/island/world.json", import.meta.url), "utf8"));
-const worldOf = (cutout: CutoutWorld): World => ({
-  places: cutoutPlaces(cutout), things: cutoutThings(cutout), hidden: cutoutHomes(cutout), lights: LIGHTS, sounds: [], start: { cameraAt: "front", lookAt: "middle" },
-  thingPlace: (place, step, m) => cutoutThingPlace(cutout, place, step, m), defaults: {},
-});
+const worldOf = (cutout: CutoutWorld): World => builderWorld(cutout);
 const errors = (script: string) => compile(script).diagnostics.filter(d => d.severity === "error");
 
 test("every place of the island works with every camera move, and every thing can be moved", () => {

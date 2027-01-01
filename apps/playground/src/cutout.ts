@@ -3,20 +3,18 @@
 // Served by `kinema studio <folder>` (adapters/html/src/studio.ts).
 
 import { compile } from "@kinema/compiler";
-import { LIGHTS, createShow, createStage, drawingsOf } from "@kinema/adapter-cutout";
+import { createShow, createStage, drawingsOf } from "@kinema/adapter-cutout";
 import type { CutoutWorld, Piece, Show, Stands } from "@kinema/adapter-cutout";
 import { emptyBuild } from "./builder.js";
-import type { Build, Place, World } from "./builder.js";
+import type { Build, Place } from "./builder.js";
 import { mountBuilder } from "./builder-ui.js";
 import { createMap } from "./cutout-map.js";
-import { cutoutHomes, cutoutPlaces, cutoutThingPlace, cutoutThings, newPiece, usesPiece } from "./cutout-world.js";
+import { builderWorld, newPiece, usesPiece } from "./cutout-world.js";
 import { createTransport } from "./transport.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const say = (id: string, text: string) => { $(id).textContent = text; };
 const post = async (path: string, body: unknown) => (await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
-const MOVES = ["push in", "pull out", "orbit", "loop", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
-  "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "show", "hide", "brighten", "dim", "hold"];
 const STANDS: [Stands, string][] = [["turns", "Stands, and turns to the camera (a tree, a boat, a person)"], ["box", "A box with a roof (a house)"], ["wall", "Stands still (a wall, a fence)"], ["lies", "Lies on the ground (sand, a street)"]];
 const SHAPES: [string, number, number][] = [["Wide", 1920, 1080], ["Tall, for a phone", 1080, 1920], ["Square", 1080, 1080]];
 
@@ -34,18 +32,7 @@ async function start(): Promise<void> {
 
   // ---- the world, as the builder sees it ---------------------------------------
   const spots: Place[] = project.saved?.spots ?? [];
-  const world: World = {
-    places: [], things: [], hidden: [], lights: LIGHTS, sounds: [], moves: MOVES, start: { cameraAt: "front", lookAt: "middle" },
-    thingPlace: (place, step, move) => cutoutThingPlace(cutout, place, step, move),
-    defaults: { "fly to": { place: "corner" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" },
-      orbit: { place: "middle" }, move: { place: "floorfront" }, drop: { place: "floor" }, grow: { percent: 150 }, shrink: { percent: 50 }, dim: { percent: 0, seconds: 3 }, brighten: { percent: 100, seconds: 3 } },
-  };
-  const readWorld = () => {
-    world.places.splice(0, Infinity, ...cutoutPlaces(cutout), ...spots);
-    world.things.splice(0, Infinity, ...cutoutThings(cutout));
-    world.hidden!.splice(0, Infinity, ...cutoutHomes(cutout));
-  };
-  readWorld();
+  const world = builderWorld(cutout, spots), readWorld = () => { Object.assign(world, builderWorld(cutout, spots)); };
 
   // ---- drawing one moment --------------------------------------------------------
   let show: Show | null = null, path: (readonly number[])[] = [], selected: string | null = null;

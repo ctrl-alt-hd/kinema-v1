@@ -1,5 +1,5 @@
 export { parse } from "./parser.js";
-export { lex, TokenType } from "./lexer.js";
+export { lex, KEYWORDS, TokenType } from "./lexer.js";
 export { formatSource } from "./format.js";
 export type { Token } from "./lexer.js";
 export type {

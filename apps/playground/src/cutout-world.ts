@@ -1,9 +1,9 @@
 // What a cutout world offers the builder, and how pieces are added to it. No DOM and no Three.js here,
 // so it is tested on its own.
 
-import { boundsOf } from "@kinema/adapter-cutout/world";
+import { LIGHTS, boundsOf } from "@kinema/adapter-cutout/world";
 import type { CutoutWorld, Piece, Stands } from "@kinema/adapter-cutout/world";
-import type { Move, Place, Step, Thing } from "./builder.js";
+import type { Move, Place, Step, Thing, World } from "./builder.js";
 import { scenePlaces } from "./scene-world.js";
 
 type V3 = [number, number, number];
@@ -32,6 +32,18 @@ export function cutoutPlaces(world: CutoutWorld): Place[] {
 }
 export const cutoutThings = (world: CutoutWorld): Thing[] => world.pieces.map(p => ({ id: p.id, label: p.label, home: HOME(p.id) }));
 export const cutoutHomes = (world: CutoutWorld): Place[] => world.pieces.map(p => ({ id: HOME(p.id), label: "", at: point(...p.at) }));
+
+/** The moves that make sense for drawings. */
+export const MOVES = ["push in", "pull out", "orbit", "loop", "pan", "tilt", "zoom", "fly to", "rise to", "descend to", "fall to", "slide", "shake", "cut",
+  "move", "drop", "bounce", "wobble", "spin", "grow", "shrink", "show", "hide", "brighten", "dim", "hold"];
+/** Everything the builder can choose from in a cutout world. `spots` are places the person picked. */
+export const builderWorld = (world: CutoutWorld, spots: Place[] = []): World => ({
+  places: [...cutoutPlaces(world), ...spots], things: cutoutThings(world), hidden: cutoutHomes(world), lights: LIGHTS, sounds: [], moves: MOVES,
+  start: { cameraAt: "front", lookAt: "middle" },
+  thingPlace: (place, step, move) => cutoutThingPlace(world, place, step, move),
+  defaults: { "fly to": { place: "corner" }, cut: { place: "leftside" }, "rise to": { place: "top" }, "descend to": { place: "lowfront" }, "fall to": { place: "lowfront" },
+    orbit: { place: "middle" }, move: { place: "floorfront" }, drop: { place: "floor" }, grow: { percent: 150 }, shrink: { percent: 50 }, dim: { percent: 0, seconds: 3 }, brighten: { percent: 100, seconds: 3 } },
+});
 
 /** Where a thing goes when it is sent to a place: it stays at its own height, lands when it is dropped, and rises only to a place up high. */
 export function cutoutThingPlace(world: CutoutWorld, place: Place, step: Step, move: Move): Place {

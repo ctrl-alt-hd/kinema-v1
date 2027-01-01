@@ -23,6 +23,7 @@
     "test:blender": "bash packages/runtime-blender/run-test.sh",
     "test:remotion": "tsx adapters/remotion/test/render.ts",
     "test:bloodshot": "tsx adapters/bloodshot/test/in-bloodshot.ts",
+    "plugin:build": "node scripts/build-plugin.js",
     "studio": "npm run -s playground:build && tsx packages/cli/src/bin.ts studio"
   },
   "devDependencies": {

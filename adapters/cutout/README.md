@@ -4,7 +4,8 @@ Flat drawings that stand in real space, like a pop-up book. Each one turns to fa
 camera can go all the way around, through the middle, down to the grass or straight up. Near drawings cover
 far ones, and far ones are smaller, because they really are further away.
 
-Kinema moves the camera. It does not make the drawings: bring your own, or have someone draw them.
+Kinema moves the camera. It does not make the drawings: bring your own, or have an AI draw them for you
+([how to ask](../../docs/make-a-world.md)).
 
 ## Try it
 

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kinema studio: 3D scene</title>
+  <script type="module" crossorigin src="./assets/scene-CicglFXU.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/transport-Bo6Serre.js">
+  <link rel="modulepreload" crossorigin href="./assets/scene-world-BbDl6N8I.js">
+  <link rel="stylesheet" crossorigin href="./assets/transport-BZ1IQh4m.css">
+</head>
+<body class="building studio">
+  <header>
+    <h1>Kinema studio</h1>
+    <p id="project" class="s-project"></p>
+  </header>
+
+  <main>
+    <section class="editor">
+      <div id="builder"></div>
+
+      <div id="extras">
+        <h2>4. Handy buttons</h2>
+        <div class="b-bar">
+          <button id="pick" type="button">＋ Pick a spot on my scene</button>
+          <button id="until" type="button">Wait until this moment</button>
+        </div>
+        <p id="hint" class="b-say" aria-live="polite"></p>
+
+        <div id="facing" hidden>
+          <h2>Which way things face</h2>
+          <div id="faces" class="b-fields"></div>
+        </div>
+
+        <div id="motion" hidden>
+          <h2>The movement your scene already has</h2>
+          <label class="b-field"><span>Play</span><select id="clip"></select></label>
+          <label class="b-together"><input id="again" type="checkbox"> Keep repeating it</label>
+        </div>
+
+        <h2>5. Keep it</h2>
+        <div class="b-bar">
+          <button id="save" type="button" class="s-save">Save a copy with the camera in it</button>
+        </div>
+        <p id="saved" class="b-say" aria-live="polite"></p>
+      </div>
+
+      <details id="scriptbox">
+        <summary>Show the script this makes</summary>
+        <textarea id="source" spellcheck="false" readonly aria-label="Kinema script"></textarea>
+      </details>
+    </section>
+
+    <section class="stage">
+      <div class="viewport" id="viewport"><canvas id="view" aria-label="Your 3D scene, seen through the camera"></canvas><div id="picker" hidden></div></div>
+      <div class="transport">
+        <button id="play" type="button">Play</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time">
+        <output id="time">0.0 / 0.0 s</output>
+      </div>
+      <p class="s-note">This is your own 3D scene, seen through the camera. Your file is never changed: Save writes a copy next to it, with the camera in it.</p>
+      <p id="lit" class="s-note" hidden>Your scene has no lights in it, so this preview adds a plain light. The light is not saved.</p>
+    </section>
+  </main>
+
+</body>
+</html>

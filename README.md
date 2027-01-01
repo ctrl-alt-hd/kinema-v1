@@ -51,6 +51,20 @@ It directs the camera, objects, lights and sound, with cues and gates, steps at 
 several scenes with transitions. Everyday moves too: fall, drop, slide, shake, bounce, wobble, grow,
 shrink.
 
+## Ask for a world
+
+In Claude Code, add Kinema once, then say what you want to see:
+
+```
+/plugin install kinema --marketplace ctrl-alt-hd/kinema-v1
+```
+
+> Make me a Kinema world: a small island with a lighthouse, a house and a boat. I want the camera to go all
+> the way around it, then up over the top.
+
+Claude draws it from every side and opens it in Kinema Studio, where you change the camera moves with
+buttons. Other AIs can do it too: see [docs/make-a-world.md](docs/make-a-world.md).
+
 ## Use it on your own video
 
 You already have a video made with code. Open it, add camera moves with buttons, save, and

@@ -5,6 +5,10 @@
   "description": "Minimal playground exercising the Kinema compiler and the Three.js player.",
   "license": "Apache-2.0",
   "type": "module",
+  "exports": {
+    "./builder": "./src/builder.ts",
+    "./cutout-world": "./src/cutout-world.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -24,6 +24,7 @@ export async function main(argv: string[]): Promise<number> {
       case "bake":     return cmdBake(rest);
       case "fmt":      return cmdFmt(rest);
       case "studio":   return await cmdStudio(rest);
+      case "world":    return await (await import("./world.js")).cmdWorld(rest);
       default:
         console.error(c.red(`Unknown command: ${command}`));
         console.error(`Run "kinema --help" for usage.`);
@@ -360,6 +361,7 @@ function printHelp(): void {
   console.log("Commands:");
   console.log("  validate <file>   Parse and compile; print diagnostics");
   console.log("  studio <folder>   Open your video or 3D scene and add camera moves with buttons");
+  console.log("  world <command>   Check, film and look at a world of cutout drawings (for AI assistants)");
   console.log("  compile  <file>   Emit the Intermediate Representation");
   console.log("  bake     <file>   Emit baked tracks: every frame's state, for engines without a runtime");
   console.log("  fmt      <file>   Format to canonical form");

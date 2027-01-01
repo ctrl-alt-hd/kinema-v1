@@ -24,7 +24,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build as esbuild } from "esbuild";
+import type { BuildOptions } from "esbuild";
 import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import { addKinema, readScene, writeScene } from "@kinema/adapter-gltf";
@@ -47,24 +47,34 @@ export function withCamera(html: string): string {
 }
 
 const bundles = new Map<string, Promise<string>>();
-const bundleOf = (entry: string, options: Parameters<typeof esbuild>[0]) => {
-  if (!bundles.has(entry)) bundles.set(entry, esbuild({
+async function bundle(name: string, entry: string, options: BuildOptions): Promise<string> {
+  // The add-on for Claude carries these scripts ready made, beside itself (scripts/build-plugin.js).
+  const ready = fileURLToPath(new URL(`./players/${name}.js`, import.meta.url));
+  if (existsSync(ready)) return readFileSync(ready, "utf8");
+  const { build } = await import("esbuild");
+  const result = await build({
     entryPoints: [fileURLToPath(new URL(entry, import.meta.url))],
     bundle: true, platform: "browser", target: "es2020", minify: true, write: false, logLevel: "silent", ...options,
-  }).then(r => r.outputFiles![0].text));
-  return bundles.get(entry)!;
+  });
+  return result.outputFiles![0].text;
+}
+const bundleOf = (name: string, entry: string, options: BuildOptions) => {
+  if (!bundles.has(name)) bundles.set(name, bundle(name, entry, options));
+  return bundles.get(name)!;
 };
 /** attach.ts and everything it needs, as one script that defines the global KinemaHtml. */
-export const bundleRuntime = () => bundleOf("./attach.ts", { format: "iife", globalName: "KinemaHtml" });
+export const bundleRuntime = () => bundleOf("html", "./attach.ts", { format: "iife", globalName: "KinemaHtml" });
 /** remotion.ts as a module that exports makeWrapper. React and Remotion come from the video's own project. */
-export const bundleRemotionRuntime = () => bundleOf("./remotion.ts", { format: "esm", external: ["react", "remotion"] });
+export const bundleRemotionRuntime = () => bundleOf("remotion", "./remotion.ts", { format: "esm", external: ["react", "remotion"] });
 
 /** The cutout world's page with everything it needs, as one script that defines the global KinemaCutout. */
-const bundleCutout = () => bundleOf("../../cutout/src/page.ts", { format: "iife", globalName: "KinemaCutout" });
+const bundleCutout = () => bundleOf("cutout", "../../cutout/src/page.ts", { format: "iife", globalName: "KinemaCutout" });
+/** The page that shows a cutout world from all sides (`kinema world look`), as one script that defines the global KinemaLook. */
+export const bundleLook = () => bundleOf("look", "../../cutout/src/look.ts", { format: "iife", globalName: "KinemaLook" });
 
 export type Kind = "html" | "remotion" | "scene" | "cutout";
 /** The picture files in a cutout world's art folder. */
-const artIn = (folder: string): string[] => existsSync(join(folder, "art")) ? readdirSync(join(folder, "art")).filter(f => statSync(join(folder, "art", f)).isFile()) : [];
+export const artIn = (folder: string): string[] => existsSync(join(folder, "art")) ? readdirSync(join(folder, "art")).filter(f => statSync(join(folder, "art", f)).isFile()) : [];
 /** What kind of video a folder holds (or, for a 3D scene, a file), or null when it is none of them. */
 export function kindOf(folder: string): Kind | null {
   if (existsSync(folder) && statSync(folder).isFile()) return /\.(glb|gltf)$/i.test(folder) ? "scene" : null;
@@ -258,7 +268,7 @@ export function removeCamera(folder: string): void {
   writeFileSync(index, withoutCamera(readFileSync(index, "utf8")));
 }
 
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
   ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
@@ -415,7 +425,8 @@ export async function startStudio(options: StudioOptions): Promise<Studio> {
   if (kind === "scene" && basename(target).includes(`${COPY}.`)) throw new Error("This file is a copy that Kinema saved, with the camera already in it. Open the original scene file instead.");
   // A scene is one file; what is served is the folder it is in, so a .gltf finds its pictures.
   const folder = kind === "scene" ? dirname(target) : target;
-  const ui = resolve(options.ui ?? fileURLToPath(new URL("../../../apps/playground/dist", import.meta.url)));
+  const pages = [new URL("./studio/", import.meta.url), new URL("../../../apps/playground/dist/", import.meta.url)].map(u => fileURLToPath(u));
+  const ui = resolve(options.ui ?? pages.find(p => existsSync(join(p, "cutout.html"))) ?? pages[1]);
   const page = kind === "scene" ? "scene.html" : kind === "cutout" ? "cutout.html" : "studio.html";
   if (!existsSync(join(ui, page))) throw new Error(`The studio page is not built yet (${ui}). Run: npm run playground:build`);
   // For Remotion the video is the page Remotion builds from the project; for HTML it is the folder itself.

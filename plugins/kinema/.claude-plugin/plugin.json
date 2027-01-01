@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "kinema",
+  "description": "Say what world you want. Claude draws it from every side, and you move the camera around it with buttons in Kinema Studio.",
+  "author": { "name": "ctrl-alt-hd", "url": "https://github.com/ctrl-alt-hd" },
+  "repository": "https://github.com/ctrl-alt-hd/kinema-v1",
+  "license": "Apache-2.0",
+  "keywords": ["video", "camera", "animation", "svg", "3d"]
+}

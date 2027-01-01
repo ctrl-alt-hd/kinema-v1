@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kinema studio: cutout world</title>
+  <script type="module" crossorigin src="./assets/cutout-CdbsmyJo.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/transport-Bo6Serre.js">
+  <link rel="modulepreload" crossorigin href="./assets/scene-world-BbDl6N8I.js">
+  <link rel="stylesheet" crossorigin href="./assets/transport-BZ1IQh4m.css">
+</head>
+<body class="building studio cutout">
+  <header>
+    <h1>Kinema studio</h1>
+    <p id="project" class="s-project"></p>
+  </header>
+
+  <main>
+    <section class="editor">
+      <div id="builder"></div>
+
+      <div id="extras">
+        <h2>4. Handy buttons</h2>
+        <div class="b-bar">
+          <button id="pick" type="button">＋ Pick a spot in my world</button>
+        </div>
+        <p id="hint" class="b-say" aria-live="polite"></p>
+
+        <h2>5. Keep it</h2>
+        <div class="b-bar">
+          <button id="save" type="button" class="s-save">Save my video</button>
+        </div>
+        <p id="saved" class="b-say" aria-live="polite"></p>
+      </div>
+
+      <details id="scriptbox">
+        <summary>Show the script this makes</summary>
+        <textarea id="source" spellcheck="false" readonly aria-label="Kinema script"></textarea>
+      </details>
+    </section>
+
+    <section class="stage">
+      <div class="viewport" id="viewport"><canvas id="view" aria-label="Your world, seen through the camera"></canvas><div id="picker" hidden></div></div>
+      <div class="transport">
+        <button id="play" type="button">Play</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time">
+        <output id="time">0.0 / 0.0 s</output>
+      </div>
+
+      <div id="world">
+        <h2>The map: where your drawings stand</h2>
+        <p class="s-note">This is your world from above. Drag a drawing to move it, or pick it and use the arrow buttons. The blue dot is the camera, and the line is the way it goes.</p>
+        <div class="b-bar">
+          <button id="undo" type="button">↶ Undo on the map</button>
+          <button id="closer" type="button">＋ Closer</button>
+          <button id="wider" type="button">－ Further away</button>
+          <button id="all" type="button">Show everything</button>
+        </div>
+        <div id="map"></div>
+        <p id="told" class="b-say" aria-live="polite"></p>
+        <label class="b-field"><span>Which drawing</span><select id="which"></select></label>
+        <div id="piece" class="b-fields"></div>
+
+        <h2>Add a drawing</h2>
+        <div id="shelf" class="m-shelf"></div>
+        <div class="b-bar"><label class="m-file">＋ Bring in a picture from my computer<input id="file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" multiple></label></div>
+        <details class="m-help">
+          <summary>How do I give a drawing more sides?</summary>
+          <p>One picture is enough for round things like trees and balloons. For a boat or a person, add more pictures with the side in the name:
+            <b>boat.svg</b> is the front, then <b>boat-right</b>, <b>boat-back</b>, <b>boat-left</b>, and between them <b>boat-frontright</b>, <b>boat-backright</b>, <b>boat-backleft</b>, <b>boat-frontleft</b>.
+            A missing side borrows the other side, mirrored. <b>boat-top</b> is seen from above, and <b>boat-below</b> from underneath. Add <b>-night</b> to any name for what glows in the dark.</p>
+        </details>
+
+        <h2>The sky and the ground</h2>
+        <div id="look" class="b-fields"></div>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>
