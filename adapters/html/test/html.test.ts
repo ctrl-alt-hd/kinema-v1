@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compile } from "@kinema/compiler";
@@ -351,4 +351,54 @@ test("3D scenes: the studio opens a scene file, never changes it, and saves a co
   } finally { await studio.close(); }
   // The saved copy is not something to open again.
   await assert.rejects(startStudio({ folder: sceneFiles(file).copy, ui, port: 0 }), /Open the original/);
+});
+
+test("cutout worlds: a folder with drawings opens, saves a page that renders, and keeps what is yours", async () => {
+  const { kindOf } = await import("../src/studio.js");
+  const folder = mkdtempSync(join(tmpdir(), "kinema-cutout-")), ui = mkdtempSync(join(tmpdir(), "kinema-ui-"));
+  writeFileSync(join(ui, "cutout.html"), "<p>cutout studio</p>");
+  mkdirSync(join(folder, "art"));
+  assert.equal(kindOf(folder), null);
+  writeFileSync(join(folder, "art", "tree.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"/>');
+  assert.equal(kindOf(folder), "cutout");
+
+  const studio = await startStudio({ folder, ui, port: 0 });
+  try {
+    const post = async (path: string, body: unknown) => (await fetch(studio.url + path, { method: "POST", headers: { origin: new URL(studio.url).origin, "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+    const project = async () => (await fetch(studio.url + "api/project")).json();
+    assert.equal(await (await fetch(studio.url)).text(), "<p>cutout studio</p>");
+    const first = await project();
+    assert.deepEqual([first.kind, first.files, first.problems, first.saved, first.world.pieces], ["cutout", ["tree.svg"], [], null, []]);
+
+    // A new drawing is put in the folder, and never over one that is there.
+    const data = Buffer.from("<svg/>").toString("base64");
+    assert.equal((await post("api/art", { name: "my cat.svg", data })).ok, true);
+    assert.match((await post("api/art", { name: "tree.svg", data })).message, /already is a drawing/);
+    for (const name of ["../world.svg", "a/b.svg", "run.js", ".svg"]) assert.equal((await post("api/art", { name, data })).ok, false, name);
+    assert.deepEqual((await project()).files, ["my cat.svg", "tree.svg"]);
+
+    const world = { ...first.world, width: 1080, height: 1920, pieces: [{ id: "tree1", label: "the tree", drawing: "tree", at: [0, 0, 0], height: 2, turn: 0, stands: "turns" }] };
+    const text = 'scene "s"\nanchor a at 0 1 8\nanchor b at 0 1 0\ncamera at a\ncamera look at b\norbit around b by 360 degrees for 4s\n';
+    assert.match((await post("api/save", { world: { ...world, pieces: [{ ...world.pieces[0], drawing: "gone" }] }, build: {}, spots: [], script: text })).message, /no drawing called gone/);
+    assert.equal((await post("api/save", { world, build: {}, spots: [], script: "nonsense" })).ok, false);
+    assert.equal(existsSync(join(folder, "index.html")), false);
+    const saved = await post("api/save", { world, build: { steps: [] }, spots: [], script: text });
+    assert.deepEqual(saved.files, ["world.json", "kinema/camera.kinema", "kinema/camera.json", "kinema/cutout.js", "index.html"]);
+    const index = join(folder, "index.html"), page = readFileSync(index, "utf8");
+    assert.match(page, /data-width="1080" data-height="1920" data-duration="4" style="width:1080px;height:1920px"/);
+    const script = readFileSync(join(folder, "kinema", "cutout.js"), "utf8");
+    assert.match(script, /tree\.svg":"data:image\/svg\+xml;base64,/);
+    assert.doesNotMatch(script, /my cat/);
+
+    // A title someone added to the page is still there after the next save.
+    writeFileSync(index, page.replace("  </div>", "    <h1>My island</h1>\n  </div>"));
+    await post("api/save", { world, build: { steps: [] }, spots: [], script: text.replace("4s", "6s") });
+    assert.match(readFileSync(index, "utf8"), /data-duration="6"[^]*<h1>My island<\/h1>/);
+    assert.deepEqual((await project()).world, world);
+
+    // A page that Kinema did not make is never written over.
+    writeFileSync(index, "<html>mine</html>");
+    assert.match((await post("api/save", { world, build: {}, spots: [], script: text })).message, /does not write over it/);
+    assert.equal(readFileSync(index, "utf8"), "<html>mine</html>");
+  } finally { await studio.close(); }
 });

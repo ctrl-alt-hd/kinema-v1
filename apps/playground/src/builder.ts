@@ -35,8 +35,8 @@ export interface World {
   lookAts?: Place[];
   /** Named points a script needs but nobody picks: where each thing starts, for a flat picture. */
   hidden?: Place[];
-  /** Where a thing goes when it is sent to a place, and what the camera goes around. For a flat picture: the point on the picture, not the camera's viewpoint of it. */
-  thingPlace?: (place: Place) => Place;
+  /** Where a thing goes when it is sent to a place, and what the camera goes around. For a flat picture: the point on the picture, not the camera's viewpoint of it. For cutouts: at the height the thing is at. */
+  thingPlace?: (place: Place, step: Step, move: Move) => Place;
   /** Where the camera starts in a new build, and what it looks at. */
   start: { cameraAt: string; lookAt: string };
   /** A flat picture: the camera can only go part of the way around it. */
@@ -98,6 +98,8 @@ export interface Step {
   degrees?: number;
   /** Degrees gained in height while going around sideways; negative goes down. */
   rise?: number;
+  /** What the camera turns to on the way to a place. Missing or empty: it keeps looking at the same thing. */
+  look?: string;
 }
 export interface Build { cameraAt: string; lookAt: string; steps: Step[] }
 
@@ -139,6 +141,9 @@ export function newStep(move: Move, id: number, world: World = WORLD): Step {
 
 export const emptyBuild = (world: World = WORLD): Build => ({ ...world.start, steps: [] });
 
+/** Whether the camera can turn to something else on the way. On a flat picture it looks straight ahead. */
+export const canLook = (move: Move, world: World = WORLD) => !world.flat && ["fly to", "rise to", "descend to", "cut"].includes(move.move);
+
 /** The statement a step writes, without "meanwhile". */
 export function lineOf(step: Step, move: Move, world: World = WORLD): string {
   return move.writes
@@ -159,7 +164,8 @@ export function lineOf(step: Step, move: Move, world: World = WORLD): string {
       }
     })
     // A spiral: height gained or lost on the way around.
-    .replace(/(?<= degrees)(?= )/, step.rise && !upright(step.direction) ? ` ${step.rise > 0 ? "rising" : "lowering"} ${Math.abs(step.rise)} degrees` : "");
+    .replace(/(?<= degrees)(?= )/, step.rise && !upright(step.direction) ? ` ${step.rise > 0 ? "rising" : "lowering"} ${Math.abs(step.rise)} degrees` : "")
+    .replace(/^.* to \S+/, to => (step.look && canLook(move, world) ? `${to} look at ${step.look}` : to));
 }
 
 /** Whether a step's place is a point in the picture or scene itself, and not somewhere for the camera to be. */
@@ -184,7 +190,7 @@ export function aim(build: Build, words: Words, world: World): Place | null {
 /** The point a thing travels to in this step, or the camera goes around, when the world gives those their own. */
 function thingPlaceOf(step: Step, move: Move, world: World): Place | null {
   const place = isSpot(move) && world.thingPlace ? world.places.find(p => p.id === step.place) : undefined;
-  return place ? world.thingPlace!(place) : null;
+  return place ? world.thingPlace!(place, step, move) : null;
 }
 
 export interface Written {
@@ -211,7 +217,7 @@ export function toScript(build: Build, words: Words, world: World = WORLD): Writ
   const looked = world.lookAts?.find(p => p.id === build.lookAt) ?? world.lookAts?.[0];
   if (looked) extra.set(looked.id, looked);
   for (const t of world.things) { const home = world.hidden?.find(p => p.id === t.home); if (home && things.has(t.id)) extra.set(home.id, home); }
-  for (const s of build.steps) { const to = blanksOf(find(s.move).writes).includes("place") ? thingPlaceOf(s, find(s.move), world) : null; if (to) extra.set(to.id, to); }
+  for (const s of build.steps) { const to = blanksOf(find(s.move).writes).includes("place") ? thingPlaceOf(s, find(s.move), world) : null; if (to && !world.places.some(p => p.id === to.id)) extra.set(to.id, to); }
   for (const p of extra.values()) out.push(`anchor ${p.id} at ${p.at.join(" ")}`);
   out.push("");
   for (const t of world.things) if (things.has(t.id)) out.push(`object ${t.id} at ${t.home}`);
@@ -251,6 +257,7 @@ export function sentenceOf(step: Step, move: Move, words: Words, world: World = 
   if (blanks.includes("sound")) parts.push(`: ${label(world.sounds, step.sound)}`);
   if (directionsOf(move.writes)) parts.push(` ${step.direction}`);
   if (blanks.includes("place")) parts.push(`${names ? "" : " to"} ${label(world.places, step.place)}`);
+  if (step.look && canLook(move, world)) parts.push(`, looking at ${label(world.places, step.look)}`);
   if (blanks.includes("percent")) parts.push(` to ${step.percent}%`);
   if (blanks.includes("speed")) parts.push(`, ${words.speeds.find(s => s.word === step.speed)!.label.toLowerCase()}`);
   if (blanks.includes("seconds")) parts.push(`, for ${step.seconds} second${step.seconds === 1 ? "" : "s"}`);

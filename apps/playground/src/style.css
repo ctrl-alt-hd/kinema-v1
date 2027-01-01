@@ -123,3 +123,31 @@ header { flex-wrap: wrap; gap: 10px 24px; }
 #extras button, #extras select { min-height: 40px; font-size: 15px; }
 .s-save { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; padding: 8px 18px; }
 .studio #source { height: 220px; }
+/* ---- cutout world: the map ---- */
+.cutout .viewport { max-height: 62vh; margin: 0 auto; }
+@media (min-width: 861px) { .cutout .stage { position: static; } }
+#world h2 { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); margin: 18px 0 8px; }
+#world button, #world select { min-height: 40px; font-size: 15px; }
+#world .b-field > span { min-width: 120px; }
+#world .b-field select { max-width: 100%; min-width: 0; }
+.m-map { display: block; width: 100%; height: 420px; margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; touch-action: none; }
+.m-piece { cursor: grab; }
+.m-piece:focus { outline: none; }
+.m-piece image { pointer-events: none; }
+.m-piece.lies image { pointer-events: auto; opacity: .75; }
+.m-ring { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.m-piece.lies .m-ring { fill: none; pointer-events: none; }
+.m-piece.on .m-ring, .m-piece:focus-visible .m-ring { stroke: #ff6a3d; stroke-width: 4px; }
+.m-front { stroke: #ff6a3d; stroke-width: 4px; vector-effect: non-scaling-stroke; }
+.m-route { pointer-events: none; }
+.m-path { fill: none; stroke: var(--accent); stroke-width: 2.5px; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
+.m-look { fill: var(--accent); opacity: .22; }
+.m-camera { fill: var(--accent); stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.m-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.m-shelf button { display: grid; justify-items: center; gap: 4px; padding: 8px 6px; }
+.m-shelf img { width: 64px; height: 56px; object-fit: contain; }
+.m-file { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; font-size: 15px; }
+.m-file input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; cursor: pointer; }
+.m-file:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.m-help { margin-top: 10px; color: var(--muted); max-width: 64ch; }
+.m-help summary { cursor: pointer; }

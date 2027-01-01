@@ -15,7 +15,8 @@
     "@kinema/runtime": "1.0.0-beta.1",
     "esbuild": "^0.25.0",
     "@kinema/parser": "1.0.0-beta.1",
-    "@kinema/adapter-gltf": "1.0.0-beta.1"
+    "@kinema/adapter-gltf": "1.0.0-beta.1",
+    "@kinema/adapter-cutout": "1.0.0-beta.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

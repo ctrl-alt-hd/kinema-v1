@@ -219,7 +219,8 @@ test("a structured script covering every statement renders to valid source", () 
         step({ do: "pull out", speed: "medium", seconds: 1, ease: "ease in" }),
         { do: "cut", meanwhile: false, to: "c", lookAt: "b" },
         { do: "hide", meanwhile: true, object: "prop" },
-        step({ do: "fly to", to: "a", speed: null, seconds: 2, ease: "snap" }),
+        step({ do: "fly to", to: "a", lookAt: null, speed: null, seconds: 2, ease: "snap" }),
+        step({ do: "descend to", to: "c", lookAt: "b", speed: "fast", seconds: null }),
         step({ do: "spin", meanwhile: true, object: "lid", speed: "fast", seconds: 2 }),
         step({ do: "brighten", light: "key", percent: 120, seconds: 1 }),
         step({ do: "fade", meanwhile: true, sound: "hum", percent: 0, seconds: 1 }),
@@ -238,7 +239,7 @@ test("a structured script covering every statement renders to valid source", () 
     { name: "two", world: null, transition: { type: "fade", seconds: 0.5 },
       anchors: [{ name: "a", x: 0, y: 2, z: 8 }, { name: "top", x: 0, y: 6, z: 8 }], objects: [], lights: [], sounds: [],
       camera: { fov: null, at: "a", lookAt: null }, noCuts: true,
-      timeline: [step({ do: "rise to", to: "top", speed: "slowly", seconds: null }), { do: "hold", seconds: 1 }] },
+      timeline: [step({ do: "rise to", to: "top", lookAt: null, speed: "slowly", seconds: null }), { do: "hold", seconds: 1 }] },
   ] };
   const res = call("kinema_compile", { structured: doc }).result.structuredContent;
   assert.deepEqual(res.diagnostics, [], res.script);

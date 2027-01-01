@@ -65,7 +65,8 @@ Rules:
   (in, at, to, for, fast, move, play, cue, fall, drop, slide, shake, grow, ...). No two declarations in a scene share a name.
 - Then: camera at <anchor>, then camera look at <anchor> (or: keep <anchor> centered).
   Optional: camera fov <degrees>, and no cuts, which forbids cut in that scene.
-  After the first move, re-aim only with: cut to <anchor> look at <anchor>.
+  After the first move, re-aim with: cut to <anchor> look at <anchor> (instant),
+  or fly to <anchor> look at <anchor> for <N>s (turns on the way).
 - Camera. Relative moves need a speed and a duration:
     push in <speed> for <N>s        pull out <speed> for <N>s
     orbit around <anchor> <speed> for <N>s

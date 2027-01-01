@@ -1,0 +1,27 @@
+# The camera turns to look at something else while it travels.
+scene "looking"
+
+anchor door at 0 1.6 8
+anchor lamp at 0 3 0
+anchor path at 2 1 4
+anchor balloon at 5 9 -4
+anchor roof at -3 7 2
+
+camera at door
+camera look at lamp
+
+fly to path look at balloon for 3s
+rise to roof look at lamp slowly linear
+descend to path medium
+pan left slowly for 1s
+descend to door look at path fast ease out
+
+scene "nothing to look at yet"
+
+anchor start at 0 1 5
+anchor end at 4 1 5
+anchor tree at 4 2 0
+
+camera at start
+
+fly to end look at tree for 2s

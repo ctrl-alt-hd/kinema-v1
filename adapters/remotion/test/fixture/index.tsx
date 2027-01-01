@@ -8,7 +8,7 @@ import { kinemaDurationInFrames, useKinema } from "../../src/index.js";
 import { KinemaThree } from "../../src/three.js";
 import { ARM, FPS, HEIGHT, SCRIPT, WIDTH } from "./script.js";
 
-const dot = (color: string) => <div style={{ width: 12, height: 12, margin: "-6px 0 0 -6px", borderRadius: 6, background: color }} />;
+const dot = (color: string, turned?: string) => <div style={{ width: 12, height: 12, margin: "-6px 0 0 -6px", borderRadius: 6, background: color, transform: turned }} />;
 const place = (at: readonly [number, number, number], turn = 0) =>
   ({ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", transformStyle: "preserve-3d", transform: cssPlace(at, turn) }) as const;
 
@@ -19,7 +19,9 @@ const Dom = () => {
   return (
     <AbsoluteFill style={{ background: "#000", perspective: css.perspective, overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", transformStyle: "preserve-3d", transform: css.transform }}>
+        {/* Two crossed discs: one of them is never seen edge-on, where a browser may draw too little of it. */}
         <div style={place([0, 1, 0])}>{dot("#f00")}</div>
+        <div style={place([0, 1, 0])}>{dot("#f00", "rotateY(90deg)")}</div>
         {crate.visible && crate.position ? (
           <div style={place(crate.position, crate.rotation)}>
             {dot("#0f0")}

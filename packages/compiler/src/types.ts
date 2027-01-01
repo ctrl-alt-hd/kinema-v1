@@ -71,6 +71,8 @@ export interface IRZoom extends IRCommon {
 export interface IRAbsolute extends IRCommon {
   type: "fly_to" | "rise_to" | "descend_to";
   target: string;
+  /** What the camera looks at when it arrives. It turns there on the way. */
+  lookAt?: string;
   speed?: Speed;
   rate?: number;
   unit: "m/s";

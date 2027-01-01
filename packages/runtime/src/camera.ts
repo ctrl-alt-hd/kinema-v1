@@ -91,8 +91,10 @@ export function advance(move: IRMove, from: State, anchors: Record<string, Vec3>
     case "fly_to":
     case "rise_to":
     case "descend_to": {
-      const to = anchors[move.target];
-      return { ...from, position: add(from.position, scale(sub(to, from.position), u)) };
+      const to = anchors[move.target], seen = from.lookAt ?? add(from.position, FORWARD);
+      return { ...from, position: add(from.position, scale(sub(to, from.position), u)),
+        // The point it looks at travels in a straight line too.
+        lookAt: move.lookAt ? add(seen, scale(sub(anchors[move.lookAt], seen), u)) : from.lookAt };
     }
 
     case "fall_to": {

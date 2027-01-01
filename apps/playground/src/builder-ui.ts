@@ -8,7 +8,7 @@
 import { compile } from "@kinema/compiler";
 import wordsJson from "../../../spec/everyday-words.json";
 import {
-  History, WORLD, aim, blanksOf, canBeTogether, degreesOf, directionsOf, emptyBuild, isSpot, newStep, reorder, search, sentenceOf, toScript as writeScript, turnTo, turnsOf,
+  History, WORLD, aim, blanksOf, canBeTogether, canLook, degreesOf, directionsOf, emptyBuild, isSpot, newStep, reorder, search, sentenceOf, toScript as writeScript, turnTo, turnsOf,
 } from "./builder.js";
 import type { Build, Choice, Move, Step, Words, World } from "./builder.js";
 
@@ -30,6 +30,7 @@ const PERCENT: Record<string, { min: number; max: number; step: number; what: st
 
 /** The compiler's objections a builder can run into, in plain words that say what to press. */
 const PLAIN: Record<string, string> = {
+  K006: "This step cannot work yet. It is already there, so nothing would move. Pick another place.",
   K016: "This step cannot work yet. Two moves of the same thing cannot happen at the same time. Untick “At the same time” on this step, or make the step before shorter.",
   K022: "This step cannot work yet. A fall has to go down. Pick a place that is lower than where it starts.",
   W005: "Heads up: the camera reaches the very top or bottom before the end, and gets no higher or lower than that.",
@@ -55,7 +56,7 @@ export interface Builder {
   build(): Build;
   /** Adds a step of a move by name, with any settings to start from. */
   add(move: string, settings?: Partial<Step>): void;
-  /** Draws again, after the world's places changed. */
+  /** Writes the script and draws again, after the world's places changed. */
   redraw(): void;
 }
 
@@ -170,6 +171,9 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     if (blanks.includes("place")) {
       fields.push(select(isSpot(move) ? world.places.filter(p => !p.turned) : world.places, step.place, move.move === "orbit" ? "Around" : "To", id => set("Changed the place.", s => { s.place = id; })));
     }
+    if (canLook(move, world)) {
+      fields.push(select([{ id: "", label: "the same thing as before" }, ...world.places.filter(p => p.id !== step.place)], step.look ?? "", "and look at", id => set("Changed what the camera looks at.", s => { s.look = id; })));
+    }
     if (blanks.includes("degrees")) {
       const group = el("div", { class: "b-choice" });
       group.setAttribute("role", "group");
@@ -257,10 +261,10 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     redo.disabled = !history.canRedo;
     clear.disabled = build.steps.length === 0;
     // Anything the compiler objects to is shown on the step it is about, in the compiler's own words.
-    const problems = new Map<number, string[]>();
+    const problems = new Map<number, string[]>(), elsewhere: string[] = [];
     for (const d of compile(written.script).diagnostics) {
       const index = written.lines.indexOf(d.line);
-      if (index < 0) continue;
+      if (index < 0) { if (d.severity === "error") elsewhere.push(d.message); continue; }
       // "Right to the top" is meant to stop at the top.
       if (d.code === "W005" && /^(up|down)$/.test(build.steps[index].direction)) continue;
       const text = PLAIN[d.code] ?? (d.severity === "error" ? `This step cannot work yet. ${d.message}` : `Heads up: ${d.message}`);
@@ -278,6 +282,8 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     const again = inStep && steps.children[inStep[0]] ? controls(steps.children[inStep[0]])[inStep[1]] : undefined;
     if (again && !(again as HTMLButtonElement).disabled) again.focus();
     if (build.steps.length === 0) steps.append(el("li", { class: "b-empty" }, "Nothing happens yet. Pick a button below to add the first step."));
+    // Never fail in silence, also when no step is to blame.
+    for (const text of elsewhere) steps.append(el("li", { class: "b-problem" }, `This cannot play yet. ${text}`));
   }
 
   function drawPalette(): void {
@@ -310,6 +316,6 @@ export function mountBuilder(root: HTMLElement, host: BuilderHost, world: World 
     script: () => written.script,
     build: () => history.current,
     add: (name, settings) => add(moveOf(name), settings),
-    redraw: () => { draw(); drawPalette(); },
+    redraw: () => { written = toScript(history.current, words); draw(); drawPalette(); },
   };
 }

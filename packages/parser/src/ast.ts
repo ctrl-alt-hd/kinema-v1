@@ -33,9 +33,9 @@ export type Statement =
   | { kind: "pan"; direction: "left" | "right"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "tilt"; direction: "up" | "down"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "zoom"; direction: "in" | "out"; speed: Speed; duration: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
-  | { kind: "fly_to"; target: string; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
-  | { kind: "rise_to"; target: string; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
-  | { kind: "descend_to"; target: string; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
+  | { kind: "fly_to"; target: string; lookAt?: string; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
+  | { kind: "rise_to"; target: string; lookAt?: string; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
+  | { kind: "descend_to"; target: string; lookAt?: string; speed?: Speed; duration?: number; ease: Ease; meanwhile?: boolean; line: number; column: number }
   | { kind: "transition"; type: "cut" | "fade"; duration?: number; line: number; column: number }
   | { kind: "object"; name: string; at?: string; line: number; column: number }
   | { kind: "light"; name: string; level?: number; line: number; column: number }

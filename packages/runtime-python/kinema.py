@@ -146,6 +146,8 @@ def _advance(move, state, points, u):
         end = max(FOV_MIN, min(FOV_MAX, fov + change))
         return (position, look_at, fov + (end - fov) * u)
     if kind in ("fly_to", "rise_to", "descend_to"):
+        if move.get("lookAt"):  # the point it looks at travels in a straight line too
+            look_at = _lerp3(look_at if look_at is not None else _add(position, FORWARD), points[move["lookAt"]], u)
         return (_lerp3(position, points[move["target"]], u), look_at, fov)
     if kind == "fall_to":
         # From rest under gravity: distance grows with the square of time.

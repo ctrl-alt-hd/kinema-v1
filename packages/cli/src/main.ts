@@ -389,6 +389,8 @@ async function cmdStudio(args: string[]): Promise<number> {
     console.log("with buttons, then Save.");
     console.log("  a folder with index.html, or a Remotion project: the moves are written into");
     console.log("    <folder>/kinema/ and play when you render the video the way you always do.");
+    console.log("  a folder with your drawings in a folder called art: place them around a world that the");
+    console.log("    camera can go all the way around. The video is written into that folder.");
     console.log("  a 3D scene file (.glb or .gltf): a copy with the camera in it is written next to it.");
     return positional.length === 1 || flags.has("help") || flags.has("h") ? 0 : 2;
   }

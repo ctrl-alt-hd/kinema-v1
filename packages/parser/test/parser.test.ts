@@ -37,23 +37,24 @@ test("parses every statement form", () => {
     "camera look at a", "keep a centered", "no cuts", "hold for 1s", "cut to a", "cut to a look at b",
     "push in fast for 2s", "pull out slowly for 1s linear", "orbit around a medium for 3s ease in",
     "pan left fast for 1s ease out", "tilt down slowly for 1s snap", "zoom in medium for 1s ease",
-    "fly to a fast", "rise to a for 2s linear", "descend to a slowly ease out",
+    "fly to a fast", "fly to a look at b slowly", "descend to a look at b for 2s ease in", "rise to a for 2s linear", "descend to a slowly ease out",
   ].join("\n");
   const { program, diagnostics } = parse(src);
   assert.deepEqual(diagnostics, []);
   assert.deepEqual(program.statements.map(s => s.kind), [
     "scene", "world", "anchor", "camera_fov", "camera_at", "camera_look_at", "keep_centered", "no_cuts",
-    "hold", "cut", "cut", "push_in", "pull_out", "orbit", "pan", "tilt", "zoom", "fly_to", "rise_to", "descend_to",
+    "hold", "cut", "cut", "push_in", "pull_out", "orbit", "pan", "tilt", "zoom", "fly_to", "fly_to", "descend_to", "rise_to", "descend_to",
   ]);
   const s = program.statements as any[];
   assert.deepEqual(s[2].position, [1, -2, 3.5]);
   assert.equal(s[10].lookAt, "b");
   assert.deepEqual(s.slice(11).map(m => m.ease), [
-    "smoothstep", "linear", "ease-in", "ease-out", "snap", "smoothstep", "smoothstep", "linear", "ease-out",
+    "smoothstep", "linear", "ease-in", "ease-out", "snap", "smoothstep", "smoothstep", "smoothstep", "ease-in", "linear", "ease-out",
   ]);
   assert.deepEqual([s[14].direction, s[15].direction, s[16].direction], ["left", "down", "in"]);
-  assert.deepEqual([s[17].speed, s[17].duration, s[18].speed, s[18].duration], ["fast", undefined, undefined, 2]);
-  assert.deepEqual([s[19].line, s[19].column], [20, 1]);
+  assert.deepEqual([s[17].speed, s[17].duration, s[20].speed, s[20].duration], ["fast", undefined, undefined, 2]);
+  assert.deepEqual([s[17].lookAt, s[18].lookAt, s[19].lookAt], [undefined, "b", "b"]);
+  assert.deepEqual([s[21].line, s[21].column], [22, 1]);
 });
 
 test("syntax diagnostics carry a K-code, a position and a message", () => {

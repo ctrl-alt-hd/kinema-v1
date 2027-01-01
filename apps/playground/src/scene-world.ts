@@ -16,13 +16,13 @@ export function sceneScale(radius: number): number {
   return Number((4 / radius).toPrecision(3));
 }
 
-/** Places around a scene whose corners, in Kinema meters, are `min` and `max`. */
-export function scenePlaces(min: V3, max: V3): Place[] {
+/** Places around a scene whose corners, in Kinema meters, are `min` and `max`, for a picture `aspect` times as wide as it is high. */
+export function scenePlaces(min: V3, max: V3, aspect = 16 / 9): Place[] {
   const c: V3 = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
   const r = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2;
-  // Far enough to see the whole scene with the starting lens (50 degrees up and down, on a 16:9 picture), with a little air.
+  // Far enough to see the whole scene with the starting lens (50 degrees up and down), with a little air.
   const half = Math.tan((25 * Math.PI) / 180), wide = Math.max(max[0] - min[0], max[2] - min[2]);
-  const d = (Math.max((max[1] - min[1]) / 2 / half, wide / 2 / (half * 16 / 9)) + wide / 2) * 1.1;
+  const d = (Math.max((max[1] - min[1]) / 2 / half, wide / 2 / (half * aspect)) + wide / 2) * 1.1;
   const at = (x: number, y: number, z: number): V3 => [c[0] + x, c[1] + y, c[2] + z].map(n => Math.round(n * 1000) / 1000) as V3;
   const low = min[1] - c[1] + 0.1 * r;
   return [

@@ -29,6 +29,8 @@ import { compile } from "@kinema/compiler";
 import { bake } from "@kinema/runtime";
 import { addKinema, readScene, writeScene } from "@kinema/adapter-gltf";
 import type { Facing, OwnMotion } from "@kinema/adapter-gltf";
+import { drawingsOf, emptyWorld, problemsOf } from "@kinema/adapter-cutout/world";
+import type { CutoutWorld } from "@kinema/adapter-cutout/world";
 import type { Diagnostic } from "@kinema/parser";
 import type { Layer, Thing } from "./attach.js";
 
@@ -57,11 +59,18 @@ export const bundleRuntime = () => bundleOf("./attach.ts", { format: "iife", glo
 /** remotion.ts as a module that exports makeWrapper. React and Remotion come from the video's own project. */
 export const bundleRemotionRuntime = () => bundleOf("./remotion.ts", { format: "esm", external: ["react", "remotion"] });
 
-export type Kind = "html" | "remotion" | "scene";
+/** The cutout world's page with everything it needs, as one script that defines the global KinemaCutout. */
+const bundleCutout = () => bundleOf("../../cutout/src/page.ts", { format: "iife", globalName: "KinemaCutout" });
+
+export type Kind = "html" | "remotion" | "scene" | "cutout";
+/** The picture files in a cutout world's art folder. */
+const artIn = (folder: string): string[] => existsSync(join(folder, "art")) ? readdirSync(join(folder, "art")).filter(f => statSync(join(folder, "art", f)).isFile()) : [];
 /** What kind of video a folder holds (or, for a 3D scene, a file), or null when it is none of them. */
 export function kindOf(folder: string): Kind | null {
   if (existsSync(folder) && statSync(folder).isFile()) return /\.(glb|gltf)$/i.test(folder) ? "scene" : null;
+  if (existsSync(join(folder, "world.json"))) return "cutout";
   if (existsSync(join(folder, "index.html"))) return "html";
+  if (Object.keys(drawingsOf(artIn(folder))).length > 0) return "cutout";
   const pkg = join(folder, "package.json");
   if (!existsSync(pkg)) return null;
   const { dependencies = {}, devDependencies = {} } = JSON.parse(readFileSync(pkg, "utf8"));
@@ -175,6 +184,65 @@ export function saveScene(file: string, camera: SceneCamera): SaveResult {
   writeFileSync(files.copy, writeScene(copy));
   const dir = dirname(file);
   return { ok: true, files: [files.script, files.notes, files.copy].map(f => relative(dir, f).split(sep).join("/")), switchedOn: true };
+}
+
+// ---- cutout worlds: drawings that stand in space --------------------------------
+
+export interface CutoutCamera { world: CutoutWorld; build: unknown; spots: unknown[]; script: string }
+const CUTOUT_TAG = "data-kinema-cutout";
+/** The world's page. It follows the HyperFrames convention, so it renders like any HyperFrames video. */
+const cutoutPage = () => `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A cutout world, filmed with Kinema</title>
+  <style>html, body { margin: 0; background: #000; } #world { position: relative; overflow: hidden; }</style>
+</head>
+<body>
+  <div id="world" data-composition-id="world" data-start="0" data-width="" data-height="" data-duration="" style="">
+    <!-- The world is drawn here. You can add your own titles and sound below; Kinema leaves them alone. -->
+  </div>
+  <script src="kinema/cutout.js" ${CUTOUT_TAG}></script>
+</body>
+</html>
+`;
+/** The page with the world's size and length in it, and everything else as it was. */
+function fitPage(html: string, { width, height }: CutoutWorld, duration: number): string {
+  const values: Record<string, string> = { "data-width": String(width), "data-height": String(height), "data-duration": String(duration), style: `width:${width}px;height:${height}px` };
+  return html.replace(/<div id="world"[^>]*>/, tag => Object.entries(values).reduce((t, [name, value]) => t.replace(new RegExp(` ${name}="[^"]*"`), ` ${name}="${value}"`), tag));
+}
+
+export async function saveCutout(folder: string, camera: CutoutCamera): Promise<SaveResult | { ok: false; message: string }> {
+  const { world } = camera, files = artIn(folder), drawings = drawingsOf(files);
+  const problems = problemsOf(world, drawings);
+  if (problems.length) return { ok: false, message: problems.join(" ") };
+  const result = compile(camera.script);
+  if (!result.ok) return { ok: false, diagnostics: result.diagnostics };
+  const index = join(folder, "index.html"), page = existsSync(index) ? readFileSync(index, "utf8") : cutoutPage();
+  if (!page.includes(CUTOUT_TAG)) return { ok: false, message: "This folder already has an index.html of its own, and Kinema does not write over it. Put the art folder in a new folder and open that." };
+  // Only the drawings that are used go into the video.
+  const used = new Set(world.pieces.flatMap(p => [...Object.values(drawings[p.drawing].views), ...Object.values(drawings[p.drawing].night)]));
+  const art = Object.fromEntries([...used].map(f => [f, `data:${TYPES[extname(f).toLowerCase()]};base64,${readFileSync(join(folder, "art", f)).toString("base64")}`]));
+  const dir = join(folder, "kinema");
+  const script = "// A cutout world and its camera moves, made with Kinema. The moves are in camera.kinema, the world in ../world.json.\n" +
+    `${await bundleCutout()}\nKinemaCutout.play(${JSON.stringify(world)}, ${JSON.stringify(result.ir)}, ${JSON.stringify(art)});\n`;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(folder, "world.json"), JSON.stringify(world, null, 2) + "\n");
+  writeFileSync(join(dir, "camera.kinema"), camera.script);
+  writeFileSync(join(dir, "camera.json"), JSON.stringify({ version: 1, build: camera.build, spots: camera.spots }, null, 2) + "\n");
+  writeFileSync(join(dir, "cutout.js"), script);
+  writeFileSync(index, fitPage(page, world, result.ir!.duration));
+  return { ok: true, files: ["world.json", "kinema/camera.kinema", "kinema/camera.json", "kinema/cutout.js", "index.html"], switchedOn: true };
+}
+
+/** Puts a new drawing in the art folder. It never replaces one. */
+function addArt(folder: string, name: string, data: string): { ok: boolean; message?: string } {
+  if (!/^[\w][\w -]*\.(svg|png|jpe?g|webp)$/i.test(name)) return { ok: false, message: `${name}: use a picture (svg, png, jpg or webp) with letters, digits, spaces and dashes in its name.` };
+  const file = join(folder, "art", name);
+  if (existsSync(file)) return { ok: false, message: `There already is a drawing called ${name}. Give the new one another name.` };
+  mkdirSync(join(folder, "art"), { recursive: true });
+  writeFileSync(file, Buffer.from(data, "base64"));
+  return { ok: true };
 }
 
 /** Takes the camera out of the video. The files in kinema/ stay, so it can be put back. */
@@ -331,7 +399,7 @@ async function bundleRemotion(folder: string): Promise<string> {
 }
 
 export interface StudioOptions {
-  /** The video's folder: it holds index.html, or it is a Remotion project. Or a 3D scene file, .glb or .gltf. */
+  /** The video's folder: it holds index.html, or it is a Remotion project, or it has drawings in a folder called art. Or a 3D scene file, .glb or .gltf. */
   folder: string;
   /** 0 picks a free port. */
   port?: number;
@@ -343,12 +411,12 @@ export interface Studio { url: string; close(): Promise<void> }
 export async function startStudio(options: StudioOptions): Promise<Studio> {
   const target = resolve(options.folder);
   const kind = kindOf(target);
-  if (!kind) throw new Error(`No index.html in ${target}, and it is not a Remotion project or a 3D scene. Give the folder of an HTML video or of a Remotion project, or a .glb or .gltf file.`);
+  if (!kind) throw new Error(`No index.html in ${target}, and it is not a Remotion project, a 3D scene or a cutout world. Give the folder of an HTML video or of a Remotion project, a folder with your drawings in a folder called art, or a .glb or .gltf file.`);
   if (kind === "scene" && basename(target).includes(`${COPY}.`)) throw new Error("This file is a copy that Kinema saved, with the camera already in it. Open the original scene file instead.");
   // A scene is one file; what is served is the folder it is in, so a .gltf finds its pictures.
   const folder = kind === "scene" ? dirname(target) : target;
   const ui = resolve(options.ui ?? fileURLToPath(new URL("../../../apps/playground/dist", import.meta.url)));
-  const page = kind === "scene" ? "scene.html" : "studio.html";
+  const page = kind === "scene" ? "scene.html" : kind === "cutout" ? "cutout.html" : "studio.html";
   if (!existsSync(join(ui, page))) throw new Error(`The studio page is not built yet (${ui}). Run: npm run playground:build`);
   // For Remotion the video is the page Remotion builds from the project; for HTML it is the folder itself.
   const video = kind === "remotion" ? await bundleRemotion(folder) : folder;
@@ -365,6 +433,16 @@ export async function startStudio(options: StudioOptions): Promise<Studio> {
         const files = sceneFiles(target);
         if (req.method === "GET" && path === "/api/project") return json(res, 200, { name: basename(target), kind, saved: existsSync(files.notes) ? JSON.parse(readFileSync(files.notes, "utf8")) : null, copy: basename(files.copy) });
         if (req.method === "POST" && path === "/api/save") return json(res, 200, saveScene(target, JSON.parse(await readBody(req))));
+        if (req.method === "POST") return json(res, 404, { ok: false });
+      }
+      if (kind === "cutout") {
+        const read = (file: string) => existsSync(join(folder, file)) ? JSON.parse(readFileSync(join(folder, file), "utf8")) : null;
+        if (req.method === "GET" && path === "/api/project") {
+          const world = read("world.json") ?? emptyWorld(), files = artIn(folder);
+          return json(res, 200, { name: basename(folder), kind, world, files, problems: problemsOf(world, drawingsOf(files)), saved: read("kinema/camera.json") });
+        }
+        if (req.method === "POST" && path === "/api/save") return json(res, 200, await saveCutout(folder, JSON.parse(await readBody(req))));
+        if (req.method === "POST" && path === "/api/art") { const { name, data } = JSON.parse(await readBody(req)); return json(res, 200, addArt(folder, String(name), String(data))); }
         if (req.method === "POST") return json(res, 404, { ok: false });
       }
       if (req.method === "GET" && path === "/api/project") {

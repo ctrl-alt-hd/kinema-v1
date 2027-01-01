@@ -396,6 +396,9 @@
             "target": {
               "type": "string"
             },
+            "lookAt": {
+              "type": "string"
+            },
             "speed": {
               "$ref": "#/$defs/speed"
             },
@@ -433,6 +436,9 @@
             "target": {
               "type": "string"
             },
+            "lookAt": {
+              "type": "string"
+            },
             "speed": {
               "$ref": "#/$defs/speed"
             },
@@ -468,6 +474,9 @@
               "const": "descend_to"
             },
             "target": {
+              "type": "string"
+            },
+            "lookAt": {
               "type": "string"
             },
             "speed": {

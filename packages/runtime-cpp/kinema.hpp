@@ -335,6 +335,8 @@ inline Pose advance(const Json& move, const Pose& from, const Points& points, do
     out.fov = from.fov + (end - from.fov) * u;
   } else if (kind == "fly_to" || kind == "rise_to" || kind == "descend_to") {
     out.position = lerp3(from.position, points.at(move.str("target")), u);
+    // The point it looks at travels in a straight line too.
+    if (move.has("lookAt")) out.lookAt = lerp3(from.lookAt ? *from.lookAt : add(from.position, FORWARD), points.at(move.str("lookAt")), u);
   } else if (kind == "fall_to") {
     // From rest under gravity: distance grows with the square of time.
     out.position = lerp3(from.position, points.at(move.str("target")), u * u);

@@ -88,9 +88,9 @@ zoom           = "zoom" ( "in" | "out" ) speed "for" duration [ ease ] ;
 
 absolute       = fly | rise | descend ;
 
-fly            = "fly" "to" ident ( speed | "for" duration ) [ ease ] ;
-rise           = "rise" "to" ident ( speed | "for" duration ) [ ease ] ;
-descend        = "descend" "to" ident ( speed | "for" duration ) [ ease ] ;
+fly            = "fly" "to" ident [ "look" "at" ident ] ( speed | "for" duration ) [ ease ] ;
+rise           = "rise" "to" ident [ "look" "at" ident ] ( speed | "for" duration ) [ ease ] ;
+descend        = "descend" "to" ident [ "look" "at" ident ] ( speed | "for" duration ) [ ease ] ;
 
 (* ---- object verb group ---- *)
 

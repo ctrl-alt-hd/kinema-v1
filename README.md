@@ -78,6 +78,18 @@ file, `my-scene.with-camera.glb`, and never changes the original. Open the copy 
 load it in Three.js: see [adapters/gltf](adapters/gltf/README.md#your-own-3d-scene). Or render it as
 a film with Bloodshot: see [adapters/bloodshot](adapters/bloodshot/README.md).
 
+**Flat drawings, but the camera goes all the way around.** Put drawings with a see-through background
+(`.svg` or `.png`) in a folder called `art`, and open the folder:
+
+```
+npm run studio -- examples/island
+```
+
+The drawings stand in real space, like a pop-up book. You place them on a map seen from above, by dragging
+or with arrow buttons. The camera can circle the whole world, go down between the drawings, look up
+from the grass or straight down from above, by day and by night: see
+[adapters/cutout](adapters/cutout/README.md).
+
 ## No big words needed
 
 Kinema is meant for people who say "go around it", "boing" or "nah, slower", not only for people who say
@@ -140,6 +152,7 @@ Put those numbers wherever your renderer wants them. What is built on it here:
 | Anything in Python | [packages/runtime-python](packages/runtime-python): one file, standard library only | Passes the runtime conformance check. Not yet used in a real project. |
 | Anything in C++ | [packages/runtime-cpp](packages/runtime-cpp): one C++17 header, standard library only | Passes the runtime conformance check (GCC, Clang). Not yet used in a real engine. |
 | Blender | [packages/runtime-blender](packages/runtime-blender) | Passes the runtime conformance check in Blender 5.3.1, without sound. |
+| Cutout worlds | [adapters/cutout](adapters/cutout): flat drawings standing in real space | Tested, also as a HyperFrames render. |
 | glTF 2.0 | [adapters/gltf](adapters/gltf) | Exporter. Output passes the Khronos validator. |
 | Bloodshot | [adapters/bloodshot](adapters/bloodshot): one command renders a script in a `.glb` as a finished film | Passes the runtime conformance check in Bloodshot 0.1.0 on Linux. Scene fades are drawn as cuts. |
 | Unity | [adapters/unity](adapters/unity) | Skeleton. Not compiled or run. |

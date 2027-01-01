@@ -66,7 +66,7 @@ test("start look-at is the last one declared before the first move", () => {
 
 test("every diagnostic code is reachable", () => {
   const cases: Record<string, [string, number][]> = {
-    K001: [[`${HEAD}camera look at nope\nhold for 1s`, 6], [`${HEAD}fly to nope fast`, 6], [`${HEAD}cut to a look at zip`, 6],
+    K001: [[`${HEAD}camera look at nope\nhold for 1s`, 6], [`${HEAD}fly to nope fast`, 6], [`${HEAD}fly to b look at nope fast`, 6], [`${HEAD}cut to a look at zip`, 6],
            [`${LOOK}orbit around zap slowly for 1s`, 7], ['scene "t"\ncamera at nope\nhold for 1s', 2]],
     K002: [[`${HEAD}no cuts\ncut to b`, 7], [`${HEAD}cut to b\nhold for 1s\nno cuts`, 6]],
     K003: [['scene "t"\nanchor a at 0 0 0\nhold for 1s', 1]],

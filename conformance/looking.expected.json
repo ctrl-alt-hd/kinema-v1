@@ -1,0 +1,160 @@
+{
+  "language": "kinema",
+  "spec": "1.0.0",
+  "duration": 32.442876,
+  "scenes": [
+    {
+      "name": "looking",
+      "start": 0,
+      "end": 30.442876,
+      "duration": 30.442876,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "door": [
+          0,
+          1.6,
+          8
+        ],
+        "lamp": [
+          0,
+          3,
+          0
+        ],
+        "path": [
+          2,
+          1,
+          4
+        ],
+        "balloon": [
+          5,
+          9,
+          -4
+        ],
+        "roof": [
+          -3,
+          7,
+          2
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "door",
+          "lookAt": "lamp"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "fly_to",
+            "target": "path",
+            "lookAt": "balloon",
+            "unit": "m/s",
+            "duration": 3,
+            "ease": "smoothstep",
+            "start": 0,
+            "end": 3
+          },
+          {
+            "id": "m2",
+            "type": "rise_to",
+            "target": "roof",
+            "lookAt": "lamp",
+            "speed": "slowly",
+            "rate": 0.5,
+            "unit": "m/s",
+            "duration": 16.124515,
+            "ease": "linear",
+            "start": 3,
+            "end": 19.124515
+          },
+          {
+            "id": "m3",
+            "type": "descend_to",
+            "target": "path",
+            "speed": "medium",
+            "rate": 1,
+            "unit": "m/s",
+            "duration": 8.062258,
+            "ease": "smoothstep",
+            "start": 19.124515,
+            "end": 27.186773
+          },
+          {
+            "id": "m4",
+            "type": "pan",
+            "direction": "left",
+            "speed": "slowly",
+            "rate": 7.5,
+            "unit": "deg/s",
+            "duration": 1,
+            "ease": "smoothstep",
+            "start": 27.186773,
+            "end": 28.186773
+          },
+          {
+            "id": "m5",
+            "type": "descend_to",
+            "target": "door",
+            "lookAt": "path",
+            "speed": "fast",
+            "rate": 2,
+            "unit": "m/s",
+            "duration": 2.256103,
+            "ease": "ease-out",
+            "start": 28.186773,
+            "end": 30.442876
+          }
+        ]
+      }
+    },
+    {
+      "name": "nothing to look at yet",
+      "start": 30.442876,
+      "end": 32.442876,
+      "duration": 2,
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "anchors": {
+        "start": [
+          0,
+          1,
+          5
+        ],
+        "end": [
+          4,
+          1,
+          5
+        ],
+        "tree": [
+          4,
+          2,
+          0
+        ]
+      },
+      "camera": {
+        "fov": 50,
+        "start": {
+          "position": "start"
+        },
+        "moves": [
+          {
+            "id": "m1",
+            "type": "fly_to",
+            "target": "end",
+            "lookAt": "tree",
+            "unit": "m/s",
+            "duration": 2,
+            "ease": "smoothstep",
+            "start": 0,
+            "end": 2
+          }
+        ]
+      }
+    }
+  ]
+}

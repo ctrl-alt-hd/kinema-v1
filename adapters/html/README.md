@@ -17,6 +17,7 @@ opens two kinds of video today: **HTML videos** (HyperFrames projects) and **Rem
   left corner" sends its middle to that point of the picture.
 - **3D** scenes: the same studio opens a `.glb` or `.gltf` file. See
   [adapters/gltf](../gltf/README.md#your-own-3d-scene).
+- **All the way around with flat drawings**: a cutout world. See [adapters/cutout](../cutout/README.md).
 
 It is the same Kinema script, the same compiler and the same sampler as everywhere else. The
 picture lies on the plane z = 0 and is 2 meters tall. Unless a script turns the camera, it looks at

@@ -7,8 +7,8 @@ or runtime; nothing here requires code from this repository.
 
 | | Files | Count |
 |---|---|---|
-| compiler | `conformance/*.kinema` with `.expected.json` (IR) or `.expected-errors.json` | 41 |
-| runtime | `conformance/baked/*.baked.json`: eight scripts sampled at 10 fps | 8 |
+| compiler | `conformance/*.kinema` with `.expected.json` (IR) or `.expected-errors.json` | 42 |
+| runtime | `conformance/baked/*.baked.json`: nine scripts sampled at 10 fps | 9 |
 
 **The language is a beta.** Its suite can still change. A claim against it names the commit of this
 repository it was checked at, and lapses when the suite changes until it is checked again.

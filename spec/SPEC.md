@@ -99,7 +99,8 @@ after its `scene` line (K020 otherwise):
 | `no cuts` | The scene may not contain a `cut` statement (K002). Scene transitions are not cuts. |
 
 A statement that names an anchor the scene does not declare is an error (K001). To re-aim the camera after
-the first move, use `cut to <anchor> look at <anchor>`: an instant re-aim is a cut.
+the first move, use `cut to <anchor> look at <anchor>` for an instant re-aim, or `fly to <anchor> look at
+<anchor>` to turn on the way.
 
 ## 6. Subjects
 
@@ -218,7 +219,7 @@ heading `h = atan2(x, z)` and height angle `e` from the anchor is, at eased prog
 
 | Statement | Meaning |
 |---|---|
-| `fly to <anchor> (<speed> \| for <N>s) [ease]` | Straight line to the anchor. |
+| `fly to <anchor> [look at <anchor>] (<speed> \| for <N>s) [ease]` | Straight line to the anchor. With `look at`, the point the camera looks at moves in a straight line, at the same eased progress, from where it is to that anchor. |
 | `rise to <anchor> …`, `descend to <anchor> …` | Compile like `fly to`. The word tells the reader the move is upward or downward. |
 
 **Holds and cuts:**

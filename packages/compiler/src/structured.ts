@@ -78,7 +78,7 @@ export function renderStructured(doc: unknown): string {
           break;
         }
         case "pan": case "tilt": case "zoom": lines.push(`${lead}${s.do} ${s.direction}${pace(s, w)}${tail(s, w)}`); break;
-        case "fly to": case "rise to": case "descend to": lines.push(`${lead}${s.do} ${id(s.to, `${w}/to`)}${pace(s, w)}${tail(s, w)}`); break;
+        case "fly to": case "rise to": case "descend to": lines.push(`${lead}${s.do} ${id(s.to, `${w}/to`)}${s.lookAt !== null ? ` look at ${id(s.lookAt, `${w}/lookAt`)}` : ""}${pace(s, w)}${tail(s, w)}`); break;
         case "move": lines.push(`${lead}move ${id(s.object, `${w}/object`)} to ${id(s.to, `${w}/to`)}${pace(s, w)}${tail(s, w)}`); break;
         case "spin": lines.push(`${lead}spin ${id(s.object, `${w}/object`)}${pace(s, w)}${tail(s, w)}`); break;
         case "fall to": lines.push(`${lead}fall to ${id(s.to, `${w}/to`)}${pace(s, w)}`); break;

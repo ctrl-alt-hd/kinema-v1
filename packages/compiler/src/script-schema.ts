@@ -629,6 +629,7 @@ export const scriptSchema: Record<string, any> = {
                     "do",
                     "meanwhile",
                     "to",
+                    "lookAt",
                     "speed",
                     "seconds",
                     "ease"
@@ -647,6 +648,17 @@ export const scriptSchema: Record<string, any> = {
                     },
                     "to": {
                       "type": "string"
+                    },
+                    "lookAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What the camera looks at when it arrives; it turns there on the way. null: what it looks at now."
                     },
                     "speed": {
                       "anyOf": [

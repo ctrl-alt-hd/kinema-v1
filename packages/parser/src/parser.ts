@@ -310,17 +310,19 @@ class Parser {
     return { kind: "hold", duration: dur, line: t.line, column: t.column };
   }
 
+  /** "look at <anchor>" at the end of a place to go to. */
+  private tryParseLookAt(): string | undefined {
+    if (!this.check(TokenType.Look)) return undefined;
+    this.advance();
+    this.expect(TokenType.At, 'Expected "at" after "look".');
+    return this.expectIdent('Expected anchor name after "look at".').value;
+  }
+
   private parseCut(): Statement {
     const t = this.advance();
     this.expect(TokenType.To, 'Expected "to".');
     const target = this.expectIdent('Expected anchor name after "cut to".');
-    let lookAt: string | undefined;
-    if (this.check(TokenType.Look)) {
-      this.advance();
-      this.expect(TokenType.At, 'Expected "at" after "look".');
-      const la = this.expectIdent('Expected anchor name after "look at".');
-      lookAt = la.value;
-    }
+    const lookAt = this.tryParseLookAt();
     // K010 — cut cannot take duration or speed
     const extra = this.peek();
     if (extra.type === TokenType.For ||
@@ -433,6 +435,7 @@ class Parser {
     const t = this.advance();
     this.expect(TokenType.To, 'Expected "to".');
     const target = this.expectIdent('Expected anchor name after "' + t.value + ' to".');
+    const lookAt = this.tryParseLookAt();
 
     let speed: Speed | undefined;
     let duration: number | undefined;
@@ -452,7 +455,7 @@ class Parser {
         `Add a speed ("slowly", "medium", "fast") or a duration ("for 3s").`);
     }
 
-    return { kind, target: target.value, speed, duration, ease, line: t.line, column: t.column };
+    return { kind, target: target.value, ...(lookAt ? { lookAt } : {}), speed, duration, ease, line: t.line, column: t.column };
   }
 
   // --- Helpers ---

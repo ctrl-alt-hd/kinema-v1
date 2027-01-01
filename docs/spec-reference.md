@@ -39,6 +39,7 @@ One statement per line. `#` starts a comment. Setup comes first, then actions in
 | `tilt up\|down <speed> for <N>s` | Turns the view up or down; the camera stays in place. |
 | `zoom in\|out <speed> for <N>s` | Narrows or widens the field of view. |
 | `fly to <anchor> <speed>` or `… for <N>s` | Straight line to the anchor. |
+| `fly to <anchor> look at <anchor> …` | The same, and the camera turns to look at the second anchor on the way. |
 | `rise to <anchor> …`, `descend to <anchor> …` | Same as `fly to`; reads better for vertical moves. |
 | `cut to <anchor> [look at <anchor>]` | Instant jump. Takes no duration. |
 | `fall to <anchor>` or `… for <N>s` | The camera falls to a lower anchor under gravity. No speed, no ease. |

@@ -1,0 +1,21 @@
+{
+  "name": "@kinema/adapter-cutout",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "description": "Kinema for cutout worlds: flat drawings standing in real space, so the camera can go all the way around them.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./world": "./src/world.ts"
+  },
+  "dependencies": {
+    "@kinema/compiler": "1.0.0-beta.1",
+    "@kinema/runtime-three": "1.0.0-beta.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
+  }
+}

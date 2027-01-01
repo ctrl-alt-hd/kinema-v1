@@ -200,6 +200,7 @@ export function resolveCamera(
 
   // Absolute moves: fly / rise / descend
   if (anchors[s.target] === undefined) { diagnostics.push(unknownAnchor(s.target, s)); return null; }
+  if (s.lookAt !== undefined && anchors[s.lookAt] === undefined) { diagnostics.push(unknownAnchor(s.lookAt, s)); return null; }
   if (s.speed !== undefined && s.duration !== undefined) {
     diagnostics.push(err("K007", s.line, s.column,
       `An absolute move takes either a speed or "for <duration>", not both.`,
@@ -230,10 +231,12 @@ export function resolveCamera(
     return null;
   }
   st.position = [...target] as Vec3;
+  if (s.lookAt) st.lookAt = [...anchors[s.lookAt]] as Vec3;
   const move: IRAbsolute = {
     id: nextId(),
     type: s.kind,
     target: s.target,
+    ...(s.lookAt ? { lookAt: s.lookAt } : {}),
     ...(speed ? { speed } : {}),
     ...(rate !== undefined ? { rate } : {}),
     unit: "m/s",

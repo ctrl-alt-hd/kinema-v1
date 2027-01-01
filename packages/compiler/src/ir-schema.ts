@@ -397,6 +397,9 @@ export const irSchema: Record<string, any> = {
             "target": {
               "type": "string"
             },
+            "lookAt": {
+              "type": "string"
+            },
             "speed": {
               "$ref": "#/$defs/speed"
             },
@@ -434,6 +437,9 @@ export const irSchema: Record<string, any> = {
             "target": {
               "type": "string"
             },
+            "lookAt": {
+              "type": "string"
+            },
             "speed": {
               "$ref": "#/$defs/speed"
             },
@@ -469,6 +475,9 @@ export const irSchema: Record<string, any> = {
               "const": "descend_to"
             },
             "target": {
+              "type": "string"
+            },
+            "lookAt": {
               "type": "string"
             },
             "speed": {
