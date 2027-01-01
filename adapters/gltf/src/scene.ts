@@ -81,11 +81,47 @@ export function thingPose(rest: Pose, sample: { position: readonly number[] | nu
   };
 }
 
-/** Whether Kinema can move a node: it must sit at the top of the scene, be written as position, rotation and size, and not be animated already. */
-export function movable(json: Record<string, any>, node: number): boolean {
-  const roots: number[] = json.scenes?.[json.scene ?? 0]?.nodes ?? [];
-  if (!roots.includes(node) || json.nodes[node].matrix) return false;
-  return !(json.animations ?? []).some((a: any) => a.channels.some((c: any) => c.target.node === node));
+/** Something in a scene that Kinema can move. */
+export interface Movable {
+  /** The node it is known by. */
+  node: number;
+  name?: string;
+  /** Where it stands before Kinema moves it. */
+  rest: Pose;
+  /**
+   * The top-level nodes that move together, when they are moved by a new node above them. A character
+   * needs that (its skeleton carries its shape, and may stand beside it in the file), and so does
+   * anything that is animated already or is placed with a matrix. Not set: the node itself is moved.
+   */
+  held?: number[];
+}
+
+/** What Kinema can move: the top-level nodes of the scene, with each character and its skeleton as one. */
+export function movables(json: Record<string, any>): Movable[] {
+  const roots: number[] = json.scenes?.[json.scene ?? 0]?.nodes ?? [], group = new Map<number, number[]>(), rootOf = new Map<number, number>();
+  const skinned: number[] = [];
+  const visit = (node: number, root: number) => {
+    rootOf.set(node, root);
+    if (json.nodes[node].skin !== undefined) skinned.push(node);
+    for (const child of json.nodes[node].children ?? []) visit(child, root);
+  };
+  for (const root of roots) { group.set(root, [root]); visit(root, root); }
+  for (const node of skinned) for (const joint of json.skins[json.nodes[node].skin].joints) {
+    const a = group.get(rootOf.get(node)!)!, b = group.get(rootOf.get(joint) ?? rootOf.get(node)!)!;
+    if (a === b) continue;
+    a.push(...b);
+    for (const root of b) group.set(root, a);
+  }
+  const animated = new Set((json.animations ?? []).flatMap((a: any) => a.channels.map((c: any) => c.target.node)));
+  return [...new Set(group.values())].map(held => {
+    held.sort((a, b) => roots.indexOf(a) - roots.indexOf(b));
+    const body = skinned.find(n => held.includes(rootOf.get(n)!)), node = held.find(r => json.nodes[r].skin !== undefined) ?? held[0];
+    const name = json.nodes[body ?? node].name?.trim() || undefined;
+    if (held.length === 1 && !json.nodes[node].matrix && !animated.has(node)) return { node, name, rest: poseOf(json.nodes[node]) };
+    // A skinned node's own place means nothing in glTF: the character stands where its skeleton does.
+    const stands = json.nodes[held.find(r => json.nodes[r].skin === undefined) ?? node];
+    return { node, name, held, rest: poseOf({ translation: stands.matrix?.slice(12, 15) ?? stands.translation }) };
+  });
 }
 
 export interface AddOptions {
@@ -104,7 +140,20 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
   const json: Record<string, any> = JSON.parse(JSON.stringify(scene.json));
   if (!json.scenes?.length) throw new Error("Kinema: this file has no scene in it.");
   if ((json.nodes ?? []).some((n: any) => n.name === CAMERA_NAME)) throw new Error("Kinema: this file already has a Kinema camera. Open the original file instead.");
-  for (const [name, node] of Object.entries(things)) if (!movable(json, node)) throw new Error(`Kinema: "${name}" cannot be moved in this file.`);
+  const targets = new Map<string, { node: number; rest: Pose }>();
+  for (const [name, node] of Object.entries(things)) {
+    const found = movables(scene.json).find(m => m.node === node);
+    if (!found) throw new Error(`Kinema: "${name}" cannot be moved in this file.`);
+    const { rest, held } = found;
+    if (!held) { targets.set(name, { node, rest }); continue; }
+    if (!baked.scenes.some(s => name in s.objects)) continue;
+    // The new node stands where the thing stands. A second one under it takes that place away again, so nothing shifts.
+    const back = json.nodes.push({ name: `${name} held`, translation: rest.translation.map(v => 0 - v), children: held }) - 1;
+    const holder = json.nodes.push({ name: `${name} moved`, translation: rest.translation, children: [back] }) - 1;
+    const top: number[] = json.scenes[json.scene ?? 0].nodes;
+    json.scenes[json.scene ?? 0].nodes = top.flatMap(n => n === held[0] ? [holder] : held.includes(n) ? [] : [n]);
+    targets.set(name, { node: holder, rest });
+  }
 
   // The camera's path in the scene's own units; things are handled below, from Kinema meters.
   const inScene = (v: readonly number[]): V3 => [v[0] / scale, v[1] / scale, v[2] / scale];
@@ -126,9 +175,10 @@ export function addKinema(scene: SceneFile, baked: Baked, options: AddOptions): 
     const from = channel.target.node as number | undefined;
     if (from === undefined || from === 0) { channels.push(channel); continue; }
     const name = extra.nodes[from].name as string;
-    if (!(name in things)) continue;
-    nodeOf.set(from, things[name]);
-    const rest = poseOf(json.nodes[things[name]]);
+    const target = targets.get(name);
+    if (!target) continue;
+    nodeOf.set(from, target.node);
+    const { rest } = target;
     const out = extra.animations[0].samplers[channel.sampler].output;
     if (channel.target.path === "translation") {
       const v = floats(out, 3);

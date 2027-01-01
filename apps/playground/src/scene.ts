@@ -7,7 +7,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { compile } from "@kinema/compiler";
 import { createSampler } from "@kinema/runtime-three";
 import type { Sampler } from "@kinema/runtime-three";
-import { movable, poseOf, thingPose } from "@kinema/adapter-gltf";
+import { movables, thingPose } from "@kinema/adapter-gltf";
 import type { Pose } from "@kinema/adapter-gltf";
 import { emptyBuild } from "./builder.js";
 import type { Build, Place, Thing, World } from "./builder.js";
@@ -54,19 +54,30 @@ async function start(): Promise<void> {
   const meters = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z].map(n => Math.round(n * scale * 1000) / 1000) as [number, number, number];
   const places: Place[] = scenePlaces(meters(box.min), meters(box.max));
 
-  // Things Kinema can move: the scene's top-level parts.
+  // Things Kinema can move: the scene's top-level parts, and characters with their skeleton.
   const things: Thing[] = [], nodes: Record<string, number> = {};
   const parts = new Map<string, { object: THREE.Object3D; rest: Pose }>();
-  for (const node of json.scenes?.[json.scene ?? 0]?.nodes ?? []) {
-    const object: THREE.Object3D = await gltf.parser.getDependency("node", node);
-    const bounds = new THREE.Box3().setFromObject(object);
-    if (object.parent !== gltf.scene || bounds.isEmpty() || !movable(gltf.parser.json, node) || things.length >= 24) continue;
-    const id = `thing${node}`, name = json.nodes![node].name?.trim() || `part ${things.length + 1}`;
+  for (const { node, name: given, rest, held } of movables(gltf.parser.json)) {
+    const objects: THREE.Object3D[] = await Promise.all((held ?? [node]).map(n => gltf.parser.getDependency("node", n)));
+    const bounds = new THREE.Box3();
+    for (const o of objects) bounds.expandByObject(o);
+    if (objects.some(o => o.parent !== gltf.scene) || bounds.isEmpty() || things.length >= 24) continue;
+    let object = objects[0];
+    if (held) {
+      // As in the saved copy: one node that moves, and one that keeps everything in its place under it.
+      object = new THREE.Group();
+      const back = new THREE.Group();
+      object.position.fromArray(rest.translation);
+      back.position.copy(object.position).negate();
+      gltf.scene.add(object.add(back.add(...objects)));
+      object.updateMatrixWorld(true);
+    }
+    const id = `thing${node}`, name = given ?? `part ${things.length + 1}`;
     things.push({ id, label: name, home: `home${node}` });
     places.push({ id: `at${node}`, label: `${name} (its middle)`, at: meters(bounds.getCenter(new THREE.Vector3())) },
       { id: `home${node}`, label: `where ${name} stands`, at: meters(object.position) });
     nodes[id] = node;
-    parts.set(id, { object, rest: poseOf(json.nodes![node]) });
+    parts.set(id, { object, rest });
   }
   const spots: Place[] = project.saved?.spots ?? [];
   places.push(...spots);
@@ -82,7 +93,10 @@ async function start(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(50, ASPECT, 0.05 / scale, 100000 / scale);
   const mixer = new THREE.AnimationMixer(gltf.scene);
   // The scene's own animations all run, once, and then hold: that is how the saved copy plays them.
+  // Where two of them move the same part, the first one counts.
+  const taken = new Set<string>();
   for (const clip of gltf.animations) {
+    clip.tracks = clip.tracks.filter(t => !taken.has(t.name) && taken.add(t.name));
     const action = mixer.clipAction(clip);
     action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;

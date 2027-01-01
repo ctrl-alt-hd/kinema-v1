@@ -72,8 +72,10 @@ mixer.clipAction(gltf.animations.find(a => a.name === "Kinema")).play();
 // each frame: mixer.update(delta); renderer.render(gltf.scene, camera);
 ```
 
-What can be moved: parts at the top level of the scene that are not already animated. Their own
-tilt and shape are kept: a spin turns a part about the vertical axis on top of the rotation it
+What can be moved: parts at the top level of the scene, and characters, each together with its
+skeleton. A character, a part that is animated already, or one placed with a matrix is put under a new
+node that moves it, so it keeps walking while it travels. Where a file has several animations of the
+same part (look around, walk, run), the first one plays, once. A part's own tilt and shape are kept: a spin turns a part about the vertical axis on top of the rotation it
 has, and a size change multiplies the size it has.
 
 Scenes come in every size, and Kinema's speeds are in meters. The studio measures a scene that is

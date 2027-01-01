@@ -6,7 +6,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import validator from "gltf-validator";
 import { compile } from "@kinema/compiler";
 import { bake, createSampler } from "@kinema/runtime";
-import { addKinema, movable, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "../src/index.js";
+import { addKinema, movables, poseOf, readScene, thingPose, writeScene, CAMERA_NAME } from "../src/index.js";
 import { demoScene } from "./fixture.js";
 
 const SCRIPT = `scene "room"
@@ -48,7 +48,8 @@ test("a .glb is read and written back byte for byte in meaning", () => {
 
 test("which parts of a scene Kinema can move", () => {
   const { json } = demoScene();
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(n => movable(json, n)), [true, true, true, true, false, false]); // Arm is inside Robot; Fan has its own animation
+  // Arm is inside Robot. Fan has its own animation, so it is moved from above.
+  assert.deepEqual(movables(json).map(m => [m.node, m.held]), [[0, undefined], [1, undefined], [2, undefined], [3, undefined], [5, [5]]]);
 });
 
 for (const glb of [true, false]) {
@@ -103,6 +104,63 @@ for (const glb of [true, false]) {
     mixer.setTime(ir.duration - 0.001);
     near(gltf.scene.getObjectByName("Lamp").scale.toArray(), [0.4, 1.2, 0.4], 1e-2, "lamp grown");
     near(gltf.scene.getObjectByName("Lamp").position.toArray(), [-1, 2.5, 0.5], 1e-2, "lamp on the shelf");
+  });
+}
+
+/** Two boxes on a skeleton of two joints that swings by itself. `beside`: the skeleton stands beside the shape in the file, not above it. */
+function character(beside: boolean): any {
+  const points = [-0.2, 0, 0, 0.2, 0, 0, 0, 1, 0, -0.2, 1, 0, 0.2, 1, 0, 0, 2, 0];
+  const floats = new Float32Array([...points, ...Array.from({ length: 6 }, () => [1, 0, 0, 0]).flat(),
+    ...[0, 1].flatMap(j => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -j, 0, 1]), 0, 1, 0, 0, 0, 1, 0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+  const joints = new Uint8Array([0, 0, 0, 1, 1, 1].flatMap(j => [j, 0, 0, 0]));
+  const bin = new Uint8Array(floats.byteLength + joints.length);
+  bin.set(new Uint8Array(floats.buffer)); bin.set(joints, floats.byteLength);
+  const sizes = [72, 96, 128, 8, 32, 24];
+  return { glb: true, bin, json: {
+    asset: { version: "2.0" }, scene: 0,
+    scenes: [{ nodes: beside ? [0, 2] : [3] }],
+    nodes: [{ name: "hip", children: [1] }, { name: "chest", translation: [0, 1, 0] }, { name: "body", mesh: 0, skin: 0 },
+      ...(beside ? [] : [{ name: "Z_UP", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 0, 1], children: [0, 2] }])],
+    skins: [{ joints: [0, 1], inverseBindMatrices: 2 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, WEIGHTS_0: 1, JOINTS_0: 5 } }] }],
+    animations: [{ name: "swing", channels: [{ sampler: 0, target: { node: 1, path: "rotation" } }], samplers: [{ input: 3, output: 4 }] }],
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: sizes.map((byteLength, i) => ({ buffer: 0, byteOffset: sizes.slice(0, i).reduce((a, b) => a + b, 0), byteLength })),
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 6, type: "VEC3", min: [-0.2, 0, 0], max: [0.2, 2, 0] },
+      { bufferView: 1, componentType: 5126, count: 6, type: "VEC4" }, { bufferView: 2, componentType: 5126, count: 2, type: "MAT4" },
+      { bufferView: 3, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
+      { bufferView: 4, componentType: 5126, count: 2, type: "VEC4" }, { bufferView: 5, componentType: 5121, count: 6, type: "VEC4" },
+    ],
+  } };
+}
+
+for (const beside of [true, false]) {
+  test(`a character walks on while it is moved and turned (skeleton ${beside ? "beside" : "around"} its shape)`, async () => {
+    const scene = character(beside), [thing, ...others] = movables(scene.json);
+    assert.deepEqual([thing.node, thing.name, thing.held, others.length], beside ? [2, "body", [0, 2], 0] : [3, "body", [3], 0]);
+    const at = thing.rest.translation[0];
+    const { ir } = compile(`scene "s"\nanchor front at 0 1 9\nanchor home at ${at} 0 0\nanchor far at ${at - 4} 0 2\nobject man at home\ncamera at front\ncamera look at home\nmove man to far for 2s\nmeanwhile spin man medium for 2s\n`);
+    const bytes = writeScene(addKinema(scene, bake(ir!, { fps: 30 }), { scale: 1, things: { man: thing.node } }));
+    const report = await validator.validateBytes(bytes);
+    assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues.messages));
+
+    /** Where the shape's points are on screen, skeleton included. */
+    const points = (gltf: any, clip: string, time: number): THREE.Vector3[] => {
+      const mixer = new THREE.AnimationMixer(gltf.scene), action = mixer.clipAction(gltf.animations.find((a: any) => a.name === clip));
+      action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
+      mixer.setTime(time);
+      gltf.scene.updateMatrixWorld(true);
+      const body = gltf.scene.getObjectByName("body");
+      return Array.from({ length: 6 }, (_, i) => body.localToWorld(body.getVertexPosition(i, new THREE.Vector3())));
+    };
+    const still = await load(writeScene(scene)), moved = await load(bytes), sampler = createSampler(ir!);
+    for (const t of [0, 0.5, 1, 1.9]) {
+      const { position, rotation } = sampler.sampleAt(t).objects.man;
+      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotation * Math.PI / 180);
+      const want = points(still, "swing", t).map(p => p.sub(new THREE.Vector3(at, 0, 0)).applyQuaternion(turn).add(new THREE.Vector3(...position!)));
+      points(moved, "Kinema", t).forEach((p, i) => near(p.toArray(), want[i].toArray(), 2e-3, `point ${i} at ${t}`));
+    }
   });
 }
 
